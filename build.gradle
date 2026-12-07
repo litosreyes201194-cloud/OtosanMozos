@@ -1,1 +1,20 @@
-plugins { id 'com.android.application' version '8.5.2' apply false }
+plugins { id 'com.android.application' }
+android {
+    namespace 'pe.otosan.mozos'
+    compileSdk 34
+    defaultConfig {
+        applicationId "pe.otosan.mozos"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+    signingConfigs {
+        otosan { storeFile file('otosan.jks'); storePassword 'otosan2026'; keyAlias 'otosan'; keyPassword 'otosan2026' }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.otosan }
+        release { minifyEnabled false; signingConfig signingConfigs.otosan }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
