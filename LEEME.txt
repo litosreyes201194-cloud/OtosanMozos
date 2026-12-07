@@ -1,0 +1,13 @@
+OTOSAN MOZOS - APP ANDROID (Fase 1)
+
+1. Crea un repositorio nuevo en GitHub llamado OtosanMozos.
+2. Sube TODO el contenido de esta carpeta, incluida la carpeta oculta .github
+   (app/, build.gradle, settings.gradle, gradle.properties, .github/workflows/build.yml).
+3. GitHub -> Actions -> "Construir APK" se ejecuta solo (unos 4 minutos).
+4. Al terminar, en Releases aparece OtosanMozos.apk: ábrelo desde cada celular e instálalo.
+
+La app pesa menos de 2 MB. La pantalla (mozos.html) se actualiza sola:
+sube la nueva versión a Supabase -> Storage -> carpeta "apps" -> mozos.html
+y los celulares la toman la próxima vez que abran la app.
+
+La firma (app/otosan.jks) es fija: las nuevas APK se instalan encima de la anterior sin desinstalar.
