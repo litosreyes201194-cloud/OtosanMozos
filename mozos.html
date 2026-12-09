@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<!--OTOSAN-MOZOS-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0C">
+<title>Otosan Mozos</title>
+<style>
+:root{--bg:#0B0B0C;--c1:#16161A;--c2:#202027;--c3:#2C2C35;--tx:#F5F5F7;--mu:#A1A1AA;--rojo:#E11D2E;--rojo2:#B91C1C;--am:#FACC15;--ve:#22C55E;--az:#38BDF8;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;height:100%;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--tx);background:var(--c2);border:1px solid var(--c3);border-radius:12px;padding:14px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--am)}
+.top{position:sticky;top:0;z-index:20;background:#000;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:3px solid var(--rojo)}
+.top h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .b{background:var(--c2);border-radius:12px;padding:10px 12px;font-weight:800;min-width:46px}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;padding:7px 10px;border-radius:999px;background:var(--c2)}
+.dot i{width:12px;height:12px;border-radius:50%;background:var(--ve);box-shadow:0 0 8px var(--ve)}
+.dot.off i{background:var(--rojo);box-shadow:0 0 8px var(--rojo)}
+.pend{background:var(--am);color:#000;border-radius:999px;padding:6px 10px;font-weight:900;font-size:13px}
+main{padding:12px 12px 120px}
+.btn{background:var(--c2);border-radius:14px;padding:16px;font-weight:800;font-size:17px;min-height:56px}
+.btn.r{background:var(--rojo)}.btn.a{background:var(--am);color:#000}.btn.v{background:var(--ve);color:#000}.btn.w{width:100%}
+.btn:disabled{opacity:.45}
+.mu{color:var(--mu)}.sm{font-size:13px}.c{text-align:center}
+.card{background:var(--c1);border:1px solid var(--c3);border-radius:var(--r);padding:16px;margin:10px 0}
+/* login */
+.logo{display:block;margin:26px auto 6px;width:120px;filter:drop-shadow(0 4px 18px rgba(225,29,46,.4))}
+.mozos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mozos button{background:var(--c1);border:2px solid var(--c3);border-radius:18px;padding:18px 10px;font-weight:900;font-size:17px;min-height:90px}
+.mozos button b{display:block;width:48px;height:48px;border-radius:50%;margin:0 auto 8px;background:var(--rojo);line-height:48px;font-size:20px}
+.pin{display:flex;justify-content:center;gap:14px;margin:20px 0}.pin i{width:20px;height:20px;border-radius:50%;border:2px solid var(--mu)}.pin i.on{background:var(--am);border-color:var(--am)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto}
+.pad button{background:var(--c2);border-radius:18px;font-size:28px;font-weight:800;height:72px}
+.pad button:active{background:var(--rojo)}
+.err{color:#FCA5A5;font-weight:800;text-align:center;min-height:24px}
+/* salones y mesas */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;background:var(--c2);border-radius:999px;padding:11px 16px;font-weight:800;white-space:nowrap}
+.tabs button.on{background:var(--am);color:#000}
+.mesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
+.mesa{border-radius:18px;padding:12px 8px;min-height:112px;text-align:center;font-weight:900;position:relative;border:3px solid transparent}
+.mesa h3{margin:0;font-size:24px}.mesa small{display:block;font-weight:700;font-size:12px;opacity:.92;margin-top:2px}
+.mesa.libre{background:#052e16;border-color:#15803D;color:#BBF7D0}
+.mesa.ocu{background:#450a0a;border-color:var(--rojo);color:#FECACA}
+.mesa.cta{background:#422006;border-color:var(--am);color:#FEF08A}
+.mesa .tag{position:absolute;top:-8px;right:-6px;background:var(--am);color:#000;border-radius:999px;font-size:11px;padding:3px 7px}
+.ley{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--mu)}.ley i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+/* carta */
+.buscar{position:sticky;top:64px;z-index:10;background:var(--bg);padding:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.pl{background:var(--c1);border:1px solid var(--c3);border-radius:16px;overflow:hidden;text-align:left;padding:0;position:relative}
+.pl .im{aspect-ratio:4/3;background:var(--c2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:34px}
+.pl .im img{width:100%;height:100%;object-fit:cover;display:block}
+.pl .tx{padding:9px 10px 10px}.pl .n{font-weight:800;font-size:15px;line-height:1.2;min-height:36px}.pl .p{color:var(--am);font-weight:900;font-size:17px;margin-top:4px}
+.pl .mas{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:14px;background:var(--rojo);font-size:26px;font-weight:900;line-height:44px;text-align:center}
+.pl.ag{filter:grayscale(1);opacity:.5}.pl.ag::after{content:"AGOTADO";position:absolute;top:30%;left:0;right:0;text-align:center;background:#000c;font-weight:900;padding:6px;color:var(--am)}
+.pl .q{position:absolute;top:8px;left:8px;background:var(--am);color:#000;border-radius:999px;padding:3px 9px;font-weight:900}
+/* pedido */
+.it{display:flex;gap:10px;align-items:center;background:var(--c1);border:1px solid var(--c3);border-radius:14px;padding:10px;margin:8px 0}
+.it .d{flex:1;min-width:0}.it .d b{display:block}.it .d small{color:var(--am);font-weight:700}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:44px;height:44px;border-radius:12px;background:var(--c2);font-size:22px;font-weight:900}.qty span{min-width:26px;text-align:center;font-weight:900;font-size:19px}
+.env{opacity:.7}.env .d b::before{content:"✓ ";color:var(--ve)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#000;border-top:1px solid var(--c3);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.bar .btn{flex:1}
+.sheet{position:fixed;inset:0;z-index:50;background:#000b;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--c1);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet .big{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--c2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{background:var(--c2);border:2px solid var(--c3);border-radius:999px;padding:10px 14px;font-weight:700}.chips button.on{border-color:var(--am);background:#3f3a0a;color:var(--am)}
+h2{margin:6px 0 10px;font-size:22px}h4{margin:16px 0 6px;color:var(--mu);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.toast{position:fixed;left:12px;right:12px;top:74px;z-index:90;background:#fff;color:#000;border-radius:14px;padding:14px 16px;font-weight:800;box-shadow:0 10px 30px #000a;animation:up .2s}
+.toast.e{background:var(--rojo);color:#fff}.toast.w{background:var(--am)}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--c3);font-weight:700}
+.ok{color:var(--ve)}.bad{color:#FCA5A5}.warn{color:var(--am)}
+.mas20{display:block;margin:14px auto;background:var(--c2);border-radius:12px;padding:12px 18px;font-weight:800}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#000;border-top:1px solid var(--c3);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{background:none;padding:8px 2px 10px;font-weight:800;font-size:12.5px;color:var(--mu);position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}.nav button span{font-size:24px}.nav button.on{color:var(--am)}
+.nav button i{position:absolute;top:4px;right:22%;background:var(--rojo);color:#fff;font-style:normal;border-radius:999px;font-size:11px;padding:1px 6px}
+.pc{cursor:pointer}.pc .ph{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px}.pc .pt{text-align:right;font-weight:900;color:var(--am);font-size:18px;margin-top:4px}.pc.tarde{border-color:var(--rojo)}
+.turno{display:inline-block;background:var(--am);color:#000;border-radius:8px;padding:0 8px;margin-right:4px}
+.acc{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-top:10px}.acc .btn{min-height:46px;padding:8px;font-size:14px}
+.lb{display:block;font-weight:800;font-size:13px;color:var(--mu);margin:12px 0 4px}.bad{color:#FCA5A5}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg3 button{background:var(--c2);border-radius:12px;padding:14px 6px;font-weight:800}.seg3 button.on{background:var(--am);color:#000}
+.b0{background:none;color:var(--mu);font-size:18px;padding:8px}
+.llv{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--c2);border:2px dashed var(--c3);border-radius:14px;padding:12px 14px;margin-top:12px;text-align:left}.llv small{display:block;color:var(--mu)}
+.llv i{width:46px;height:26px;border-radius:20px;background:var(--c3);position:relative}.llv i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.llv.on{border:2px solid var(--am);background:#3f3a0a}.llv.on i{background:var(--am)}.llv.on i::after{left:23px}
+.qrY{display:block;width:78%;max-width:300px;margin:6px auto;border-radius:16px;background:#fff;padding:8px}
+.yp{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--c2);border:2px solid var(--c3);border-radius:14px;padding:12px 14px;margin:6px 0;text-align:left;font-weight:800}.yp small{display:block;color:var(--mu);font-weight:600}
+.yp.ex{border-color:var(--ve)}.yp.nv{background:#2e1065}.yp span:last-child{background:#742284;border-radius:10px;padding:8px 12px}
+.ybanner{position:fixed;top:70px;left:12px;right:12px;z-index:95;background:#fff;color:#1f1235;border-left:8px solid #742284;border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px #000c;display:grid;grid-template-columns:1fr auto;animation:up .2s}
+.ybanner b{color:#742284;font-size:17px}.ybanner span{grid-row:span 2;font-size:28px;font-weight:900;color:#15803d;align-self:center}.ybanner small{color:#555}
+#llam{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;animation:fl 1s infinite}
+.mfl{margin:10px 0 4px}.mfl button{font-size:14px;padding:11px 4px}.mfl b{background:#0003;border-radius:8px;padding:0 6px;margin-left:2px}
+.av{display:flex;gap:2px;margin:10px 0 4px}.av span{flex:1;font-size:10.5px;font-weight:800;color:var(--mu);text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}.av i{width:100%;height:6px;border-radius:4px;background:var(--c3)}.av .ok i{background:var(--ve)}.av .ok{color:var(--ve)}.av .on i{background:var(--am);animation:fl 1.2s infinite}.av .on{color:var(--am)}
+.ir{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-weight:800}.ip{display:flex;align-items:center;background:var(--c2);border-radius:12px;overflow:hidden;width:150px}.ip b{padding:0 10px;color:var(--mu)}.ip input{border:0;border-radius:0;text-align:right;font-weight:800;font-size:18px}
+#llam.caja{background:#b91c1c}#llam.mesa{background:#5b21b6}.qrb{border-color:#a78bfa}.qri{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:var(--c2);border-radius:12px;padding:12px;margin-top:8px;text-align:left;font-weight:700}.qri small{display:block;color:var(--mu);font-weight:600}#llam.cocina{background:#a16207}@keyframes fl{50%{filter:brightness(1.25)}}
+#llam .llb{width:100%;max-width:440px;text-align:center}#llam h1{font-size:30px;margin:8px 0}#llam .lli{font-size:80px}#llam .llm{font-size:24px;font-weight:900;background:#0004;border-radius:14px;padding:12px}#llam .llx{font-size:44px;font-weight:900;margin:6px 0}#llam .mu{color:#fffc}
+main{padding-bottom:150px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* =====================================================================
+   OTOSAN — APP DE MOZOS (Fase 1)
+   Carta + mesas desde la nube · pedidos sin internet · impresión directa por WiFi
+   ===================================================================== */
+const VERSION = "1.4.0";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const js = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]/g, " ");
+const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const S = n => "S/ " + r2(n).toFixed(2);
+const norm = s => String(s || "").trim().toLowerCase();
+const plain = s => norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const hora = (d = new Date()) => new Date(d).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" });
+const mins = d => Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); } } };
+const NAT = window.OtosanNative || null;           // puente con la APK (impresión directa, vibración, caché)
+function toast(m, tipo = "", ms = 3200) { $$(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast " + tipo; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function vibrar(ms = 60) { try { NAT ? NAT.vibrar(ms) : navigator.vibrate && navigator.vibrate(ms); } catch {} }
+
+/* ---------------- estado persistente ---------------- */
+const CFG = Object.assign({ sbUrl: "https://robaqcezjbshqszxxqws.supabase.co", sbKey: "sb_publishable_KGEmVWnzSyWEW88IaB8Jjg_BJEZLtic", token: "", disp: "" }, LS.get("mz_cfg", {}));
+let MOZOS = LS.get("mz_mozos", []), HASH = LS.get("mz_hash", {}), SES = LS.get("mz_ses", null);
+let CAT = LS.get("mz_cat", { productos: [], categorias: [], guarniciones: [], ts: 0 });
+let CONF = LS.get("mz_conf", { impresoras: [], impresion: {}, app: {} });
+let EST = LS.get("mz_est", { data: {}, updated_at: null });
+let OUT = LS.get("mz_out", []);           // comandas por subir a la nube (sin internet se quedan aquí)
+let NUBE = LS.get("mz_nube", []);         // comandas de todos los mozos aún no recibidas por el POS
+let CART = LS.get("mz_cart", {});         // borradores por mesa (si se apaga el celular no se pierden)
+let HIST = LS.get("mz_hist", []);
+const saveCfg = () => LS.set("mz_cfg", CFG), saveOut = () => LS.set("mz_out", OUT), saveCart = () => LS.set("mz_cart", CART);
+let MFIL = "todas", COB = null, VIEW = "mesas", SALON = LS.get("mz_salon", 0), MESA = null, CATSEL = "", BUSCA = "", VERMAS = {}, TAB = "carta", ONLINE = navigator.onLine, ENVIANDO = false;
+if (SES && Date.now() - SES.desde > 14 * 3600e3) SES = null;   // la sesión dura un turno
+
+/* ---------------- Supabase (REST sin librerías) ---------------- */
+async function api(path, opt = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), opt.timeout || 8000);
+  try {
+    const r = await fetch(CFG.sbUrl + path, { method: opt.method || "GET", signal: ctl.signal, body: opt.body ? JSON.stringify(opt.body) : undefined,
+      headers: { apikey: CFG.sbKey, Authorization: "Bearer " + CFG.sbKey, "Content-Type": "application/json", ...(opt.headers || {}) } });
+    const tx = await r.text();
+    if (!r.ok) { let m = tx; try { const j = JSON.parse(tx); m = j.message || j.error || tx; } catch {} const e = new Error(m); e.status = r.status; throw e; }
+    setOnline(true); return tx ? JSON.parse(tx) : null;
+  } catch (e) { if (e.name === "AbortError" || e instanceof TypeError) { setOnline(false); e.red = true; } throw e; }
+  finally { clearTimeout(t); }
+}
+const rpc = (fn, body) => api("/rest/v1/rpc/" + fn, { method: "POST", body });
+function setOnline(v) { if (ONLINE !== v) { ONLINE = v; pintarTop(); if (v) subirCola(); } }
+async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+const noAutorizado = e => /CELULAR_NO_AUTORIZADO/.test(e?.message || "");
+
+/* ---------------- carta, configuración y estado del salón ---------------- */
+async function cargarCarta(aviso) {
+  try {
+    const [p, c, g] = await Promise.all([api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => null), api("/rest/v1/guarniciones?select=*").catch(() => null)]);
+    CAT = { productos: p || [], categorias: c || CAT.categorias, guarniciones: g || CAT.guarniciones, ts: Date.now() }; LS.set("mz_cat", CAT);
+    if (aviso) toast("✅ Carta actualizada: " + CAT.productos.length + " platos");
+    if (VIEW === "pedido" && TAB === "carta" && !$(".sheet")) pintarCarta();
+  } catch (e) { if (aviso) toast("Sin internet: se usa la carta guardada", "w"); }
+}
+function pasarConfNativa() { try { NAT && NAT.config && NAT.config(JSON.stringify(CONF.app || {})); } catch {} }
+async function cargarConf() {
+  try { CONF = await rpc("mozo_config", { p_token: CFG.token }); LS.set("mz_conf", CONF); pasarConfNativa(); }
+  catch (e) { if (noAutorizado(e)) return desactivado(); }
+}
+async function cargarEstado() {
+  try {
+    const u = await api("/rest/v1/pos_estado?select=updated_at&id=eq.1", { timeout: 5000 });
+    if (u && u[0] && u[0].updated_at !== EST.updated_at) { const d = await api("/rest/v1/pos_estado?select=data,updated_at&id=eq.1"); if (d && d[0]) { EST = d[0]; LS.set("mz_est", EST); } }
+    const desde = new Date(Date.now() - 12 * 3600e3).toISOString();
+    const n = await api(`/rest/v1/comandas?select=id,mesa,mozo,personas,items,estado,recibida_at,created_at,pendientes,canal,orden,cliente,extra&created_at=gt.${desde}&order=created_at.asc`, { timeout: 6000 });
+    const ids = new Set(EST.data.comandas || []), est = new Date(EST.updated_at || 0);
+    NUBE = (n || []).filter(c => c.estado === "pendiente" || (!ids.has(c.id) && new Date(c.recibida_at || 0) > est)); LS.set("mz_nube", NUBE);
+    if (VIEW === "mesas") pintarMesas(); else if (["llevar", "delivery", "espera"].includes(VIEW) && !$(".sheet")) render();
+  } catch (e) {}
+}
+
+/* ---------------- mesas: lo que publica el POS + comandas en camino ---------------- */
+function salones() { const s = EST.data.salones; return Array.isArray(s) && s.length ? s : [{ nombre: "SALÓN", pref: "M", n: 17 }]; }
+const codigos = s => Array.from({ length: s.n }, (_, k) => s.pref + String(k + 1).padStart(2, "0"));
+function infoMesa(code) {
+  const pos = (EST.data.mesas || []).filter(m => m.mesa === code);
+  const esS = c => (c.canal || "salon") === "salon" && c.mesa === code, camino = [...NUBE.filter(esS), ...OUT.filter(c => esS(c) && !NUBE.some(n => n.id === c.id))];
+  const items = [...pos.flatMap(m => (m.items || []).map(i => ({ ...i, o: m.orden }))), ...camino.flatMap(c => (c.items || []).map(i => ({ n: i.nombre, q: i.cantidad, nota: [i.extras, i.nota].filter(Boolean).join(" · "), camino: true })))];
+  const total = r2(pos.reduce((a, m) => a + Number(m.total || 0), 0) + camino.reduce((a, c) => a + (c.items || []).reduce((x, i) => x + i.precio * i.cantidad, 0), 0));
+  const p0 = pos[0] || {}, c0 = camino[0] || {};
+  return { cuentas: pos.map(m => ({ orden: m.orden, cuenta: m.cuenta || 1, total: Number(m.total || 0), propina: Number(m.propina || 0) })).sort((a, b) => a.cuenta - b.cuenta), orden: p0.orden || null, pend: pos.some(m => m.pend), ocupada: !!(pos.length || camino.length), precuenta: pos.some(m => m.precuenta), mozo: p0.mozo || c0.mozo || "", personas: p0.personas || c0.personas || CART[code]?.personas || 0,
+    desde: p0.desde || c0.created_at || c0.creado, items, total, camino: camino.length, listo: pos.some(m => m.listo) };
+}
+
+/* ---------------- impresión directa (APK) ---------------- */
+const CP850 = { "á": 0xA0, "é": 0x82, "í": 0xA1, "ó": 0xA2, "ú": 0xA3, "Á": 0xB5, "É": 0x90, "Í": 0xD6, "Ó": 0xE0, "Ú": 0xE9, "ñ": 0xA4, "Ñ": 0xA5, "ü": 0x81, "Ü": 0x9A, "¿": 0xA8, "¡": 0xAD, "°": 0xF8 };
+function b64(str) { let s = ""; for (const ch of str) { const c = ch.codePointAt(0); s += String.fromCharCode(CP850[ch] ?? (c < 256 ? c : 63)); } return btoa(s); }
+const ESC = "\x1B", GS = "\x1D";
+const epT = s => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7EáéíóúÁÉÍÓÚñÑüÜ¿¡°]/g, "").trim();
+function wrap(t, n) { const ws = epT(t).split(" ").filter(Boolean), out = []; let cur = ""; ws.forEach(w => { while (w.length > n) { if (cur) { out.push(cur); cur = ""; } out.push(w.slice(0, n)); w = w.slice(n); } const x = cur ? cur + " " + w : w; if (x.length > n) { out.push(cur); cur = w; } else cur = x; }); if (cur) out.push(cur); return out.length ? out : [""]; }
+/* línea: {s, a:'c', b:bold, x:1 doble alto · 2 doble alto y ancho · 3 triple} */
+function escpos(lineas, cols = 42) {
+  let s = ESC + "@" + ESC + "t\x02";
+  for (const l of lineas) {
+    if (l.hr) { s += ESC + "a\x00" + GS + "!\x00" + "-".repeat(cols) + "\n"; continue; }
+    const tam = { 0: "\x00", 1: "\x01", 2: "\x11", 3: "\x22" }[l.x || 0];
+    s += ESC + "a" + (l.a === "c" ? "\x01" : "\x00") + ESC + "E" + (l.b || l.x ? "\x01" : "\x00") + GS + "!" + tam;
+    const n = Math.floor(cols / ({ 0: 1, 1: 1, 2: 2, 3: 3 }[l.x || 0]));
+    s += wrap(l.s, n).map(x => x + "\n").join("");
+  }
+  return s + ESC + "E\x00" + GS + "!\x00\n\n\n\n" + GS + "V\x41\x03";
+}
+function ticketComanda(c, area, items, respaldoDe) {
+  const L = [];
+  if (respaldoDe) L.push({ s: "*** RESPALDO ***", a: "c", x: 2 }, { s: "LLEVAR A: " + respaldoDe.toUpperCase(), a: "c", x: 1 }, { hr: 1 });
+  L.push({ s: "OTOSAN", a: "c", b: 1 }, { s: String(area).toUpperCase(), a: "c", x: 2 }, ...(c.canal === "salon" || !c.canal ? [{ s: "MESA " + c.mesa, a: "c", x: 3 }] : [{ s: { recojo: "*** LLEVAR ***", delivery: "*** DELIVERY ***", espera: "SIN MESA (ESPERA)" }[c.canal] || c.canal, a: "c", x: 2 }, { s: String(c.titulo || "").toUpperCase(), a: "c", x: 2 }]),
+    { hr: 1 }, { s: "Hora: " + hora(c.creado) + "   Mozo: " + c.mozo, b: 1 });
+  if (c.personas) L.push({ s: "Personas: " + c.personas, b: 1 });
+  L.push({ s: "Cód: " + c.id.slice(-6).toUpperCase() }, { hr: 1 });
+  items.forEach(i => { L.push({ s: i.cantidad + "x " + i.nombre, x: 1 }); if (i.llevar) L.push({ s: "   *** PARA LLEVAR ***", b: 1 }); if (i.extras) L.push({ s: "   > " + i.extras, b: 1 }); if (i.nota) L.push({ s: "   *** " + i.nota.toUpperCase() + " ***", b: 1 }); });
+  L.push({ hr: 1 });
+  return L;
+}
+const CBS = {};
+window.__nativeCb = (id, ok, err) => { const f = CBS[id]; delete CBS[id]; if (f) f({ ok: !!ok, err: err || "" }); };
+function imprimirRed(p, b64data) {
+  return new Promise(res => {
+    if (!NAT || !NAT.imprimirAsync) return res({ ok: false, err: "sin APK" });
+    const id = "p" + uid(); CBS[id] = res; setTimeout(() => { if (CBS[id]) { delete CBS[id]; res({ ok: false, err: "tiempo agotado" }); } }, 12000);
+    try { NAT.imprimirAsync(id, String(p.ip), Number(p.puerto) || 9100, b64data, 3500); } catch (e) { delete CBS[id]; res({ ok: false, err: e.message }); }
+  });
+}
+const areas = () => ((CONF.impresion || {}).areas || []).slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
+const areaByName = n => areas().find(a => norm(a.nombre) === norm(n)) || null;
+const impById = id => (CONF.impresoras || []).find(p => String(p.id) === String(id) && p.activa !== false) || null;
+const esRed = p => p && !/usb|blue/i.test(p.conexion || "") && !!p.ip;
+const prodById = id => CAT.productos.find(p => String(p.id) === String(id));
+function areaDe(nombre, pid) {
+  const p = prodById(pid);
+  if (p && p.destino && areaByName(p.destino)) return areaByName(p.destino).nombre;
+  if (/(^|[^a-z])(gaseosa|refresco|chicha|maracuya|limonada|cerveza|agua|jugo|te|cafe|bebida|pisco|chilcano|inka|inca|coca|sprite|fanta|emoliente|infusion|vino)([^a-z]|$)/i.test(plain(nombre))) {
+    const b = areas().find(a => /barra|bebida|bar/i.test(a.nombre)); if (b) return b.nombre;
+  }
+  return (areas()[0] || {}).nombre || (p && p.destino) || "Cocina";
+}
+function impRespaldo() {
+  const a = CONF.app || {}, im = CONF.impresion || {};
+  return impById(a.respaldo_id) || impById((im.precuenta || {}).impresora_id) || impById(((im.comprobantes || [])[0] || {}).impresora_id);
+}
+/* imprime cada área en su impresora; si falla 3 veces usa la de respaldo; lo que no se pudo lo imprime el POS */
+async function imprimirComanda(c) {
+  const grupos = {}; c.items.forEach(i => (grupos[i.area] = grupos[i.area] || []).push(i));
+  const res = [], reintentos = Math.max(1, Number((CONF.app || {}).reintentos) || 3);
+  for (const area of Object.keys(grupos)) {
+    const a = areaByName(area), p = a ? impById(a.impresora_id) : null;
+    if (!NAT) { res.push({ area, ok: false, msg: "La imprime la caja (abre la app instalada para imprimir directo)" }); continue; }
+    if (!esRed(p)) { res.push({ area, ok: false, msg: p ? `${p.nombre} está conectada a la PC: la imprime la caja` : "Área sin impresora: la imprime la caja" }); continue; }
+    const cols = parseInt(p.chars_comanda, 10) || 42; let r = { ok: false };
+    for (let k = 0; k < reintentos && !r.ok; k++) r = await imprimirRed(p, b64(escpos(ticketComanda(c, area, grupos[area]), cols)));
+    if (r.ok) { res.push({ area, ok: true, msg: "Impreso en " + p.nombre }); continue; }
+    const rp = impRespaldo();
+    if (esRed(rp) && String(rp.id) !== String(p.id)) {
+      const r2_ = await imprimirRed(rp, b64(escpos(ticketComanda(c, area, grupos[area], area), parseInt(rp.chars_comanda, 10) || 42)));
+      if (r2_.ok) { res.push({ area, ok: true, respaldo: true, msg: `${p.nombre} SIN CONEXIÓN, IMPRESO EN ${rp.nombre}` }); toast(`⚠️ ${p.nombre} SIN CONEXIÓN, IMPRIMIENDO EN ${rp.nombre}`, "w", 6000); vibrar(400); continue; }
+    }
+    res.push({ area, ok: false, msg: `${p.nombre} sin conexión (${r.err || "no responde"}): la imprime la caja` });
+  }
+  c.impresas = res.filter(x => x.ok).map(x => x.area); c.pendientes = res.filter(x => !x.ok).map(x => x.area);
+  return res;
+}
+
+/* ---------------- cola de envío (nunca se pierde un pedido) ---------------- */
+let subiendo = false;
+async function subirCola() {
+  if (subiendo || !OUT.length || !CFG.token) return; subiendo = true;
+  try {
+    for (const c of OUT.slice()) {
+      try { await rpc("mozo_enviar", { p_token: CFG.token, p_comanda: c }); OUT = OUT.filter(x => x.id !== c.id); saveOut(); if (!NUBE.some(n => n.id === c.id)) NUBE.push({ ...c, estado: "pendiente", created_at: c.creado }); }
+      catch (e) { if (noAutorizado(e)) { desactivado(); break; } if (e.red) break; c.error = e.message; saveOut(); }
+    }
+  } finally { subiendo = false; pintarTop(); }
+}
+
+/* =====================================================================
+   PANTALLAS
+   ===================================================================== */
+function barraTop(titulo, atras) {
+  return `<div class="top">${atras ? `<button class="b" onclick="${atras}">←</button>` : ""}<h1>${titulo}</h1><span id="topEst"></span>${SES ? `<button class="b" onclick="menu()">☰</button>` : ""}</div>`;
+}
+function pintarTop() {
+  const el = $("#topEst"); if (!el) return;
+  el.innerHTML = (OUT.length ? `<span class="pend" onclick="subirCola()">⏳ ${OUT.length}</span> ` : "") + `<span class="dot ${ONLINE ? "" : "off"}"><i></i>${ONLINE ? "En línea" : "Sin señal"}</span>`;
+}
+function render() {
+  if (!CFG.token) return vActivar();
+  if (!SES) return vLogin();
+  if (VIEW === "pedido" && MESA && CART[MESA]) return vPedido();
+  if (VIEW === "cobro" && COB) return vCobro();
+  if (VIEW === "llevar" || VIEW === "delivery") return vLlevar(VIEW);
+  if (VIEW === "espera") return vEspera();
+  VIEW = "mesas"; vMesas();
+}
+
+/* ---------- activar celular ---------- */
+function vActivar(msg) {
+  $("#app").innerHTML = `<main><img class="logo" src="https://res.cloudinary.com/u6rmsax5/image/upload/c_fit,w_240,f_auto,q_auto/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png" alt="" onerror="this.remove()">
+   <h2 class="c">App de mozos</h2><div class="card"><b>Activar este celular</b><p class="mu sm">En el Admin → <b>📱 App de mozos</b> → <b>Agregar celular</b>. Escribe aquí el código que aparece.</p>
+   <input id="cod" placeholder="OTO-XXXX-XXXX" autocapitalize="characters" style="font-size:22px;text-align:center;letter-spacing:2px">
+   <div class="err" id="err">${esc(msg || "")}</div><button class="btn r w" id="ok">Activar</button></div><p class="mu sm c">Versión ${VERSION}${NAT ? " · app instalada" : " · navegador"}</p></main>`;
+  $("#ok").onclick = async () => {
+    const t = $("#cod").value.trim().toUpperCase().replace(/\s+/g, ""); if (t.length < 8) return $("#err").textContent = "Escribe el código completo";
+    $("#ok").disabled = true; $("#err").textContent = "";
+    try { const r = await rpc("mozo_lista", { p_token: t }); CFG.token = t; CFG.disp = r.dispositivo; saveCfg(); MOZOS = r.mozos || []; LS.set("mz_mozos", MOZOS); toast("✅ Celular activado: " + r.dispositivo); arrancar(); }
+    catch (e) { $("#ok").disabled = false; $("#err").textContent = noAutorizado(e) ? "Código incorrecto o desactivado" : e.red ? "Necesitas internet para activar el celular la primera vez" : e.message; }
+  };
+}
+function desactivado() { CFG.token = ""; saveCfg(); SES = null; LS.set("mz_ses", null); vActivar("Este celular fue desactivado en el Admin. Pide un código nuevo."); }
+
+/* ---------- login con PIN ---------- */
+let PINM = null, PINV = "";
+async function vLogin() {
+  if (ONLINE && CFG.token) rpc("mozo_lista", { p_token: CFG.token }).then(r => { MOZOS = r.mozos || []; LS.set("mz_mozos", MOZOS); if (!SES && !PINM) pintarLogin(); }).catch(e => { if (noAutorizado(e)) desactivado(); });
+  pintarLogin();
+}
+function pintarLogin() {
+  if (PINM) {
+    $("#app").innerHTML = barraTop("Hola, " + esc(PINM.nombre.split(" ")[0]), "PINM=null;pintarLogin()") + `<main><p class="c mu">Escribe tu PIN de 4 dígitos</p><div class="pin">${[0, 1, 2, 3].map(k => `<i class="${PINV.length > k ? "on" : ""}"></i>`).join("")}</div><div class="err" id="err"></div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(k => k === "" ? "<span></span>" : `<button onclick="tecla('${k}')">${k}</button>`).join("")}</div></main>`;
+    pintarTop(); return;
+  }
+  $("#app").innerHTML = barraTop("Otosan · " + esc(CFG.disp || "Mozos")) + `<main><h2>¿Quién eres?</h2>${MOZOS.length ? `<div class="mozos">${MOZOS.map(m => `<button onclick="elegirMozo('${js(m.id)}')"><b>${esc((m.nombre || "?")[0])}</b>${esc(m.nombre)}</button>`).join("")}</div>`
+    : `<div class="card mu">Aún no hay mozos con PIN. En el Admin → <b>📱 App de mozos</b> asigna un PIN a cada mozo.${ONLINE ? "" : "<br><br>Conéctate a internet la primera vez."}</div>`}<p class="mu sm c" style="margin-top:20px">Versión ${VERSION}</p></main>`;
+  pintarTop();
+}
+function elegirMozo(id) { PINM = MOZOS.find(m => String(m.id) === String(id)); PINV = ""; pintarLogin(); }
+async function tecla(k) {
+  vibrar(25);
+  if (k === "⌫") PINV = PINV.slice(0, -1); else if (PINV.length < 4) PINV += k;
+  pintarLogin(); if (PINV.length < 4) return;
+  const pin = PINV, m = PINM, h = await sha(CFG.token + "|" + m.id + "|" + pin);
+  try {
+    const r = await rpc("mozo_login", { p_token: CFG.token, p_empleado: String(m.id), p_pin: pin });
+    if (!r.ok) throw Object.assign(new Error("PIN incorrecto"), { pin: true });
+    HASH[m.id] = h; LS.set("mz_hash", HASH); entrar(m);
+  } catch (e) {
+    if (e.red && HASH[m.id] === h) return entrar(m);                     // sin internet: PIN guardado de un ingreso anterior
+    if (noAutorizado(e)) return desactivado();
+    PINV = ""; pintarLogin(); vibrar(300);
+    $("#err").textContent = e.pin ? "PIN incorrecto" : e.red ? (HASH[m.id] ? "PIN incorrecto" : "Sin internet: el primer ingreso de cada mozo necesita internet") : e.message;
+  }
+}
+function entrar(m) { SES = { id: m.id, nombre: m.nombre, desde: Date.now() }; LS.set("mz_ses", SES); setTimeout(iniciarAvisosNativos, 300); PINM = null; PINV = ""; VIEW = "mesas"; toast("👋 Hola " + m.nombre.split(" ")[0]); render(); }
+function menu() {
+  hoja(`<h2>☰ ${esc(SES.nombre)}</h2><p class="mu sm">Celular: ${esc(CFG.disp)} · v${VERSION}${NAT ? " · impresión directa activa" : " · sin APK (imprime la caja)"}</p>
+    <div style="display:grid;gap:10px"><button class="btn" onclick="cerrarHoja();cargarCarta(true);cargarConf();cargarEstado()">🔄 Actualizar carta y mesas</button>
+    <button class="btn" onclick="verEnvios()">📋 Mis envíos de hoy</button>
+    <button class="btn" onclick="limpiarCache()">🧹 Limpiar caché de fotos</button>
+    <button class="btn" onclick="YAV=!YAV;LS.set('mz_yav',YAV);iniciarAvisosNativos();menu()">${YAV ? "🔊 Avisos de Yape: ACTIVADOS" : "🔇 Avisos de Yape: apagados"}</button>
+    ${NAT && NAT.pedirSegundoPlano ? `<button class="btn" onclick="NAT.pedirSegundoPlano()">🔋 Permitir que suene con la pantalla apagada</button>` : ""}
+    <button class="btn r" onclick="salir()">🚪 Cambiar de mozo</button><button class="btn" onclick="cerrarHoja()">Cerrar</button></div>`);
+}
+function salir() { if (Object.values(CART).some(c => c.items?.length) && !confirm("Hay pedidos sin enviar en alguna mesa. Se guardan en este celular. ¿Salir?")) return; SES = null; LS.set("mz_ses", null); try { NAT && NAT.detenerAvisos && NAT.detenerAvisos(); } catch {} cerrarHoja(); render(); }
+function limpiarCache() { try { NAT && NAT.limpiarCache(); } catch {} toast("🧹 Caché de fotos limpia. La carta y los pedidos se conservan."); cerrarHoja(); }
+function verEnvios() {
+  const L = HIST.filter(h => new Date(h.creado).toDateString() === new Date().toDateString());
+  hoja(`<h2>📋 Mis envíos de hoy</h2>${L.length ? L.map(h => { const pend = OUT.some(o => o.id === h.id), nube = NUBE.find(n => n.id === h.id);
+    return `<div class="card"><b>${hora(h.creado)} · Mesa ${esc(h.mesa)}</b> <span class="${pend ? "warn" : "ok"} sm">${pend ? "⏳ por enviar (sin señal)" : nube ? "☁️ esperando a la caja" : "✓ recibido en caja"}</span><div class="sm mu">${h.items.map(i => i.cantidad + "× " + esc(i.nombre)).join(", ")}</div>
+    <div class="sm">${(h.res || []).map(r => `<span class="${r.ok ? "ok" : "warn"}">${r.ok ? "🖨️" : "⏳"} ${esc(r.area)}</span>`).join(" · ")}</div></div>`; }).join("") : '<p class="mu">Aún no envías pedidos hoy.</p>'}<button class="btn w" onclick="cerrarHoja()">Cerrar</button>`);
+}
+
+/* ---------- mesas ---------- */
+function vMesas() {
+  $("#app").innerHTML = barraTop("👤 " + esc(SES.nombre.split(" ")[0]) + " · Mesas") + `<main id="mm"></main>` + navInf();
+  pintarTop(); pintarMesas();
+}
+function pintarMesas() {
+  const m = $("#mm"); if (!m) return;
+  const sls = salones(); if (SALON >= sls.length) SALON = 0; const s = sls[SALON];
+  const borr = Object.keys(CART).filter(k => CART[k].items?.length && (CART[k].canal || "salon") === "salon");
+  m.innerHTML = (sls.length > 1 ? `<div class="tabs">${sls.map((x, k) => `<button class="${k === SALON ? "on" : ""}" onclick="SALON=${k};LS.set('mz_salon',${k});pintarMesas()">${esc(x.nombre)}</button>`).join("")}</div>` : `<h2>${esc(s.nombre)}</h2>`) +
+    (QRS.length ? `<div class="card qrb"><b>📲 Pedidos por QR por confirmar (${QRS.length})</b>${QRS.map(q => `<button class="qri" onclick="revisarQRm('${q.id}')"><span><b>Mesa ${esc(q.mesa)}</b>${q.cliente ? " · " + esc(q.cliente) : ""}<small>${(q.items || []).map(i => i.cantidad + "× " + esc(i.nombre)).join(", ")}</small></span><span>hace ${mins(q.created_at)} min ›</span></button>`).join("")}</div>` : "") +
+    (borr.length ? `<div class="card" style="border-color:var(--am)">📝 Pedido sin enviar en: ${borr.map(k => `<button class="btn a" style="min-height:40px;padding:8px 12px;margin:4px" onclick="abrirMesa('${js(k)}')">${esc(k)}</button>`).join("")}</div>` : "") +
+    (() => { const all = salones().flatMap(codigos), lib = all.filter(c => !infoMesa(c).ocupada).length; return `<div class="seg3 mfl">${[["todas", "Todas", all.length], ["libres", "🟢 Libres", lib], ["ocupadas", "🔴 Ocupadas", all.length - lib]].map(([k, t, n]) => `<button class="${MFIL === k ? "on" : ""}" onclick="MFIL='${k}';pintarMesas()">${t} <b>${n}</b></button>`).join("")}</div>`; })() +
+    `<div class="mesas">${codigos(s).filter(c => MFIL === "todas" || (MFIL === "libres") === !infoMesa(c).ocupada).map(code => { const i = infoMesa(code), cap = (EST.data.mesaCfg || {})[code]?.cap;
+      const cls = !i.ocupada ? "libre" : i.precuenta ? "cta" : "ocu";
+      return `<button class="mesa ${cls}" onclick="abrirMesa('${code}')">${QRS.some(q => q.mesa === code) ? '<span class="tag" style="background:#a78bfa">📲 QR</span>' : i.camino ? '<span class="tag">⏳</span>' : i.listo ? '<span class="tag">LISTO</span>' : CART[code]?.items?.length ? '<span class="tag">📝</span>' : ""}<h3>${code}</h3>
+        ${i.ocupada ? `<small>${esc((i.mozo || "").split(/[ ,]/)[0])}${i.personas ? " · 👥" + i.personas : ""}</small><small>${S(i.total)}</small><small>🕒 ${mins(i.desde)} min${i.precuenta ? " · CUENTA" : ""}</small>` : `<small>Libre${cap ? " · 👥" + cap : ""}</small>`}</button>`; }).join("")}</div>
+    <div class="ley"><span><i style="background:#15803D"></i>Libre</span><span><i style="background:var(--rojo)"></i>Ocupada</span><span><i style="background:var(--am)"></i>Pidió la cuenta</span><span>⏳ En camino a caja</span></div>
+    ${EST.updated_at ? `<p class="mu sm">Caja actualizó ${hora(EST.updated_at)}${mins(EST.updated_at) > 10 ? " · ⚠️ la caja no responde hace " + mins(EST.updated_at) + " min" : ""}</p>` : '<p class="mu sm">La caja aún no publica sus mesas (abre el POS nuevo).</p>'}`;
+}
+function abrirMesa(code) {
+  MESA = code; const i = infoMesa(code);
+  if (!CART[code]) CART[code] = { personas: i.personas || 0, items: [], canal: "salon" };
+  if (!i.ocupada && !CART[code].personas) return pedirPersonas(code, true);
+  VIEW = "pedido"; TAB = i.ocupada && !CART[code].items.length ? "pedido" : "carta"; render();
+}
+function pedirPersonas(code, abrir) {
+  hoja(`<h2>Mesa ${esc(code)} · ¿Cuántas personas?</h2><div class="pad" style="max-width:none;grid-template-columns:repeat(4,1fr)">${Array.from({ length: 12 }, (_, k) => `<button onclick="ponerPersonas('${js(code)}',${k + 1},${abrir ? 1 : 0})">${k + 1}</button>`).join("")}</div>
+    <button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+function ponerPersonas(code, n, abrir) { CART[code] = CART[code] || { items: [] }; CART[code].personas = n; saveCart(); cerrarHoja(); if (abrir) { VIEW = "pedido"; TAB = "carta"; } render(); }
+
+/* ---------- tomar pedido ---------- */
+function vPedido() {
+  const c = CART[MESA], n = c.items.reduce((a, i) => a + i.cantidad, 0);
+  const D = destInfo(MESA), cobrable = D.orden && !n && !D.camino && D.total > 0;
+  $("#app").innerHTML = barraTop(D.canal === "salon" ? `Mesa ${esc(MESA)} <span class="mu" style="font-size:15px">· 👥 ${D.personas || c.personas || "?"}</span>` : esc(D.titulo), "volver()").replace('<span id="topEst">', D.orden ? `<button class="b" onclick="opcionesMesa()">⋮</button><span id="topEst">` : '<span id="topEst">') +
+    `<main><div class="tabs" style="margin-bottom:6px"><button class="${TAB === "carta" ? "on" : ""}" onclick="TAB='carta';vPedido()">🍜 Carta</button><button class="${TAB === "pedido" ? "on" : ""}" onclick="TAB='pedido';vPedido()">🧾 Pedido${n ? " (" + n + ")" : ""}</button></div><div id="cuerpo"></div></main>
+    <div class="bar">${cobrable ? `${D.canal === "salon" ? `<button class="btn a" onclick="pedirPrecuenta()">🧾 Precuenta</button>` : ""}<button class="btn v" onclick="abrirCobro()">💰 Cobrar ${S(D.total)}</button>`
+      : `<button class="btn r" id="bEnv" onclick="enviar()" ${n ? "" : "disabled"}>📤 ENVIAR ${n ? "(" + n + ") · " + S(c.items.reduce((a, i) => a + i.precio * i.cantidad, 0)) : ""}</button>`}</div>`;
+  pintarTop(); TAB === "carta" ? pintarCarta() : pintarPedido();
+}
+function volver() { const D = MESA ? destInfo(MESA) : { canal: "salon" }; if (CART[MESA] && !CART[MESA].items.length && (!D.ocupada || String(MESA).startsWith("O:"))) delete CART[MESA]; VIEW = vistaDe(D.canal); MESA = null; saveCart(); render(); }
+const imgP = p => p.imagen || p.imagen_url || p.foto || "";
+function cld(url, w) {
+  const m = String(url || "").match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/); if (!m) return url || "";
+  const parts = m[2].split("/"); if (parts.length > 1 && /^[a-z]{1,3}_[^/]*$/.test(parts[0])) parts.shift();
+  return m[1] + `c_fill,w_${w},h_${Math.round(w * .75)},f_auto,q_auto:eco/` + parts.join("/");
+}
+const catNombre = p => p.categoria || (CAT.categorias.find(c => String(c.id) === String(p.categoria_id)) || {}).nombre || "Carta";
+const agotadosPOS = () => new Set((EST.data.agotados || []).map(String));
+const disponible = p => p.activo !== false && !agotadosPOS().has(String(p.id));
+const visibleP = p => p.activo !== false || agotadosPOS().has(String(p.id));
+function categorias() {
+  const out = [], seen = new Set();
+  CAT.categorias.filter(c => c.activa !== false).sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99)).forEach(c => { const k = plain(c.nombre); if (!seen.has(k) && CAT.productos.some(p => visibleP(p) && plain(catNombre(p)) === k)) { seen.add(k); out.push(c.nombre); } });
+  CAT.productos.filter(visibleP).forEach(p => { const k = plain(catNombre(p)); if (!seen.has(k)) { seen.add(k); out.push(catNombre(p)); } });
+  return out;
+}
+function pintarCarta() {
+  const el = $("#cuerpo"); if (!el) return;
+  const cats = categorias(); if (!CATSEL || !cats.includes(CATSEL)) CATSEL = cats[0] || "";
+  const q = plain(BUSCA), lista = CAT.productos.filter(visibleP).filter(p => q ? plain(p.nombre + " " + catNombre(p)).includes(q) : plain(catNombre(p)) === plain(CATSEL));
+  const lim = VERMAS[q || CATSEL] || 20, cart = CART[MESA].items;
+  el.innerHTML = `<div class="buscar"><input id="bus" placeholder="🔎 Buscar plato…" value="${esc(BUSCA)}" oninput="BUSCA=this.value;clearTimeout(window._bt);window._bt=setTimeout(()=>{pintarCarta();const b=$('#bus');b.focus();b.setSelectionRange(b.value.length,b.value.length)},250)">
+    ${q ? "" : `<div class="tabs" style="margin-top:8px">${cats.map(c => `<button class="${c === CATSEL ? "on" : ""}" onclick="CATSEL='${js(c)}';pintarCarta();scrollTo(0,0)">${esc(c)}</button>`).join("")}</div>`}</div>
+    ${CAT.productos.length ? "" : `<div class="card">La carta aún no se descargó. ${ONLINE ? "Cargando…" : "Conéctate a internet una vez para descargarla."}</div>`}
+    <div class="grid">${lista.slice(0, lim).map(p => { const ok = disponible(p), q2 = cart.filter(i => String(i.producto_id) === String(p.id)).reduce((a, i) => a + i.cantidad, 0), im = imgP(p);
+      return `<div class="pl ${ok ? "" : "ag"}" onclick="${ok ? `detalle('${js(p.id)}')` : "toast('Agotado','w')"}">${q2 ? `<span class="q">${q2}</span>` : ""}<div class="im">${im ? `<img loading="lazy" src="${esc(cld(im, 300))}" alt="" onerror="this.remove()">` : "🍜"}</div>
+        <div class="tx"><div class="n">${esc(p.nombre)}</div><div class="p">${S(p.precio)}</div></div>${ok ? `<button class="mas" onclick="event.stopPropagation();agregar('${js(p.id)}',1,'','',0)">+</button>` : ""}</div>`; }).join("")}</div>
+    ${lista.length > lim ? `<button class="mas20" onclick="VERMAS['${js(q || CATSEL)}']=${lim + 20};pintarCarta()">Ver ${Math.min(20, lista.length - lim)} platos más (${lista.length - lim})</button>` : ""}`;
+}
+function guarnicionesDe(p) {
+  const all = (CAT.guarniciones || []).filter(g => g && g.activa !== false).map((g, i) => ({ id: g.id || g.nombre || "g" + i, nombre: g.nombre || "Guarnición", precio: Number(g.precio) || 0, categoria: g.categoria || "", plato_id: g.plato_id || g.producto_id || null, platos: Array.isArray(g.platos) ? g.platos : Array.isArray(g.productos) ? g.productos : [] }));
+  if (!p || !all.length) return [];
+  let asig = p.guarniciones || p.extras || p.opciones || null;
+  if (typeof asig === "string") { const t = asig.trim(); asig = t.startsWith("[") ? (() => { try { return JSON.parse(t); } catch { return []; } })() : t.split(",").map(s => s.trim()).filter(Boolean); }
+  const cat = norm(catNombre(p)); let base = [];
+  if (Array.isArray(asig) && asig.length) base = asig.map(x => typeof x === "object" ? all.find(g => String(g.id) === String(x.id) || norm(g.nombre) === norm(x.nombre)) || { id: x.id, nombre: x.nombre || x.name, precio: Number(x.precio) || 0 } : all.find(g => norm(g.id) === norm(x) || norm(g.nombre) === norm(x))).filter(Boolean);
+  else if (!Array.isArray(asig)) base = all.filter(g => (g.plato_id != null && String(g.plato_id) === String(p.id)) || g.platos.some(x => String(x) === String(p.id) || norm(x) === norm(p.nombre)));
+  all.filter(g => norm(g.categoria) === "todas" || (g.categoria && norm(g.categoria) === cat)).forEach(g => { if (!base.some(x => String(x.id) === String(g.id))) base.push(g); });
+  return base;
+}
+const NOTAS = () => (Array.isArray(EST.data.notas) && EST.data.notas.length ? EST.data.notas : ["Sin cebolla", "Sin ají", "Poco picante", "Picante", "Para llevar", "Sin sal", "Bien cocido", "Término 3/4", "Extra salsa", "Sin verduras"]);
+let DET = null;
+function detalle(id) {
+  const p = prodById(id); if (!p) return; DET = { id, q: 1, g: [], n: [] };
+  const gs = guarnicionesDe(p), im = imgP(p);
+  hoja(`${im ? `<img class="big" src="${esc(cld(im, 700))}" alt="" onerror="this.remove()">` : ""}<h2 style="margin-top:12px">${esc(p.nombre)}</h2><div style="color:var(--am);font-weight:900;font-size:22px">${S(p.precio)}</div>
+    ${p.descripcion ? `<p class="mu">${esc(p.descripcion)}</p>` : ""}${[p.ingredientes && "🥢 " + p.ingredientes, p.alergenos && "⚠️ Alérgenos: " + p.alergenos, p.tiempo_preparacion && "⏱️ " + p.tiempo_preparacion + " min", p.picante && "🌶️ " + p.picante].filter(Boolean).map(x => `<p class="sm">${esc(x)}</p>`).join("")}
+    ${gs.length ? `<h4>Acompañamientos</h4><div class="chips">${gs.map(g => `<button data-g="${esc(g.id)}" onclick="togDet('g','${js(g.id)}',this)">${esc(g.nombre)}${g.precio ? " +" + S(g.precio) : ""}</button>`).join("")}</div>` : ""}
+    <h4>Notas para cocina</h4><div class="chips">${NOTAS().map(n => `<button onclick="togDet('n','${js(n)}',this)">${esc(n)}</button>`).join("")}</div>
+    <input id="dNota" placeholder="Otra nota (ej. sin cebolla, 3/4)" style="margin-top:4px">
+    ${(CART[MESA]?.canal || "salon") === "salon" ? `<button class="llv" id="dLl" onclick="DET.ll=!DET.ll;this.classList.toggle('on',DET.ll)"><span>🥡 <b>Para llevar</b><small>${EST.data.taper ? "La caja suma el taper (+" + S(EST.data.taper) + ")" : "Va en envase para llevar"}</small></span><i></i></button>` : ""}
+    <div style="display:flex;align-items:center;gap:14px;margin:16px 0"><div class="qty"><button onclick="DET.q=Math.max(1,DET.q-1);$('#dQ').textContent=DET.q">−</button><span id="dQ">1</span><button onclick="DET.q++;$('#dQ').textContent=DET.q">+</button></div>
+    <button class="btn r" style="flex:1" onclick="agregarDet()">Agregar</button></div><button class="btn w" onclick="cerrarHoja()">Cerrar</button>`);
+}
+function togDet(k, v, b) { const L = DET[k], i = L.indexOf(v); i >= 0 ? L.splice(i, 1) : L.push(v); b.classList.toggle("on"); }
+function agregarDet() {
+  const p = prodById(DET.id), gs = guarnicionesDe(p).filter(g => DET.g.includes(String(g.id)));
+  const nota = [...DET.n, $("#dNota").value.trim()].filter(Boolean).join(", ");
+  agregar(DET.id, DET.q, gs.map(g => g.nombre).join(", "), nota, gs.reduce((a, g) => a + g.precio, 0), !!DET.ll); cerrarHoja();
+}
+function agregar(id, q, extras, nota, extraPrecio, llevar) {
+  const p = prodById(id); if (!p || !disponible(p)) return toast("Ese plato está agotado", "e");
+  const L = CART[MESA].items, precio = r2(Number(p.precio || 0) + Number(extraPrecio || 0));
+  const ex = L.find(i => String(i.producto_id) === String(id) && i.extras === extras && i.nota === nota && i.precio === precio && !!i.llevar === !!llevar);
+  if (ex) ex.cantidad += q; else L.push({ key: uid(), producto_id: p.id, nombre: p.nombre, precio, cantidad: q, extras, nota, area: areaDe(p.nombre, p.id), ...(llevar ? { llevar: true } : {}) });
+  saveCart(); vibrar(30); toast(`+${q} ${p.nombre}`, "", 1300);
+  const n = L.reduce((a, i) => a + i.cantidad, 0), b = $("#bEnv"); if (b) { b.disabled = false; b.textContent = `📤 ENVIAR (${n}) · ${S(L.reduce((a, i) => a + i.precio * i.cantidad, 0))}`; }
+  const t = $$(".tabs button")[1]; if (t && t.textContent.includes("Pedido")) t.textContent = `🧾 Pedido (${n})`;
+  if (TAB === "carta" && !$(".sheet")) { const y = scrollY; pintarCarta(); scrollTo(0, y); }
+}
+function pintarPedido() {
+  const el = $("#cuerpo"), L = CART[MESA].items, i = destInfo(MESA);
+  el.innerHTML = `${L.length ? `<h4>Nuevo (sin enviar)</h4>${L.map(x => `<div class="it"><div class="d" onclick="itemSheet('${x.key}')"><b>${esc(x.nombre)}</b>${x.extras ? `<small>+ ${esc(x.extras)}</small><br>` : ""}${x.llevar ? `<small style="color:var(--az)">🥡 PARA LLEVAR</small><br>` : ""}${x.nota ? `<small>*** ${esc(x.nota)} ***</small><br>` : ""}<span class="mu sm">${S(x.precio)} · ${esc(x.area)}</span>
+      <div><button class="sm" style="background:none;color:var(--az);padding:6px 0">✏️ Editar</button></div></div>
+      <div class="qty"><button onclick="cant('${x.key}',-1)">−</button><span>${x.cantidad}</span><button onclick="cant('${x.key}',1)">+</button></div></div>`).join("")}` : `<div class="card mu c">Toca <b>Carta</b> y agrega platos.</div>`}
+    ${i.items.length ? `<h4>Ya enviado a cocina${i.mozo ? " · " + esc(i.mozo) : ""}</h4>${i.items.map(x => `<div class="it env" ${x.k && !x.camino ? `onclick="itemSheet('${x.k}','${x.o}')"` : ""}><div class="d"><b>${x.q}× ${esc(x.n)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ""}${x.por ? `<small class="mu" style="color:var(--mu)">👤 ${esc(String(x.por).split(" ")[0])}</small>` : ""}${x.camino ? '<span class="warn sm"> ⏳ en camino a caja</span>' : ""}</div>${x.k && !x.camino ? `<span class="mu">${x.cort ? "🎁" : S(x.tot ?? x.p * x.q)} ›</span>` : ""}</div>`).join("")}<p style="text-align:right;font-weight:900">Total: ${S(i.total)}</p>${i.precuenta ? '<p class="warn c">🧾 Ya se sacó la precuenta</p>' : ""}${i.camino ? '<p class="warn c sm">Para cobrar, espera unos segundos a que la caja reciba el último envío.</p>' : ""}` : ""}`;
+}
+function cant(k, d) { const L = CART[MESA].items, x = L.find(i => i.key === k); if (!x) return; x.cantidad += d; if (x.cantidad <= 0) L.splice(L.indexOf(x), 1); saveCart(); vPedido(); }
+function editarNota(k) {
+  const x = CART[MESA].items.find(i => i.key === k); if (!x) return;
+  hoja(`<h2>Nota · ${esc(x.nombre)}</h2><div class="chips">${NOTAS().map(n => `<button onclick="const t=$('#nN');t.value=t.value?t.value+', ${js(n)}':'${js(n)}'">${esc(n)}</button>`).join("")}</div>
+    <textarea id="nN" rows="3">${esc(x.nota)}</textarea><div style="display:flex;gap:10px;margin-top:12px"><button class="btn" style="flex:1" onclick="cerrarHoja()">Cancelar</button><button class="btn r" style="flex:2" onclick="guardarNota('${k}')">Guardar</button></div>`);
+}
+function guardarNota(k) { const x = CART[MESA].items.find(i => i.key === k); if (x) { x.nota = $("#nN").value.trim(); saveCart(); } cerrarHoja(); vPedido(); }
+
+/* ---------- ENVIAR: imprime directo y guarda en la cola (con o sin internet) ---------- */
+async function enviar() {
+  if (ENVIANDO) return; const c0 = CART[MESA]; if (!c0 || !c0.items.length) return;
+  ENVIANDO = true; const b = $("#bEnv"); if (b) { b.disabled = true; b.textContent = "Enviando…"; }
+  const D = destInfo(MESA), canal = D.canal, dest = MESA;
+  const com = { id: "C-" + (CFG.disp || "cel").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) + "-" + uid(), creado: new Date().toISOString(), canal, mesa: canal === "salon" ? MESA : null, personas: c0.personas || null,
+    orden: D.orden || undefined, cliente: c0.cliente || undefined, extra: c0.extra || undefined, titulo: D.titulo,
+    mozo: SES.nombre, items: c0.items.map(i => ({ ...i, area: areaDe(i.nombre, i.producto_id) })), impresas: [], pendientes: [] };
+  /* 1) se guarda primero: si el celular se apaga a mitad, el pedido no se pierde */
+  OUT.push(com); saveOut(); if (String(MESA).startsWith("N:")) delete CART[MESA]; else CART[MESA] = { ...c0, items: [] }; saveCart();
+  /* con la caja encendida, la caja imprime (así todo sale con su N° de orden); sin caja, el celular imprime directo */
+  const cajaViva = ONLINE && EST.updated_at && Date.now() - new Date(EST.updated_at) < 150000;
+  const areasC = [...new Set(com.items.map(i => i.area))];
+  let res = [];
+  if (cajaViva) { com.impresas = []; com.pendientes = areasC; res = areasC.map(a => ({ area: a, ok: true, caja: true, msg: "La imprime la caja con su N° de orden" })); }
+  else { try { res = await imprimirComanda(com); } catch (e) { res = [{ area: "—", ok: false, msg: e.message }]; } }
+  const k = OUT.findIndex(x => x.id === com.id); if (k >= 0) { OUT[k].impresas = com.impresas; OUT[k].pendientes = com.pendientes; saveOut(); }
+  HIST.unshift({ id: com.id, creado: com.creado, mesa: canal === "salon" ? MESA : D.titulo, items: com.items, res }); HIST = HIST.slice(0, 80); LS.set("mz_hist", HIST);
+  await subirCola();
+  ENVIANDO = false; vibrar(120);
+  let enCola = OUT.some(x => x.id === com.id);
+  if (enCola && cajaViva) {   /* no llegó a la nube: imprimir directo desde el celular para no frenar la cocina */
+    try { res = await imprimirComanda(com); } catch (e) {}
+    const k2 = OUT.findIndex(x => x.id === com.id); if (k2 >= 0) { OUT[k2].impresas = com.impresas; OUT[k2].pendientes = com.pendientes; saveOut(); }
+  }
+  if (!enCola && res.every(r => r.ok)) { toast(`✅ Enviado ${canal === "salon" ? "· Mesa " + dest : "· " + D.titulo} · ${res.some(r => r.caja) ? "se imprime en caja" : "impreso"}`, "", 2600); if (String(dest).startsWith("N:") || canal !== "salon") { VIEW = vistaDe(canal); MESA = null; } else { VIEW = "mesas"; MESA = null; } return render(); }
+  hoja(`<h2>✅ Pedido ${canal === "salon" ? "de la mesa " + esc(dest) : "de " + esc(D.titulo)} enviado</h2><div class="res">${res.map(r => `<div><span>${esc(r.area)}</span><span class="${r.ok ? (r.respaldo ? "warn" : "ok") : "warn"}">${r.ok ? "🖨️ " : "⏳ "}${esc(r.msg)}</span></div>`).join("")}</div>
+    <p class="${enCola ? "warn" : "ok"}" style="font-weight:800">${enCola ? "📵 Sin señal: el pedido quedó guardado en este celular y se enviará solo cuando vuelva la señal." : "☁️ La caja ya lo tiene."}</p>
+    <button class="btn r w" onclick="cerrarHoja();VIEW='${vistaDe(canal)}';MESA=null;render()">Volver</button>${canal === "salon" ? `<button class="btn w" style="margin-top:8px" onclick="cerrarHoja();TAB='carta';render()">Seguir en la mesa</button>` : ""}`);
+  pintarTop();
+}
+
+/* =====================================================================
+   FASE 2-3: llevar · delivery · lista de espera · precuenta · cobro (Yape con QR) · llamados · avisos de Yape
+   ===================================================================== */
+let YAV = LS.get("mz_yav", true), YULT = LS.get("mz_yult", null), YAPES = LS.get("mz_yapes", []), YUSADOS = new Set(LS.get("mz_yus", []));
+let EVS = LS.get("mz_evs", {});           // acciones enviadas a caja: id → {tipo, estado, resultado}
+const vistaDe = canal => ({ recojo: "llevar", delivery: "delivery", espera: "espera" }[canal] || "mesas");
+const tituloCli = (canal, nom) => ({ recojo: "🥡 Llevar", delivery: "🛵 Delivery", espera: "⏳ Espera" }[canal] || "") + " · " + (nom || "Cliente");
+function navInf() {
+  const nL = (EST.data.llevar || []).filter(o => o.canal === "recojo").length, nD = (EST.data.llevar || []).filter(o => o.canal === "delivery").length, nE = (EST.data.esperas || []).length;
+  const b = (v, ico, t, n) => `<button class="${VIEW === v ? "on" : ""}" onclick="VIEW='${v}';MESA=null;render();scrollTo(0,0)"><span>${ico}</span>${t}${n ? `<i>${n}</i>` : ""}</button>`;
+  return `<nav class="nav">${b("mesas", "🪑", "Mesas")}${b("llevar", "🥡", "Llevar", nL)}${b("delivery", "🛵", "Delivery", nD)}${b("espera", "⏳", "Espera", nE)}</nav>`;
+}
+/* información de cualquier destino: mesa (M05), pedido existente (O:id) o pedido nuevo (N:id) */
+function destInfo(k) {
+  if (!k) return { canal: "salon", items: [], total: 0 };
+  if (k.startsWith("O:")) {
+    const id = k.slice(2), o = (EST.data.llevar || []).find(x => x.orden === id), e = (EST.data.esperas || []).find(x => x.orden === id), x = o || e || {}, canal = o ? o.canal : e ? "espera" : CART[k]?.canal || "recojo";
+    const camino = [...NUBE.filter(c => c.orden === id), ...OUT.filter(c => c.orden === id && !NUBE.some(n => n.id === c.id))];
+    const items = [...(x.items || []).map(i => ({ ...i, o: id })), ...camino.flatMap(c => (c.items || []).map(i => ({ n: i.nombre, q: i.cantidad, nota: [i.extras, i.nota].filter(Boolean).join(" · "), camino: true })))];
+    const nom = o ? o.cliente?.nombre : e ? e.nombre : CART[k]?.cliente?.nombre;
+    return { canal, orden: id, cuentas: [{ orden: id, cuenta: 1, total: Number(x.total || 0), propina: Number(x.propina || 0) }], paso: x.paso, titulo: tituloCli(canal, nom), ocupada: true, items, total: r2(Number(x.total || 0) + camino.reduce((a, c) => a + (c.items || []).reduce((s, i) => s + i.precio * i.cantidad, 0), 0)),
+      camino: camino.length, mozo: x.mozo || "", pagado: !!x.pagado, personas: x.personas || 0, existe: !!(o || e) };
+  }
+  if (k.startsWith("N:")) { const c = CART[k] || {}; return { canal: c.canal, titulo: tituloCli(c.canal, c.cliente?.nombre), items: [], total: 0, nuevo: true }; }
+  return { canal: "salon", titulo: "Mesa " + k, ...infoMesa(k) };
+}
+function abrirDest(k, canal) { MESA = k; if (!CART[k]) CART[k] = { items: [], canal }; saveCart(); VIEW = "pedido"; const D = destInfo(k); TAB = D.items.length && !CART[k].items.length ? "pedido" : "carta"; render(); }
+/* pedidos de otros mozos que aún no llegan a caja (nuevos, sin orden) */
+const enCamino = canal => [...NUBE.filter(c => c.canal === canal && !c.orden && c.estado === "pendiente"), ...OUT.filter(c => c.canal === canal && !c.orden && !NUBE.some(n => n.id === c.id))];
+
+/* ---------- PARA LLEVAR y DELIVERY ---------- */
+function vLlevar(tipo) {
+  const canal = tipo === "llevar" ? "recojo" : "delivery", L = (EST.data.llevar || []).filter(o => o.canal === canal && esMio(o.mozo)).sort((a, b) => new Date(b.desde) - new Date(a.desde)), C = enCamino(canal).filter(c => esMio(c.mozo));
+  const E = (EST.data.entregados || []).filter(o => o.canal === canal && esMio(o.mozo)).reverse();
+  const borr = Object.keys(CART).filter(k => k.startsWith("N:") && CART[k].canal === canal && CART[k].items.length);
+  $("#app").innerHTML = barraTop(canal === "recojo" ? "🥡 Para llevar" : "🛵 Delivery") + `<main>
+    <button class="btn r w" style="font-size:19px" onclick="formCliente('${canal}')">+ Nuevo ${canal === "recojo" ? "pedido para llevar" : "delivery"}</button>
+    ${borr.map(k => `<div class="card" style="border-color:var(--am)" onclick="abrirDest('${k}','${canal}')">📝 Sin enviar: <b>${esc(CART[k].cliente?.nombre || "")}</b> · ${CART[k].items.length} plato(s) →</div>`).join("")}
+    ${C.map(c => `<div class="card pc"><div class="ph"><b>${esc(c.cliente?.nombre || "Cliente")}</b><span class="warn sm">⏳ llegando a caja</span></div><div class="sm mu">${esc(c.mozo || "")} · ${(c.items || []).map(i => i.cantidad + "× " + esc(i.nombre)).join(", ")}</div></div>`).join("")}
+    ${L.length ? L.map(o => `<div class="card pc" onclick="abrirDest('O:${o.orden}','${canal}')"><div class="ph"><b>N°${esc(o.nro || "")} · ${esc(o.cliente.nombre)}</b><span class="${o.pagado ? "ok" : "warn"} sm">${o.pagado ? "✓ Pagado" : "Por cobrar"}</span></div>
+      ${canal === "delivery" ? `<div class="sm">📍 ${esc(o.cliente.dir || "")}${o.cliente.ref ? " · " + esc(o.cliente.ref) : ""}</div>` : ""}<div class="sm mu">${o.cliente.tel ? "📞 " + esc(o.cliente.tel) + " · " : ""}${esc((o.mozo || "").split(",")[0])} · 🕒 ${mins(o.desde)} min</div>
+      <div class="sm">${o.items.map(i => i.q + "× " + esc(i.n)).join(", ")}</div>${avance(o)}<div class="pt">${S(o.total)}</div></div>`).join("") : C.length ? "" : `<div class="card mu c">No tienes pedidos ${canal === "recojo" ? "para llevar" : "de delivery"} abiertos.</div>`}
+    ${E.length ? `<h4>Entregados (últimas 3 horas)</h4>${E.map(o => `<div class="card pc" style="opacity:.75"><div class="ph"><b>N°${esc(o.nro || "")} · ${esc(o.cliente.nombre)}</b><span class="ok sm">✓ Entregado ${o.hitos?.entregado ? hora(o.hitos.entregado) : ""}</span></div><div class="sm mu">${o.items.map(i => i.q + "× " + esc(i.n)).join(", ")} · ${S(o.total)}</div></div>`).join("")}` : ""}
+  </main>` + navInf();
+  pintarTop();
+}
+function formCliente(canal) {
+  const del = canal === "delivery", esp = canal === "espera";
+  hoja(`<h2>${del ? "🛵 Nuevo delivery" : esp ? "⏳ Anotar en lista de espera" : "🥡 Nuevo pedido para llevar"}</h2>
+    <label class="lb">Nombre del cliente *</label><input id="fN" autocomplete="off" placeholder="Ej. Juan Pérez" style="text-transform:uppercase">
+    <label class="lb">Celular ${del ? "*" : "(para avisarle por WhatsApp)"}</label><input id="fT" inputmode="tel" placeholder="9 dígitos">
+    ${del ? `<label class="lb">Dirección *</label><input id="fD" placeholder="Calle, número"><label class="lb">Referencia</label><input id="fR" placeholder="Casa color roja, frente al parque…">
+      <label class="lb">Distrito / zona</label><input id="fZ" placeholder="Ej. Huaraz centro"><label class="lb">Costo del delivery</label><input id="fC" inputmode="decimal" value="${r2(EST.data.tarifa ?? 5)}">` : ""}
+    ${esp ? `<label class="lb">Personas</label><div class="chips" id="fP">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => `<button class="${n === 2 ? "on" : ""}" onclick="$$('#fP button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${n}</button>`).join("")}</div>
+      <label class="lb">Espera que le dices</label><div class="chips" id="fE">${[5, 10, 15, 20, 30, 45].map(n => `<button class="${n === 15 ? "on" : ""}" onclick="$$('#fE button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${n} min</button>`).join("")}</div>
+      <label class="lb">Preferencias</label><div class="chips" id="fF">${["Terraza", "Segundo piso", "Silla para bebé", "Cumpleaños", "Accesible", "Junto a la ventana"].map(n => `<button onclick="this.classList.toggle('on')">${n}</button>`).join("")}</div>` : ""}
+    <div class="err" id="fErr"></div>
+    ${esp ? `<div style="display:grid;gap:10px;margin-top:10px"><button class="btn a" onclick="crearCliente('espera',false)">📝 Solo anotar en la lista</button><button class="btn r" onclick="crearCliente('espera',true)">🍽️ Anotar y tomar su pedido</button></div>`
+      : `<button class="btn r w" style="margin-top:12px" onclick="crearCliente('${canal}',true)">Siguiente: elegir platos →</button>`}<button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+  setTimeout(() => $("#fN")?.focus(), 50);
+}
+async function crearCliente(canal, conPedido) {
+  const n = $("#fN").value.trim().toUpperCase(), tel = $("#fT").value.replace(/\D/g, "").slice(-9), err = m => { $("#fErr").textContent = m; vibrar(200); };
+  if (!n) return err("Escribe el nombre del cliente");
+  if ((canal === "delivery" || $("#fT").value.trim()) && tel.length !== 9) return err("El celular debe tener 9 dígitos");
+  const cliente = { nombre: n, tel }, extra = {};
+  if (canal === "delivery") { cliente.dir = $("#fD").value.trim(); cliente.ref = $("#fR").value.trim(); cliente.distrito = $("#fZ").value.trim(); extra.costo = r2($("#fC").value); if (!cliente.dir) return err("Falta la dirección"); }
+  let personas = null;
+  if (canal === "espera") { personas = parseInt($("#fP .on")?.textContent) || 2; extra.cotizado = parseInt($("#fE .on")?.textContent) || 15; extra.prefs = $$("#fF .on").map(b => b.textContent); }
+  cerrarHoja();
+  if (canal === "espera" && !conPedido) {
+    const com = { id: "C-" + uid(), creado: new Date().toISOString(), canal: "espera", personas, mozo: SES.nombre, cliente, extra, items: [], impresas: [], pendientes: [], titulo: n };
+    OUT.push(com); saveOut(); await subirCola(); toast(`✅ ${n} anotado en la lista de espera`); return render();
+  }
+  const k = "N:" + uid(); CART[k] = { items: [], canal, cliente, extra, personas }; saveCart(); abrirDest(k, canal);
+}
+
+/* ---------- LISTA DE ESPERA ---------- */
+function vEspera() {
+  const L = (EST.data.esperas || []).filter(e => esMio(e.mozo)), C = enCamino("espera").filter(c => esMio(c.mozo)), todos = (EST.data.esperas || []).length;
+  $("#app").innerHTML = barraTop("⏳ Lista de espera") + `<main>
+    <button class="btn r w" style="font-size:19px" onclick="formCliente('espera')">+ Anotar cliente que espera mesa</button>
+    ${C.map(c => `<div class="card pc"><div class="ph"><b>${esc(c.cliente?.nombre || "")}</b><span class="warn sm">⏳ llegando a caja</span></div><div class="sm mu">👥 ${c.personas || "?"} · ${esc(c.mozo || "")}</div></div>`).join("")}
+    ${L.length ? L.map(e => { const av = e.avisado ? mins(e.avisado) : null, tarde = av !== null && av >= 15;
+      return `<div class="card pc ${tarde ? "tarde" : ""}"><div class="ph"><b><span class="turno">${e.turno}</span> ${esc(e.nombre)}</b><span class="sm ${mins(e.desde) > e.cotizado ? "bad" : "mu"}">🕒 ${mins(e.desde)} / ${e.cotizado} min</span></div>
+        <div class="sm mu">👥 ${e.personas} personas · anotó ${esc((e.mozo || "—").split(",")[0])}${e.tel ? " · 📞 " + esc(e.tel) : ""}${e.prefs?.length ? " · " + esc(e.prefs.join(", ")) : ""}</div>
+        ${e.items.length ? `<div class="sm">🍽️ ${e.items.map(i => i.q + "× " + esc(i.n)).join(", ")} · <b>${S(e.total)}</b></div>` : ""}
+        ${av !== null ? `<div class="sm ${tarde ? "bad" : "ok"}" style="font-weight:800">${tarde ? `⌛ Avisado hace ${av} min y no llega` : `📲 Avisado hace ${av} min`}</div>` : ""}
+        <div class="acc">${e.tel ? `<button class="btn v" onclick="avisarMesa('${e.orden}')">📲 Mesa lista</button>` : ""}<button class="btn a" onclick="elegirMesaEspera('${e.orden}')">🪑 Sentar</button>
+          <button class="btn" onclick="abrirDest('O:${e.orden}','espera')">🍽️ Pedido</button><button class="btn" onclick="noLlego('${e.orden}')" title="Se retiró">🚶</button></div></div>`; }).join("") : C.length ? "" : `<div class="card mu c">No tienes clientes esperando mesa.${todos ? ` (En total hay ${todos} en la lista de la caja.)` : ""}</div>`}
+  </main>` + navInf();
+  pintarTop();
+}
+function abrirWA(tel, txt) { const u = `https://wa.me/51${String(tel).replace(/\D/g, "").slice(-9)}?text=${encodeURIComponent(txt)}`; if (NAT) location.href = u; else window.open(u, "_blank"); }
+function avisarMesa(id) {
+  const e = (EST.data.esperas || []).find(x => x.orden === id); if (!e) return;
+  const n = String(e.nombre || "").split(" ")[0], nom = n.charAt(0) + n.slice(1).toLowerCase();
+  evento("espera_avisada", { orden: id });
+  abrirWA(e.tel, `Hola ${nom}, ¡tu mesa en ${EST.data.comercial || "Otosan Ichi"} ya está lista! Acércate a la entrada y di tu nombre. Te la guardamos 15 minutos.`);
+}
+function elegirMesaEspera(id) {
+  const e = (EST.data.esperas || []).find(x => x.orden === id); if (!e) return;
+  const libres = salones().flatMap(s => codigos(s)).filter(c => !infoMesa(c).ocupada), cap = c => Number((EST.data.mesaCfg || {})[c]?.cap) || 4;
+  const ideal = libres.filter(c => cap(c) >= e.personas).sort((a, b) => cap(a) - cap(b))[0];
+  hoja(`<h2>🪑 ¿A qué mesa pasa ${esc(e.nombre)}?</h2><p class="mu">${e.personas} personas${ideal ? ` · la que mejor se adecúa: <b class="ok">${ideal}</b>` : ""}</p>
+    <div class="mesas">${libres.length ? libres.map(c => `<button class="mesa libre" style="min-height:80px${c === ideal ? ";border-color:var(--am)" : ""}" onclick="sentar('${id}','${c}')"><h3>${c}</h3><small>👥 ${cap(c)}${c === ideal ? " · ideal" : ""}</small></button>`).join("") : '<p class="mu">No hay mesas libres.</p>'}</div>
+    <button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+function sentar(id, mesa) { cerrarHoja(); evento("espera_mesa", { orden: id, mesa }, `Pasando a la mesa ${mesa}…`); }
+function noLlego(id) {
+  const e = (EST.data.esperas || []).find(x => x.orden === id); if (!e) return;
+  hoja(`<h2>🚶 ¿${esc(e.nombre)} se retiró?</h2><p class="mu">Esperó ${mins(e.desde)} min${e.avisado ? " · avisado hace " + mins(e.avisado) + " min" : ""}. Queda en el historial del Admin para saber cuántos clientes se van.</p>
+    <div style="display:grid;gap:8px">${["No quiso esperar más", "Se fue sin avisar", "No llegó cuando le avisamos", "Encontró otro lugar", "Cambió de planes"].map(m => `<button class="btn" onclick="cerrarHoja();evento('espera_fue',{orden:'${id}',motivo:'${js(m)}'},'Registrado: se retiró')">${m}</button>`).join("")}</div>
+    <button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+const esMio = m => !!SES && norm(m || "").includes(norm(SES.nombre));
+/* avance del pedido: Recibido → En cocina → Listo → En camino → Entregado */
+function avance(o) {
+  const pasos = o.canal === "delivery" ? [["recibido", "Recibido"], ["cocina", "En cocina"], ["listo", "Listo"], ["camino", "En camino"], ["entregado", "Entregado"]] : [["recibido", "Recibido"], ["cocina", "En cocina"], ["listo", "Listo para recojo"], ["entregado", "Entregado"]];
+  const k = Math.max(0, pasos.findIndex(p => p[0] === (o.paso || "recibido"))), h = o.hitos || {}, desde = h[o.paso] || o.desde, m = mins(desde);
+  const lento = (o.paso === "recibido" && m >= 5) || (o.paso === "cocina" && m >= 25) || (o.paso === "listo" && m >= 15) || (o.paso === "camino" && m >= 40);
+  return `<div class="av">${pasos.map((p, i) => `<span class="${i < k ? "ok" : i === k ? "on" : ""}"><i></i>${p[1]}</span>`).join("")}</div><div class="sm ${lento ? "bad" : "mu"}" style="font-weight:800">${lento ? "⚠️ " : "⏱️ "}${pasos[k][1]} hace ${m} min${lento ? " · revisa con cocina/caja" : ""}</div>`;
+}
+
+/* ---------- acciones que hace la caja (precuenta, cobro, espera) ---------- */
+async function evento(tipo, data, msg) {
+  const ev = { id: "E-" + uid(), tipo, mozo: SES.nombre, data };
+  EVS[ev.id] = { tipo, estado: "enviando", t: Date.now(), data }; LS.set("mz_evs", EVS);
+  try { await rpc("mozo_evento", { p_token: CFG.token, p_ev: ev }); EVS[ev.id].estado = "pendiente"; LS.set("mz_evs", EVS); if (msg) toast("⏳ " + msg); }
+  catch (e) { delete EVS[ev.id]; LS.set("mz_evs", EVS); toast(e.red ? "Sin señal: esta acción necesita internet" : "No se pudo: " + e.message, "e"); return null; }
+  return ev.id;
+}
+function resultadoEvento(e) {
+  const x = EVS[e.id]; if (!x || x.estado === e.estado) return; x.estado = e.estado; x.res = e.resultado; LS.set("mz_evs", EVS);
+  const r = e.resultado || {};
+  if (e.estado === "error") { toast("⚠️ Caja: " + (r.error || "no se pudo"), "e", 7000); vibrar(400); if (x.tipo === "cobro" && VIEW === "cobro") { COB.enviando = false; vCobro(); } return; }
+  if (e.estado !== "hecho") return;
+  if (x.tipo === "precuenta") toast(`🧾 Precuenta impresa en caja · ${S(r.total)}`, "", 5000);
+  if (x.tipo === "dividir") toast(`⑂ Cuenta ${r.cuenta} creada · ${S(r.total)}`, "", 5000);
+  if (["mesa_mover", "mesa_unir", "mesa_personas", "propina", "item_editar", "item_anular", "reimprimir"].includes(x.tipo)) toast({ mesa_mover: "⇄ Mesa movida", mesa_unir: "⧉ Mesas unidas", mesa_personas: "✏️ Mesa actualizada", propina: "💝 Propina agregada", item_editar: "✏️ Plato actualizado", item_anular: "🗑 Plato anulado (aviso a cocina)", reimprimir: "🖨️ Copia impresa" }[x.tipo], "", 3500);
+  if (x.tipo === "cobro") { vibrar(200); hablarTxt(`Cobro listo. ${r.tipo || ""}`); cerrarHoja();
+    hoja(`<h2 class="ok">✅ Cobrado ${S(r.total)}</h2>${r.propina ? `<p>💝 Propina: <b>${S(r.propina)}</b></p>` : ""}<p style="font-size:18px">${esc(r.tipo || "")} <b>${esc(r.comp || "")}</b></p>${r.vuelto ? `<p class="warn" style="font-size:22px;font-weight:900">Vuelto: ${S(r.vuelto)}</p>` : ""}<p class="mu">El comprobante se imprime en caja.</p><button class="btn r w" onclick="cerrarHoja();VIEW='${vistaDe(COB?.canal)}';COB=null;MESA=null;render()">Listo</button>`); }
+  if (x.tipo === "espera_mesa") toast("🪑 Cliente sentado en la mesa " + (x.data?.mesa || ""));
+  cargarEstado();
+}
+function pedirPrecuenta() { const D = destInfo(MESA); if (!D.orden) return; evento("precuenta", { orden: D.orden, mesa: MESA }, "Pidiendo precuenta a caja…"); }
+
+/* ---------- COBRO desde el celular ---------- */
+function abrirCobro(orden) {
+  const D = destInfo(MESA); if (!D.orden || D.camino) return toast("Espera a que la caja reciba el último envío", "w");
+  const cs = D.cuentas || [];
+  if (!orden && cs.length > 1) return hoja(`<h2>¿Qué cuenta cobras?</h2>${cs.map(c => `<button class="yp" onclick="cerrarHoja();abrirCobro('${c.orden}')"><span><b>Cuenta ${c.cuenta}</b></span><span>${S(c.total)}</span></button>`).join("")}<button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+  const c = cs.find(x => x.orden === (orden || D.orden)) || { orden: D.orden, cuenta: 1, total: D.total, propina: 0 };
+  COB = { orden: c.orden, canal: D.canal, titulo: D.titulo + (cs.length > 1 ? " · Cuenta " + c.cuenta : ""), base: c.total, propina: c.propina || 0, total: r2(c.total + (c.propina || 0)), tipo: "nota_venta", doc: "", nombre: "", dir: "", pagos: [], enviando: false };
+  VIEW = "cobro"; render();
+}
+function ponerPropina(v) { COB.propina = r2(Math.max(0, v)); COB.total = r2(COB.base + COB.propina); cerrarHoja(); vCobro(); }
+function pedirPropina() {
+  const b = COB.base;
+  hoja(`<h2>💝 Propina para el mozo</h2><p class="mu">Se suma a la cuenta pero no va en la boleta/factura.</p><div class="chips">${[0, 5, 10, 15].map(p => `<button style="font-size:18px;padding:14px 16px" onclick="ponerPropina(${r2(b * p / 100)})">${p ? p + "% · " + S(b * p / 100) : "Sin propina"}</button>`).join("")}${[1, 2, 5, 10].map(v => `<button style="font-size:18px;padding:14px 16px" onclick="ponerPropina(${v})">${S(v)}</button>`).join("")}</div>
+    <input id="ppX" inputmode="decimal" placeholder="Otro monto"><button class="btn r w" style="margin-top:10px" onclick="ponerPropina(+$('#ppX').value||0)">Poner propina</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+/* buscar cliente: base de clientes del POS/Admin + RENIEC/SUNAT */
+let BCLI = null;
+function buscarCliente() {
+  hoja(`<h2>👤 Asignar cliente</h2><input id="bcQ" placeholder="Nombre, DNI, RUC o celular" autocomplete="off" oninput="clearTimeout(BCLI);BCLI=setTimeout(buscarCli2,400)" style="font-size:18px"><div id="bcR"><p class="mu sm">Escribe al menos 2 letras. Si es un cliente nuevo, escribe su DNI (8) o RUC (11) y búscalo en RENIEC/SUNAT.</p></div>
+    <button class="btn w" style="margin-top:10px" onclick="cerrarHoja()">Cerrar</button>`);
+  setTimeout(() => $("#bcQ")?.focus(), 60);
+}
+const docDe = c => String(c.documento || c.doc || c.ruc || c.dni || c.num_doc || c.numero_documento || "").replace(/\D/g, "");
+async function buscarCli2() {
+  const q = $("#bcQ")?.value.trim() || "", el = $("#bcR"); if (!el) return;
+  const dig = q.replace(/\D/g, ""), esDoc = /^\d+$/.test(q) && (dig.length === 8 || dig.length === 11);
+  el.innerHTML = '<p class="mu c">Buscando…</p>';
+  let L = []; try { L = q.length >= 2 ? await rpc("mozo_clientes", { p_token: CFG.token, p_q: q }) || [] : []; } catch (e) {}
+  window.BCL = L;
+  el.innerHTML = (esDoc ? `<button class="yp ex" onclick="consultarDocM('${dig}')"><span><b>🔎 Buscar ${dig.length === 11 ? "RUC en SUNAT" : "DNI en RENIEC"}</b><small>${dig}</small></span><span>Buscar</span></button>` : "") +
+    (L.length ? L.map((c, k) => `<button class="yp" onclick="elegirCli(${k})"><span><b>${esc(c.nombre || c.razon_social || "")}</b><small>${docDe(c) ? (docDe(c).length === 11 ? "RUC " : "DNI ") + docDe(c) : ""}${c.telefono ? " · 📞 " + esc(c.telefono) : ""}</small></span><span>›</span></button>`).join("") : q.length >= 2 ? '<p class="mu c">No está en la base de clientes.</p>' : "");
+}
+function elegirCli(k) { const c = BCL[k]; if (!c) return; COB.doc = docDe(c); COB.nombre = c.nombre || c.razon_social || ""; COB.dir = c.direccion || ""; if (COB.doc.length === 11) COB.tipo = "factura"; else if (COB.tipo === "nota_venta" && COB.doc) COB.tipo = "boleta"; cerrarHoja(); vCobro(); }
+async function consultarDocM(d) {
+  const el = $("#bcR"); if (el) el.innerHTML = '<p class="mu c">Consultando ' + (d.length === 11 ? "SUNAT" : "RENIEC") + '…</p>';
+  try {   /* primero la base de clientes compartida: si ya existe no se consulta SUNAT/RENIEC */
+    const L = await rpc("mozo_clientes", { p_token: CFG.token, p_q: d }).catch(() => []), k = (L || []).find(c => docDe(c) === d && (c.nombre || c.razon_social));
+    if (k) { COB.doc = d; COB.nombre = String(k.nombre || k.razon_social).toUpperCase(); COB.dir = k.direccion || ""; COB.tipo = d.length === 11 ? "factura" : (COB.tipo === "nota_venta" ? "boleta" : COB.tipo); cerrarHoja(); vCobro(); return toast("✅ " + COB.nombre + " (ya estaba en la base)"); }
+  } catch (e) {}
+  try {
+    const r = await api("/functions/v1/consulta-doc", { method: "POST", body: { tipo: d.length === 11 ? "ruc" : "dni", numero: d }, timeout: 15000 });
+    const nom = r.nombre || r.razon_social || r.razonSocial || [r.nombres, r.apellido_paterno || r.apellidoPaterno, r.apellido_materno || r.apellidoMaterno].filter(Boolean).join(" ");
+    if (!nom) throw new Error("sin datos");
+    COB.doc = d; COB.nombre = String(nom).toUpperCase(); COB.dir = r.direccion || r.domicilio || ""; COB.tipo = d.length === 11 ? "factura" : (COB.tipo === "nota_venta" ? "boleta" : COB.tipo);
+    rpc("cli_guardar", { p_token: CFG.token, p_c: { nombre: COB.nombre, doc: d, dir: COB.dir, tel: "" } }).catch(() => {});
+    cerrarHoja(); vCobro(); toast("✅ " + COB.nombre);
+  } catch (e) { if (el) el.innerHTML = `<p class="bad c">${d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI"}. Revisa el número o escríbelo a mano.</p>`; }
+}
+const pagado = () => r2(COB.pagos.reduce((a, p) => a + p.monto, 0)), falta = () => r2(Math.max(0, COB.total - pagado()));
+function vCobro() {
+  const f = falta(), vuelto = r2(Math.max(0, pagado() - COB.total));
+  $("#app").innerHTML = barraTop("💰 Cobrar · " + esc(COB.titulo), "VIEW='pedido';render()") + `<main>
+    <div class="card c"><div class="mu">Total a cobrar</div><div style="font-size:40px;font-weight:900;color:var(--am)">${S(COB.total)}</div>${COB.propina ? `<div class="sm mu">Consumo ${S(COB.base)} + propina ${S(COB.propina)}</div>` : ""}<button class="b0" style="color:var(--az);font-weight:800" onclick="pedirPropina()">💝 ${COB.propina ? "Cambiar propina" : "Agregar propina"}</button></div>
+    <h4>Comprobante</h4><div class="seg3">${[["nota_venta", "Nota de venta"], ["boleta", "Boleta"], ["factura", "Factura"]].map(([k, t]) => `<button class="${COB.tipo === k ? "on" : ""}" onclick="COB.tipo='${k}';vCobro()">${t}</button>`).join("")}</div>
+    <button class="yp" style="margin-top:10px" onclick="buscarCliente()"><span><b>👤 ${COB.nombre ? esc(COB.nombre) : "Agregar cliente"}</b><small>${COB.doc ? (COB.doc.length === 11 ? "RUC " : "DNI ") + COB.doc : "Buscar en la base de clientes o en RENIEC / SUNAT"}</small></span><span>${COB.nombre ? "Cambiar" : "Buscar"}</span></button>
+    ${COB.tipo !== "nota_venta" ? `<input id="cDoc" inputmode="numeric" placeholder="${COB.tipo === "factura" ? "RUC (11 dígitos) *" : "DNI (opcional)"}" value="${esc(COB.doc)}" oninput="COB.doc=this.value.replace(/\\D/g,'')" style="margin-top:8px">
+      <input id="cNom" placeholder="${COB.tipo === "factura" ? "Razón social (si lo dejas vacío, la caja la busca en SUNAT)" : "Nombre (opcional)"}" value="${esc(COB.nombre)}" oninput="COB.nombre=this.value" style="margin-top:8px">` : ""}
+    <h4>Pagos</h4>
+    ${COB.pagos.map((p, k) => `<div class="it"><div class="d"><b>${p.metodo === "Yape" ? "💜" : p.metodo === "Efectivo" ? "💵" : "💳"} ${esc(p.metodo)}${p.detalle ? " · " + esc(p.detalle) : ""}</b>${p.de ? `<small>de ${esc(p.de)}</small>` : ""}</div><b>${S(p.monto)}</b><button class="b0" onclick="COB.pagos.splice(${k},1);vCobro()">✖</button></div>`).join("")}
+    ${f > 0 ? `<div class="card c" style="border-color:var(--rojo)"><b>Falta: ${S(f)}</b></div><div class="seg3"><button onclick="pagoEfectivo()">💵 Efectivo</button><button onclick="pagoYape()">💜 Yape</button><button onclick="pagoTarjeta()">💳 Tarjeta</button></div>`
+      : `<div class="card c ok" style="font-weight:900;font-size:18px">✓ Pago completo${vuelto ? ` · Vuelto ${S(vuelto)}` : ""}</div>`}
+  </main><div class="bar"><button class="btn v" ${f > 0 || COB.enviando ? "disabled" : ""} onclick="confirmarCobro()">${COB.enviando ? "⏳ Cobrando en caja…" : "✅ COBRAR " + S(COB.total)}</button></div>`;
+  pintarTop();
+}
+function pagoEfectivo() {
+  const f = falta();
+  hoja(`<h2>💵 Efectivo</h2><p class="mu">Falta ${S(f)}. ¿Con cuánto paga?</p><div class="chips">${[f, 10, 20, 50, 100, 200].filter((v, i, a) => v >= f && a.indexOf(v) === i).map(v => `<button style="font-size:20px;padding:14px 18px" onclick="addPago('Efectivo',${v})">${v === f ? "Exacto " : ""}${S(v)}</button>`).join("")}</div>
+    <input id="efX" inputmode="decimal" placeholder="Otro monto"><button class="btn r w" style="margin-top:10px" onclick="const v=+$('#efX').value;if(v>0)addPago('Efectivo',v)">Agregar</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+function pagoTarjeta() { const f = falta(); hoja(`<h2>💳 Tarjeta · ${S(f)}</h2><div class="chips">${["Visa", "Mastercard", "Amex", "Diners"].map(t => `<button style="font-size:18px;padding:14px 18px" onclick="addPago('Tarjeta',${f},'${t}')">${t}</button>`).join("")}</div><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`); }
+function addPago(metodo, monto, detalle, ref, de) { COB.pagos.push({ metodo, monto: r2(monto), detalle: detalle || "", ref: ref || "", de: de || "" }); cerrarHoja(); vCobro(); }
+let YSHEET = null;
+async function pagoYape() {
+  const f = falta(), y = EST.data.yape || {};
+  YSHEET = { monto: f, desde: Date.now() };
+  hoja(`<h2>💜 Yapear ${S(f)}</h2>${y.qr ? `<img src="${esc(y.qr)}" class="qrY" alt="QR Yape">` : '<p class="mu">La caja aún no publica el QR.</p>'}
+    <p class="c" style="font-size:18px">A <b>${esc(y.titular || "")}</b> · <b>${esc(y.numero || "")}</b><br><span style="color:var(--am);font-size:28px;font-weight:900">${S(f)}</span></p>
+    <div id="ylist"><p class="c mu">⏳ Esperando el Yape…</p></div><button class="btn w" style="margin-top:8px" onclick="YSHEET=null;cerrarHoja()">Cancelar</button>`);
+  pintarYapes(); poll(true, 0);
+}
+function yapeLibre(a) { return !a.usado && !YUSADOS.has(String(a.id)) && !COB?.pagos.some(p => p.ref === "yape:" + a.id) && mins(a.created_at) < 120; }
+function pintarYapes() {
+  const el = $("#ylist"); if (!el || !YSHEET) return;
+  const L = YAPES.filter(yapeLibre).sort((a, b) => b.id - a.id).slice(0, 8), f = YSHEET.monto;
+  el.innerHTML = L.length ? `<h4>Yapes recibidos sin usar</h4>${L.map(a => { const nuevo = new Date(a.created_at).getTime() >= YSHEET.desde - 5000, exacto = Math.abs(Number(a.monto) - f) < 0.01;
+    return `<button class="yp ${exacto ? "ex" : ""} ${nuevo ? "nv" : ""}" onclick="usarYape(${a.id})"><span><b>${S(a.monto)}</b> de ${esc(nombreY(a))}<small>${hora(a.created_at)} · hace ${mins(a.created_at)} min${nuevo ? " · NUEVO" : ""}</small></span><span>${exacto ? "✓ Usar" : "Usar"}</span></button>`; }).join("")}<p class="c mu sm">⏳ Sigo esperando nuevos Yapes…</p>` : `<p class="c mu">⏳ Esperando el Yape… (aparece aquí apenas llegue)</p>`;
+}
+function usarYape(id) {
+  const a = YAPES.find(x => x.id === id); if (!a) return; const f = falta(), m = r2(Math.min(Number(a.monto), f));
+  if (Number(a.monto) > f + 0.01 && !confirm(`El Yape es de ${S(a.monto)} y falta ${S(f)}. ¿Usarlo igual? (la diferencia queda como propina/saldo)`)) return;
+  YUSADOS.add(String(id)); LS.set("mz_yus", [...YUSADOS].slice(-200)); YSHEET = null;
+  addPago("Yape", Number(a.monto) > f ? f : m, "", "yape:" + id, nombreY(a));
+}
+function nombreY(a) {
+  let n = String(a?.nombre || "").trim(); const m = String(a?.texto || "").match(/([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.*]*(?:\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.*]*){0,3})\s+te\s+(?:envi[oó]|yape[oó]|pag[oó])/);
+  if (m) n = m[1]; return n.replace(/^(?:Yape!?\s*)?(?:Confirmaci[oó]n\s+de\s+)?(?:Pago\s+)?(?:de\s+)?/i, "").trim() || "un cliente";
+}
+async function confirmarCobro() {
+  if (falta() > 0 || COB.enviando) return;
+  if (COB.tipo === "factura" && COB.doc.length !== 11) return toast("La factura necesita RUC de 11 dígitos", "e");
+  if (COB.tipo === "boleta" && COB.doc && COB.doc.length !== 8) return toast("El DNI debe tener 8 dígitos", "e");
+  COB.enviando = true; vCobro();
+  const id = await evento("cobro", { orden: COB.orden, total: COB.base, propina: COB.propina, tipo: COB.tipo, doc: COB.doc, nombre: COB.nombre.trim(), dir: COB.dir || "", pagos: COB.pagos }, "Enviando el cobro a caja…");
+  if (!id) { COB.enviando = false; vCobro(); }
+}
+
+/* ---------- POLL: llamados, Yapes y respuestas de caja ---------- */
+let POLLING = false;
+async function poll(forzar, desdeYape) {
+  if (POLLING || !SES || !CFG.token) return; POLLING = true;
+  try {
+    const ids = Object.keys(EVS).filter(k => ["pendiente", "enviando"].includes(EVS[k].estado) && Date.now() - EVS[k].t < 3600e3);
+    const r = await rpc("mozo_poll", { p_token: CFG.token, p_mozo: SES.nombre, p_yape_desde: desdeYape ?? (YULT ?? 2e12), p_eventos: ids });
+    if (YULT === null) { YULT = Number(r.yape_ult || 0); LS.set("mz_yult", YULT); }
+    (r.yapes || []).forEach(a => { const i = YAPES.findIndex(x => x.id === a.id); if (i >= 0) { YAPES[i] = a; return; } YAPES.push(a); if (a.id > YULT) { YULT = a.id; LS.set("mz_yult", YULT); avisoYape(a); } });
+    YAPES = YAPES.filter(a => mins(a.created_at) < 720).slice(-60); LS.set("mz_yapes", YAPES);
+    (r.eventos || []).forEach(resultadoEvento);
+    (r.llamados || []).forEach(mostrarLlamado);
+    try { const q = await rpc("qr_pendientes", { p_token: CFG.token }); recibirQR(q || []); } catch {}
+    pintarYapes();
+    Object.keys(EVS).forEach(k => { if (Date.now() - EVS[k].t > 6 * 3600e3) delete EVS[k]; }); 
+  } catch (e) { if (noAutorizado(e)) desactivado(); } finally { POLLING = false; }
+}
+function avisoYape(a) {
+  if (!YAV) return;
+  vibrar(300); sonar("yape");
+  hablarTxt(`Se yapeó ${montoVoz(Number(a.monto))} por ${nombreY(a)}`);
+  $$(".ybanner").forEach(x => x.remove());
+  const d = document.createElement("div"); d.className = "ybanner"; d.innerHTML = `<b>💜 Yape recibido</b><span>${S(a.monto)}</span><small>de ${esc(nombreY(a))} · ${hora(a.created_at)}</small>`; d.onclick = () => d.remove();
+  document.body.appendChild(d); setTimeout(() => d.remove(), 12000);
+}
+const montoVoz = m => { const e = Math.floor(m), c = Math.round((m - e) * 100); return `${e} soles${c ? " con " + c : ""}`; };
+function hablarTxt(t) {
+  try { if (NAT && NAT.hablar) return NAT.hablar(t); } catch {}
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = "es-PE"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
+let ACTX = null;
+function sonar(tipo) {
+  try { if (NAT && NAT.sonido) return NAT.sonido(tipo); } catch {}
+  try { ACTX = ACTX || new (window.AudioContext || window.webkitAudioContext)(); const f = { caja: [1480, 1760], cocina: [440, 330], yape: [880, 1320] }[tipo] || [880, 1100];
+    f.forEach((hz, k) => { const o = ACTX.createOscillator(), g = ACTX.createGain(); o.frequency.value = hz; o.type = "square"; g.gain.value = .18; o.connect(g); g.connect(ACTX.destination); o.start(ACTX.currentTime + k * .22); o.stop(ACTX.currentTime + k * .22 + .18); }); } catch {}
+}
+/* ---------- LLAMADOS: pantalla completa que no se calla hasta responder ---------- */
+const LLMOST = {};
+let ALARMA = null;
+function mostrarLlamado(l) {
+  const key = l.id + "|" + (l.snooze_hasta || "");
+  if (LLMOST[key] || $("#llam")) return; LLMOST[key] = 1;
+  const caja = l.de !== "cocina", mesa = l.de === "mesa";
+  const d = document.createElement("div"); d.id = "llam"; d.className = mesa ? "mesa" : caja ? "caja" : "cocina";
+  d.innerHTML = `<div class="llb"><div class="lli">${mesa ? "🙋" : caja ? "🧾" : "🍳"}</div><h1>${mesa ? `¡LA MESA ${esc(l.mesa || "")} TE LLAMA!` : `¡${caja ? "CAJA" : "COCINA"} TE ESTÁ LLAMANDO!`}</h1>
+    <p class="llm">${esc(l.motivo || "")}</p>${l.mesa ? `<p class="llx">${esc(l.mesa)}</p>` : ""}${l.quien ? `<p class="mu">${esc(l.quien)} · ${hora(l.created_at)}</p>` : `<p class="mu">${hora(l.created_at)}</p>`}
+    <button class="btn v w" style="font-size:22px;min-height:76px" onclick="responder('${l.id}','en_camino')">🏃 VOY EN CAMINO</button>
+    <button class="btn w" style="font-size:18px;margin-top:12px;min-height:64px" onclick="responder('${l.id}','ocupado')">⏳ OCUPADO 2 MIN</button></div>`;
+  document.body.appendChild(d);
+  try { if (NAT && NAT.alarma) NAT.alarma(caja ? "caja" : "cocina"); } catch {}
+  if (mesa) hablarTxt(`La mesa ${String(l.mesa || "").replace(/^([A-Z]+)0?/, "$1 ")} ${/cuenta/i.test(l.motivo || "") ? "pide la cuenta" : "te llama"}`);
+  clearInterval(ALARMA); const tick = () => { sonar(caja ? "caja" : "cocina"); try { NAT ? NAT.vibrar(700) : navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch {} };
+  if (!(NAT && NAT.alarma)) { tick(); ALARMA = setInterval(tick, 1500); }
+}
+async function responder(id, resp) {
+  clearInterval(ALARMA); ALARMA = null; try { NAT && NAT.pararAlarma && NAT.pararAlarma(); } catch {}
+  $("#llam")?.remove();
+  try { await rpc("mozo_responder", { p_token: CFG.token, p_id: id, p_resp: resp, p_mozo: SES.nombre }); toast(resp === "en_camino" ? "✅ Caja sabe que vas en camino" : "⏳ Te vuelve a llamar en 2 minutos"); }
+  catch (e) { toast("Sin señal: no se pudo responder", "e"); }
+}
+function iniciarAvisosNativos() {
+  try { if (NAT && NAT.iniciarAvisos && SES) NAT.iniciarAvisos(JSON.stringify({ url: CFG.sbUrl, key: CFG.sbKey, token: CFG.token, mozo: SES.nombre, yapes: YAV })); } catch {}
+}
+
+/* ---------- PEDIDOS POR QR: el mozo revisa, corrige si hace falta y confirma ---------- */
+let QRS = [], QRV = new Set(LS.get("mz_qrv", []));
+function recibirQR(L) {
+  const nuevos = L.filter(q => !QRV.has(q.id)); QRS = L;
+  if (nuevos.length) { nuevos.forEach(q => QRV.add(q.id)); LS.set("mz_qrv", [...QRV].slice(-200)); vibrar(400); sonar("caja");
+    const q = nuevos[0]; hablarTxt(`Pedido por QR en la mesa ${String(q.mesa).replace(/^([A-Z]+)0?/, "$1 ")}`); toast(`📲 Pedido por QR en la mesa ${q.mesa}: revísalo`, "w", 6000); }
+  if (VIEW === "mesas" && !$(".sheet")) pintarMesas();
+}
+function precioCat(i) { const p = prodById(i.producto_id); if (!p) return r2(i.precio); const gs = (i.guarniciones || []).map(id => (CAT.guarniciones || []).find(g => String(g.id ?? g.nombre) === String(id))).filter(Boolean); return r2(Number(p.precio || 0) + gs.reduce((a, g) => a + (Number(g.precio) || 0), 0)); }
+let QRE = null;
+function revisarQRm(id) {
+  const q = QRS.find(x => x.id === id); if (!q) return toast("Ese pedido ya fue atendido", "w");
+  QRE = { q, it: (q.items || []).map(i => ({ ...i, precio: precioCat(i) })) }; pintarQRm();
+}
+function pintarQRm() {
+  const { q, it } = QRE, tot = it.reduce((a, i) => a + i.precio * i.cantidad, 0);
+  hoja(`<h2>📲 Mesa ${esc(q.mesa)} · pedido por QR</h2><p class="mu">${q.cliente ? "👤 " + esc(q.cliente) + " · " : ""}${q.personas ? "👥 " + q.personas + " · " : ""}hace ${mins(q.created_at)} min. Si tienes dudas, acércate a la mesa antes de confirmar.</p>
+    ${it.map((i, k) => `<div class="it"><div class="d"><b>${esc(i.nombre)}</b>${i.extras ? `<small>+ ${esc(i.extras)}</small><br>` : ""}${i.llevar ? `<small style="color:var(--az)">🥡 PARA LLEVAR</small><br>` : ""}${i.nota ? `<small>📝 ${esc(i.nota)}</small><br>` : ""}<span class="mu sm">${S(i.precio)}</span></div>
+      <div class="qty"><button onclick="QRE.it[${k}].cantidad=Math.max(0,QRE.it[${k}].cantidad-1);pintarQRm()">−</button><span>${i.cantidad}</span><button onclick="QRE.it[${k}].cantidad++;pintarQRm()">+</button></div></div>`).join("")}
+    ${q.nota ? `<div class="card" style="border-color:var(--am)">💬 ${esc(q.nota)}</div>` : ""}
+    <p style="text-align:right;font-weight:900;font-size:20px">Total ${S(tot)}</p>
+    <input id="qCam" placeholder="¿Corregiste algo? (lo verá el cliente)">
+    <button class="btn v w" style="margin-top:12px;font-size:18px" onclick="aceptarQRm()">✅ Confirmar y enviar a cocina</button>
+    <button class="btn w" style="margin-top:8px" onclick="rechazarQRm()">❌ Rechazar</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cerrar</button>`);
+}
+async function aceptarQRm() {
+  const { q } = QRE, it = QRE.it.filter(i => i.cantidad > 0).map(i => ({ ...i, area: areaDe(i.nombre, i.producto_id), key: uid() }));
+  if (!it.length) return toast("Quedó sin platos: mejor recházalo", "w");
+  const cambios = $("#qCam").value.trim(), cid = "C-QR-" + uid();
+  try { const r = await rpc("qr_decidir", { p_token: CFG.token, p_id: q.id, p_estado: "aceptado", p_por: SES.nombre, p_items: it, p_cambios: cambios || null, p_motivo: null, p_comanda: cid });
+    if (!r.ok) { cerrarHoja(); QRS = QRS.filter(x => x.id !== q.id); render(); return toast("Otro compañero ya confirmó este pedido", "w"); } }
+  catch (e) { return toast(e.red ? "Sin señal: para confirmar un pedido QR necesitas internet" : "No se pudo: " + e.message, "e"); }
+  const i0 = infoMesa(q.mesa);
+  const com = { id: cid, creado: new Date().toISOString(), canal: "salon", mesa: q.mesa, personas: i0.personas || q.personas || null, mozo: SES.nombre, titulo: "Mesa " + q.mesa, items: it, impresas: [], pendientes: [] };
+  OUT.push(com); saveOut(); cerrarHoja(); QRS = QRS.filter(x => x.id !== q.id);
+  let res = []; try { res = await imprimirComanda(com); } catch (e) {}
+  const k = OUT.findIndex(x => x.id === com.id); if (k >= 0) { OUT[k].impresas = com.impresas; OUT[k].pendientes = com.pendientes; saveOut(); }
+  HIST.unshift({ id: com.id, creado: com.creado, mesa: q.mesa, items: it, res }); LS.set("mz_hist", HIST.slice(0, 80));
+  await subirCola(); toast(`✅ Mesa ${q.mesa}: pedido QR enviado a cocina`); render();
+}
+function rechazarQRm() {
+  const { q } = QRE, mot = ["Uno de los platos se agotó", "Pedido duplicado", "El cliente ya no lo quiere", "Ya lo tomé en persona"];
+  hoja(`<h2>❌ Rechazar · Mesa ${esc(q.mesa)}</h2><p class="mu">El cliente verá el motivo en su celular.</p><div class="chips">${mot.map(m => `<button onclick="$('#qMot').value='${js(m)}'">${esc(m)}</button>`).join("")}</div>
+    <input id="qMot" placeholder="Motivo"><button class="btn r w" style="margin-top:12px" onclick="confirmarRechazoQR()">Rechazar pedido</button><button class="btn w" style="margin-top:8px" onclick="pintarQRm()">Volver</button>`);
+}
+async function confirmarRechazoQR() {
+  const { q } = QRE, m = $("#qMot").value.trim() || "Un mozo se acercará a explicarte";
+  try { await rpc("qr_decidir", { p_token: CFG.token, p_id: q.id, p_estado: "rechazado", p_por: SES.nombre, p_items: null, p_cambios: null, p_motivo: m, p_comanda: null }); } catch (e) { return toast("No se pudo: " + e.message, "e"); }
+  QRS = QRS.filter(x => x.id !== q.id); cerrarHoja(); toast("Pedido rechazado"); render();
+}
+
+/* ---------- OPCIONES DE LA MESA (como en el POS) ---------- */
+function opcionesMesa() {
+  const D = destInfo(MESA), sal = D.canal === "salon";
+  hoja(`<h2>Opciones ${sal ? "de la mesa " + esc(MESA) : "del pedido"}</h2><div style="display:grid;gap:8px">
+    ${sal ? `<button class="btn" onclick="editarMesa()">✏️ Editar mesa (personas)</button><button class="btn" onclick="unirMesasM()">⧉ Unir mesas</button><button class="btn" onclick="moverMesaM()">⇄ Mover pedidos a otra mesa</button>
+      <button class="btn" onclick="dividirM()">⑂ Dividir cuentas</button><button class="btn" onclick="cerrarHoja();evento('precuenta',{orden:'${D.orden}',mesa:'${MESA}'},'Pidiendo precuenta…')">🧾 Precuenta</button>` : ""}
+    <button class="btn" onclick="cerrarHoja();evento('reimprimir',{orden:'${D.orden}',tipo:'${sal ? "comanda" : "despacho"}'},'Imprimiendo copia…')">🖨️ ${sal ? "Copia de la comanda" : "Copia de despacho"}</button>
+    <button class="btn" onclick="propinaDirecta()">💝 Agregar propina</button></div><button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cerrar</button>`);
+}
+function editarMesa() { const D = destInfo(MESA); hoja(`<h2>✏️ Mesa ${esc(MESA)} · ¿Cuántas personas?</h2><div class="pad" style="max-width:none;grid-template-columns:repeat(4,1fr)">${Array.from({ length: 12 }, (_, k) => `<button onclick="cerrarHoja();evento('mesa_personas',{orden:'${D.orden}',personas:${k + 1}},'Actualizando…')">${k + 1}</button>`).join("")}</div><button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`); }
+function moverMesaM() {
+  const D = destInfo(MESA), libres = salones().flatMap(codigos).filter(c => !infoMesa(c).ocupada);
+  hoja(`<h2>⇄ Mover la mesa ${esc(MESA)} a…</h2><p class="mu">Solo mesas libres.</p><div class="mesas">${libres.map(c => `<button class="mesa libre" style="min-height:70px" onclick="cerrarHoja();evento('mesa_mover',{orden:'${D.orden}',mesa:'${c}'},'Moviendo…');VIEW='mesas';MESA=null;setTimeout(render,300)"><h3>${c}</h3></button>`).join("") || '<p class="mu">No hay mesas libres.</p>'}</div><button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+function unirMesasM() {
+  const D = destInfo(MESA), otras = (EST.data.mesas || []).filter(m => m.orden !== D.orden && m.mesa !== MESA);
+  hoja(`<h2>⧉ Unir a la mesa ${esc(MESA)}</h2><p class="mu">Los platos de la mesa elegida pasan a esta cuenta.</p>${otras.map(m => `<button class="yp" onclick="if(confirm('¿Unir ${m.mesa} a ${MESA}?')){cerrarHoja();evento('mesa_unir',{orden:'${D.orden}',otra:'${m.orden}'},'Uniendo…')}"><span><b>${esc(m.mesa)}${m.cuenta > 1 ? " · cta " + m.cuenta : ""}</b><small>${esc((m.mozo || "").split(",")[0])} · ${m.items.length} platos</small></span><span>${S(m.total)}</span></button>`).join("") || '<p class="mu">No hay otras mesas ocupadas.</p>'}<button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+let DIVS = {};
+function dividirM() {
+  const D = destInfo(MESA), its = D.items.filter(i => i.k && i.o === D.orden && !i.camino);
+  const tot = r2(its.reduce((a, i) => a + (DIVS[i.k] || 0) * ((i.tot ?? i.p * i.q) / i.q), 0));
+  hoja(`<h2>⑂ Dividir cuenta · Mesa ${esc(MESA)}</h2><p class="mu">Elige qué platos pasan a una <b>cuenta nueva</b>. Cada cuenta se cobra aparte.</p>
+    ${its.map(i => `<div class="it"><div class="d"><b>${esc(i.n)}</b><small>${i.q} × ${S((i.tot ?? i.p * i.q) / i.q)}</small></div><div class="qty"><button onclick="DIVS['${i.k}']=Math.max(0,(DIVS['${i.k}']||0)-1);dividirM()">−</button><span>${DIVS[i.k] || 0}</span><button onclick="DIVS['${i.k}']=Math.min(${i.q},(DIVS['${i.k}']||0)+1);dividirM()">+</button></div></div>`).join("")}
+    <p style="text-align:right;font-weight:900;font-size:18px">Cuenta nueva: ${S(tot)}</p>
+    <button class="btn r w" ${tot > 0 ? "" : "disabled"} onclick="cerrarHoja();evento('dividir',{orden:'${D.orden}',keys:DIVS},'Dividiendo…');DIVS={}">✓ Crear cuenta nueva</button><button class="btn w" style="margin-top:8px" onclick="DIVS={};cerrarHoja()">Cancelar</button>`);
+}
+function propinaDirecta() {
+  const D = destInfo(MESA), b = D.total;
+  hoja(`<h2>💝 Propina para el mozo</h2><p class="mu">Se suma a la cuenta (no va en el comprobante).</p><div class="chips">${[5, 10, 15].map(p => `<button style="font-size:18px;padding:14px 16px" onclick="cerrarHoja();evento('propina',{orden:'${D.orden}',monto:${r2(b * p / 100)}},'Agregando propina…')">${p}% · ${S(b * p / 100)}</button>`).join("")}</div>
+    <input id="ppD" inputmode="decimal" placeholder="Otro monto (S/)"><button class="btn r w" style="margin-top:10px" onclick="const v=+$('#ppD').value;if(v>=0){cerrarHoja();evento('propina',{orden:'${D.orden}',monto:v},'Agregando propina…')}">Poner propina</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+}
+/* ---------- DETALLE DEL PLATO (nuevo o ya enviado) ---------- */
+let ITS = null;
+function itemSheet(key, orden) {
+  if (!orden) { const x = CART[MESA].items.find(i => i.key === key); if (!x) return; ITS = { local: true, key, nombre: x.nombre, precio: x.precio, q: x.cantidad, nota: x.nota || "", ll: !!x.llevar, cort: false, motivo: "" }; }
+  else { const x = destInfo(MESA).items.find(i => i.k === key); if (!x) return; ITS = { local: false, key, orden, nombre: x.n, precio: x.pu ?? x.p, precio0: x.pu ?? x.p, q: x.q, q0: x.q, env: x.env, nota: x.nt || "", ll: !!x.ll, cort: !!x.cort, cort0: !!x.cort, motivo: "" }; }
+  pintarItem();
+}
+function pintarItem() {
+  const I = ITS, sal = (CART[MESA]?.canal || "salon") === "salon", pinNec = !I.local && ((r2(I.precio) < r2(I.precio0)) || (I.cort && !I.cort0) || I.q < I.q0);
+  hoja(`<h2>${esc(I.nombre)}</h2>
+    <label class="lb">Nombre de reemplazo</label><input id="iN" value="${esc(I.nombre)}" oninput="ITS.nombre=this.value">
+    <div class="ir"><span>Precio und.</span><div class="ip"><b>S/</b><input id="iP" inputmode="decimal" value="${Number(I.precio).toFixed(2)}" oninput="ITS.precio=+this.value||0"></div></div>
+    <div class="ir"><span>Cantidad${!I.local && I.env ? ` <small class="mu">(${I.env} ya en cocina)</small>` : ""}</span><div class="qty"><button onclick="ITS.q=Math.max(${I.local ? 1 : 0},ITS.q-1);pintarItem()">−</button><span>${I.q}</span><button onclick="${I.local ? "ITS.q++;pintarItem()" : "toast('Para más unidades agrégalo desde la Carta','w')"}">+</button></div></div>
+    ${!I.local && I.q < I.q0 ? `<div class="card" style="border-color:var(--rojo)">🗑 Se anulará${I.q0 - I.q > 1 ? "n" : ""} ${I.q0 - I.q} y se avisa a cocina.<div class="chips" id="iMot" style="margin-top:8px">${["Cliente cambió de opinión", "Error del mozo", "Demora", "Plato observado"].map((t, k) => `<button class="${k === 0 ? "on" : ""}" onclick="$$('#iMot button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${t}</button>`).join("")}</div></div>` : ""}
+    <label class="lb">Notas del pedido</label><textarea id="iNt" rows="2" placeholder="Agrega notas para este producto" oninput="ITS.nota=this.value">${esc(I.nota)}</textarea>
+    <div class="chips" style="margin-top:6px">${NOTAS().slice(0, 6).map(n => `<button onclick="ITS.nota=ITS.nota?ITS.nota+', ${js(n)}':'${js(n)}';pintarItem()">${esc(n)}</button>`).join("")}</div>
+    ${sal ? `<button class="llv ${I.ll ? "on" : ""}" onclick="ITS.ll=!ITS.ll;pintarItem()"><span>🥡 <b>¿Tu pedido es para llevar?</b><small>${EST.data.taper ? "La caja suma el taper (+" + S(EST.data.taper) + ")" : ""}</small></span><i></i></button>` : ""}
+    ${!I.local ? `<button class="llv ${I.cort ? "on" : ""}" onclick="ITS.cort=!ITS.cort;pintarItem()"><span>🎁 <b>¿Desea aplicar una cortesía?</b><small>El plato sale a S/ 0.00</small></span><i></i></button>
+      ${I.cort && !I.cort0 ? `<input id="iCm" placeholder="Motivo de la cortesía" value="${esc(I.motivo)}" oninput="ITS.motivo=this.value" style="margin-top:8px">` : ""}` : ""}
+    ${pinNec ? `<label class="lb">🔒 PIN de supervisor</label><input id="iPin" type="password" inputmode="numeric" maxlength="8" placeholder="Lo pide la caja para descuentos y anulaciones">` : ""}
+    <div style="display:flex;gap:10px;margin-top:16px"><button class="btn" style="flex:1" onclick="cerrarHoja()">Cancelar</button><button class="btn r" style="flex:1.4" onclick="guardarItem()">Guardar</button></div>
+    ${I.local ? `<button class="btn w" style="margin-top:8px;color:#FCA5A5" onclick="cant('${I.key}',-999);cerrarHoja()">🗑 Quitar del pedido</button>` : ""}`);
+}
+async function guardarItem() {
+  const I = ITS;
+  if (I.local) { const x = CART[MESA].items.find(i => i.key === I.key); if (x) { x.nombre = I.nombre.trim() || x.nombre; x.precio = r2(I.precio); x.cantidad = I.q; x.nota = I.nota.trim(); x.llevar = I.ll; saveCart(); } cerrarHoja(); return vPedido(); }
+  const pin = $("#iPin")?.value || "";
+  if (I.q < I.q0) { const mot = $("#iMot .on")?.textContent || "Anulado por el mozo"; await evento("item_anular", { orden: I.orden, key: I.key, cant: I.q0 - I.q, motivo: mot, pin }, "Anulando…"); if (I.q === 0) return cerrarHoja(); }
+  const cambios = { orden: I.orden, key: I.key, pin };
+  if (I.nombre.trim() && I.nombre.trim() !== destInfo(MESA).items.find(i => i.k === I.key)?.n) cambios.nombre = I.nombre.trim();
+  if (r2(I.precio) !== r2(I.precio0)) cambios.precio = r2(I.precio);
+  cambios.nota = I.nota.trim(); cambios.llevar = I.ll;
+  if (I.cort !== I.cort0) { cambios.cortesia = I.cort; cambios.motivo = I.motivo || "Cortesía"; }
+  await evento("item_editar", cambios, "Guardando cambios…"); cerrarHoja();
+}
+
+/* ---------------- hoja inferior ---------------- */
+function hoja(h) { cerrarHoja(); const d = document.createElement("div"); d.className = "sheet"; d.innerHTML = `<div>${h}</div>`; d.onclick = e => { if (e.target === d) cerrarHoja(); }; document.body.appendChild(d); }
+function cerrarHoja() { $$(".sheet").forEach(x => x.remove()); }
+document.addEventListener("backbutton", () => {});
+window.atrasAndroid = () => { if ($("#llam")) return true; if ($(".sheet")) { cerrarHoja(); return true; } if (VIEW === "cobro") { VIEW = "pedido"; render(); return true; } if (["llevar", "delivery", "espera"].includes(VIEW)) { VIEW = "mesas"; render(); return true; } if (PINM) { PINM = null; pintarLogin(); return true; } if (VIEW === "pedido") { volver(); return true; } return false; };
+window.onNuevaVersion = () => { if (!OUT.length && !ENVIANDO && VIEW === "mesas" && !$(".sheet")) location.reload(); };
+
+/* ---------------- arranque y ciclos ---------------- */
+window.addEventListener("online", () => { ONLINE = true; pintarTop(); subirCola(); cargarEstado(); });
+window.addEventListener("offline", () => { ONLINE = false; pintarTop(); });
+let ciclo = 0;
+function arrancar() {
+  render();
+  if (!CFG.token) return;
+  pasarConfNativa(); cargarConf(); cargarCarta(); cargarEstado(); subirCola(); if (SES) { poll(true); iniciarAvisosNativos(); }
+}
+setInterval(() => { if (CFG.token && SES && !document.hidden) poll(); }, 3000);
+setInterval(() => { if (!CFG.token || document.hidden) return; ciclo++; cargarEstado(); subirCola(); if (ciclo % 8 === 0) cargarCarta(); if (ciclo % 15 === 0) cargarConf(); }, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && CFG.token) { cargarEstado(); subirCola(); } });
+arrancar();
+</script>
+</body>
+</html>
