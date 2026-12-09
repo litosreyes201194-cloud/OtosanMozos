@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C8102E">
+<title>Otosan Ichi · Pide desde tu mesa</title>
+<link rel="icon" href="https://res.cloudinary.com/u6rmsax5/image/upload/c_fit,w_64,f_auto/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png">
+<style>
+:root{--rojo:#C8102E;--rojo2:#9F0D24;--oro:#C9A86A;--crema:#FAF7F0;--tx:#1C1917;--mu:#78716C;--bd:#EDE6D6;--ve:#15803D;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--crema);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+input,textarea{font:inherit;width:100%;border:1.5px solid var(--bd);border-radius:14px;padding:13px 14px;background:#fff;outline:none;color:var(--tx)}
+input:focus,textarea:focus{border-color:var(--oro)}
+.hd{position:sticky;top:0;z-index:20;background:var(--rojo);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;box-shadow:0 4px 16px #0002}
+.hd img{height:40px;background:#fff;border-radius:12px;padding:3px}
+.hd h1{font-size:17px;margin:0;flex:1;line-height:1.15}.hd h1 small{display:block;font-weight:500;opacity:.85;font-size:12.5px}
+.pill{background:#fff;color:var(--rojo);font-weight:900;border-radius:999px;padding:7px 13px;font-size:15px;white-space:nowrap}
+.hero{position:relative;height:150px;background:#2b0b10 center/cover;display:flex;align-items:flex-end;padding:16px;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#000b)}
+.hero div{position:relative}.hero b{font-size:21px;display:block}.hero span{opacity:.9;font-size:14px}
+.cats{position:sticky;top:60px;z-index:15;background:var(--crema);display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none;border-bottom:1px solid var(--bd)}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:0 0 auto;border:1.5px solid var(--bd);background:#fff;border-radius:999px;padding:9px 15px;font-weight:700;font-size:14px}
+.cats button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+main{padding:6px 14px 130px;max-width:760px;margin:0 auto}
+.bus{margin:12px 0 2px}
+h2.sec{font-size:19px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}h2.sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--oro),#0000)}
+.pl{display:flex;gap:12px;background:#fff;border-radius:var(--r);padding:10px;margin:10px 0;border:1px solid var(--bd);box-shadow:0 2px 10px #0000000a;position:relative;text-align:left;width:100%}
+.pl .im{width:108px;height:108px;flex:0 0 auto;border-radius:14px;background:#f3efe6 center/cover;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:34px}
+.pl .im img{width:100%;height:100%;object-fit:cover}
+.pl .tx{flex:1;min-width:0;display:flex;flex-direction:column}.pl .n{font-weight:800;font-size:16px;line-height:1.2}
+.pl .d{color:var(--mu);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pl .ft{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:6px}.pl .p{font-weight:900;font-size:17px;color:var(--rojo)}
+.pl .add{background:var(--rojo);color:#fff;border-radius:12px;width:40px;height:40px;font-size:24px;font-weight:900;line-height:40px;text-align:center}
+.pl .q{position:absolute;top:6px;left:6px;background:var(--oro);color:#fff;border-radius:999px;padding:2px 9px;font-weight:900;font-size:13px}
+.pl.ag{opacity:.55;filter:grayscale(1)}.pl.ag .add{display:none}.pl .agt{color:var(--rojo);font-weight:800;font-size:13px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--crema) 70%,#0000)}
+.bar button{width:100%;max-width:730px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;background:var(--tx);color:#fff;border-radius:16px;padding:16px 18px;font-weight:800;font-size:17px;box-shadow:0 10px 30px #0004}
+.bar .n{background:var(--oro);border-radius:999px;padding:2px 10px;margin-right:8px}
+.btn{display:block;width:100%;background:var(--rojo);color:#fff;border-radius:16px;padding:16px;font-weight:800;font-size:17px;text-align:center}
+.btn.o{background:#fff;color:var(--tx);border:1.5px solid var(--bd)}.btn.d{background:var(--tx)}.btn:disabled{opacity:.5}
+.sheet{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:flex-end;justify-content:center;animation:fd .15s}
+.sheet>div{background:#fff;width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;animation:up .22s ease-out}
+.sheet .big{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f3efe6}
+.sheet .in{padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.x{position:absolute;right:14px;top:14px;background:#fff;border-radius:50%;width:38px;height:38px;font-size:18px;box-shadow:0 2px 10px #0003;z-index:2}
+@keyframes up{from{transform:translateY(60px);opacity:.4}}@keyframes fd{from{opacity:0}}
+.sheet h3{font-size:22px;margin:4px 0}.pr{color:var(--rojo);font-weight:900;font-size:20px}
+.gt{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px;font-weight:800}.gt span{font-size:11.5px;border-radius:999px;padding:3px 9px;font-weight:800}
+.req{background:#FEE2E2;color:#B91C1C}.opt{background:#F5F5F4;color:var(--mu)}.okb{background:#DCFCE7;color:var(--ve)}
+.op{display:flex;align-items:center;gap:12px;border:1.5px solid var(--bd);border-radius:14px;padding:12px 14px;margin:8px 0;width:100%;text-align:left}
+.op .ck{width:22px;height:22px;border-radius:50%;border:2px solid #D6D3D1;flex:0 0 auto}.op.chk .ck{border-radius:7px}
+.op.on{border-color:var(--rojo);background:#FFF5F6}.op.on .ck{border:7px solid var(--rojo)}.op.chk.on .ck{border:0;background:var(--rojo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/16px no-repeat}
+.op .nn{flex:1;font-weight:600}.op .pp{color:var(--mu);font-size:14px;font-weight:700}.op .pp.g{color:var(--ve)}
+.sw{display:flex;align-items:center;gap:12px;border:1.5px dashed var(--bd);border-radius:14px;padding:12px 14px;margin-top:16px;width:100%;text-align:left}.sw small{display:block;color:var(--mu)}
+.sw i{margin-left:auto;width:46px;height:26px;border-radius:20px;background:#D6D3D1;position:relative;flex:0 0 auto}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{border:1.5px solid var(--oro);background:#FDF8EE}.sw.on i{background:var(--oro)}.sw.on i::after{left:23px}
+.qty{display:flex;align-items:center;gap:6px;background:#F5F5F4;border-radius:14px;padding:4px}.qty button{width:42px;height:42px;border-radius:11px;background:#fff;font-size:22px;font-weight:900;box-shadow:0 1px 3px #0001}.qty b{min-width:28px;text-align:center;font-size:18px}
+.ft2{display:flex;gap:10px;align-items:center;margin-top:18px}.ft2 .btn{flex:1;display:flex;justify-content:space-between}
+.it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd)}.it .d{flex:1;min-width:0}.it .d small{display:block;color:var(--mu)}
+.info{background:#FDF8EE;border:1px solid #EEDDB8;border-radius:14px;padding:12px 14px;font-size:14px;margin:14px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1.5px solid var(--bd);background:#fff;border-radius:999px;padding:10px 16px;font-weight:700;min-width:48px}.chips button.on{background:var(--rojo);color:#fff;border-color:var(--rojo)}
+.est{background:#fff;border-radius:var(--r);border:1px solid var(--bd);padding:16px;margin:12px 0}
+.est .st{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px}.est .ic{font-size:30px}
+.est.nuevo{border-color:var(--oro)}.est.aceptado{border-color:#86EFAC;background:#F0FDF4}.est.rechazado{border-color:#FCA5A5;background:#FEF2F2}
+.spin{display:inline-block;animation:sp 1.6s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.toast{position:fixed;left:14px;right:14px;top:72px;z-index:90;background:var(--tx);color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;box-shadow:0 10px 30px #0005;animation:up .2s;text-align:center}
+.center{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.wel img{width:130px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><p>Cargando la carta…</p></div></div>
+<script>
+"use strict";
+/* =====================================================================
+   OTOSAN ICHI — PIDE DESDE TU MESA (QR)
+   El pedido NO va directo a cocina: un mozo lo revisa y lo confirma.
+   ===================================================================== */
+const SB_URL = "https://robaqcezjbshqszxxqws.supabase.co", SB_KEY = "sb_publishable_KGEmVWnzSyWEW88IaB8Jjg_BJEZLtic";
+const LOGO = "https://res.cloudinary.com/u6rmsax5/image/upload/c_fit,w_240,f_auto,q_auto/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png";
+const PORTADA = "https://res.cloudinary.com/u6rmsax5/image/upload/c_fill,w_900,h_340,f_auto,q_auto/portada.jpg";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const js = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+const r2 = n => Math.round((Number(n) || 0) * 100) / 100, S = n => "S/ " + r2(n).toFixed(2);
+const norm = s => String(s || "").trim().toLowerCase(), plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g, "");
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const P = new URLSearchParams(location.search), MESA = (P.get("m") || "").toUpperCase(), CLAVE = P.get("k") || "";
+const K = "qr_" + MESA + "_";
+const LS = { get(k, d) { try { const v = localStorage.getItem(K + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch {} } };
+let PROD = [], CATS = [], GUAR = [], INFO = {}, CART = LS.get("cart", []), CLI = LS.get("cli", null), PEDS = LS.get("peds", []), CAT = "", BUSCA = "";
+function toast(m, ms = 2600) { $$(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+async function api(path, opt = {}) {
+  const r = await fetch(SB_URL + path, { method: opt.method || "GET", body: opt.body ? JSON.stringify(opt.body) : undefined, headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" } });
+  const t = await r.text(); if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch {} throw new Error(m); } return t ? JSON.parse(t) : null;
+}
+const rpc = (f, b) => api("/rest/v1/rpc/" + f, { method: "POST", body: b });
+function cld(url, w, h) {
+  const m = String(url || "").match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/); if (!m) return url || "";
+  const parts = m[2].split("/"); if (parts.length > 1 && /^[a-z]{1,3}_[^/]*$/.test(parts[0])) parts.shift();
+  return m[1] + `c_fill,w_${w},h_${h || Math.round(w * .75)},f_auto,q_auto/` + parts.join("/");
+}
+const img = p => p.imagen || p.imagen_url || p.foto || "";
+const catDe = p => p.categoria || (CATS.find(c => String(c.id) === String(p.categoria_id)) || {}).nombre || "Carta";
+const agotado = p => p.activo === false || (INFO.agotados || []).map(String).includes(String(p.id));
+const visible = p => p.activo !== false || (INFO.agotados || []).map(String).includes(String(p.id));
+const esTaper = p => /taper|envase|tecnopor/i.test(p.nombre || "");
+
+/* guarniciones del plato (mismas reglas que la web del cliente) */
+function guarniciones(p) {
+  const all = GUAR.filter(g => g && g.activa !== false && g.activo !== false).map((g, i) => ({ id: String(g.id ?? g.nombre ?? i), nombre: g.nombre || "Guarnición", precio: Number(g.precio) || 0, tipo: g.tipo || "Opcional", categoria: g.categoria || "", plato_id: g.plato_id || g.producto_id || null, platos: Array.isArray(g.platos) ? g.platos : Array.isArray(g.productos) ? g.productos : [] }));
+  if (!p || !all.length) return [];
+  let asig = p.guarniciones || p.garnishes || p.extras || p.opciones || p.guarnicion || null;
+  if (typeof asig === "string") { const t = asig.trim(); asig = t.startsWith("[") ? (() => { try { return JSON.parse(t); } catch { return []; } })() : t.split(",").map(s => s.trim()).filter(Boolean); }
+  const cat = norm(catDe(p)); let base = [];
+  if (Array.isArray(asig) && asig.length) base = asig.map(x => { const id = typeof x === "object" ? x.id : x, nm = typeof x === "object" ? x.nombre || x.name : x; const f = all.find(g => g.id === String(id) || norm(g.nombre) === norm(nm)); return f ? { ...f, ...(typeof x === "object" && x.tipo ? { tipo: x.tipo } : {}) } : null; }).filter(Boolean);
+  else base = all.filter(g => (g.plato_id != null && String(g.plato_id) === String(p.id)) || g.platos.some(x => String(x) === String(p.id) || norm(x) === norm(p.nombre)));
+  all.filter(g => norm(g.categoria) === "todas" || (g.categoria && norm(g.categoria) === cat)).forEach(g => { if (!base.some(x => x.id === g.id)) base.push(g); });
+  return base;
+}
+
+/* ---------------- arranque ---------------- */
+async function iniciar() {
+  if (!MESA || !CLAVE) return pantallaError("Este código QR no es válido.", "Escanea el QR que está en tu mesa o pide ayuda a un mozo.");
+  try {
+    const [inf, p, c, g] = await Promise.all([rpc("qr_mesa_info", { p_mesa: MESA, p_clave: CLAVE }), api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => [])]);
+    if (!inf || !inf.ok) return pantallaError("Los pedidos por QR no están activos en esta mesa.", "Un mozo te atenderá con gusto. 🙂");
+    INFO = inf; PROD = (p || []).filter(x => !esTaper(x)); CATS = c || []; GUAR = g || [];
+  } catch (e) { return pantallaError("No pudimos cargar la carta.", "Revisa tu conexión e inténtalo de nuevo.", true); }
+  if (!CLI) return bienvenida();
+  pintar(); if (PEDS.some(x => x.estado === "nuevo")) seguir();
+}
+function pantallaError(t, s, retry) { document.getElementById("app").innerHTML = `<div class="center"><img src="${LOGO}" style="width:120px"><h2>${esc(t)}</h2><p style="color:var(--mu)">${esc(s)}</p>${retry ? `<button class="btn" style="max-width:280px" onclick="location.reload()">Reintentar</button>` : ""}</div>`; }
+function bienvenida() {
+  let n = 2;
+  document.getElementById("app").innerHTML = `<div class="center wel"><img src="${LOGO}" alt="Otosan Ichi"><h2 style="margin:6px 0">¡Bienvenido a ${esc(INFO.comercial || "Otosan Ichi")}!</h2>
+    <p style="color:var(--mu);margin-top:0">Estás en la <b style="color:var(--rojo)">mesa ${esc(MESA)}</b>. Pide desde aquí y un mozo confirmará tu pedido.</p>
+    <div style="width:100%;max-width:400px;text-align:left"><label style="font-weight:800">¿Cómo te llamamos?</label><input id="wN" placeholder="Tu nombre (opcional)" maxlength="40" style="margin:6px 0 16px">
+    <label style="font-weight:800">¿Cuántos son en la mesa?</label><div class="chips" id="wP" style="margin:8px 0 22px">${[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map(k => `<button class="${k === n ? "on" : ""}" onclick="$$('#wP button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${k}</button>`).join("")}</div>
+    <button class="btn" onclick="guardarCli()">Ver la carta 🍜</button></div></div>`;
+}
+function guardarCli() { CLI = { nombre: $("#wN").value.trim(), personas: parseInt($("#wP .on")?.textContent) || 2 }; LS.set("cli", CLI); pintar(); }
+
+/* ---------------- carta ---------------- */
+function categorias() {
+  const out = [], seen = new Set();
+  CATS.filter(c => c.activa !== false).sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99)).forEach(c => { const k = plain(c.nombre); if (!seen.has(k) && PROD.some(p => visible(p) && plain(catDe(p)) === k)) { seen.add(k); out.push(c.nombre); } });
+  PROD.filter(visible).forEach(p => { const k = plain(catDe(p)); if (!seen.has(k)) { seen.add(k); out.push(catDe(p)); } });
+  return out;
+}
+function pintar() {
+  const cats = categorias(), q = plain(BUSCA);
+  const tarjeta = p => { const ag = agotado(p), n = CART.filter(i => String(i.producto_id) === String(p.id)).reduce((a, i) => a + i.cantidad, 0), im = img(p);
+    return `<button class="pl ${ag ? "ag" : ""}" onclick="${ag ? "toast('Este plato se agotó por hoy 😔')" : `abrir('${js(p.id)}')`}">${n ? `<span class="q">${n}</span>` : ""}<div class="im">${im ? `<img loading="lazy" src="${esc(cld(im, 240, 240))}" alt="" onerror="this.remove()">` : "🍜"}</div>
+      <div class="tx"><div class="n">${esc(p.nombre)}</div>${p.descripcion ? `<div class="d">${esc(p.descripcion)}</div>` : ""}<div class="ft"><span class="p">${S(p.precio)}</span>${ag ? '<span class="agt">Agotado</span>' : '<span class="add">+</span>'}</div></div></button>`; };
+  let cuerpo;
+  if (q) { const L = PROD.filter(visible).filter(p => plain(p.nombre + " " + (p.descripcion || "") + " " + catDe(p)).includes(q)); cuerpo = L.length ? L.map(tarjeta).join("") : `<p style="text-align:center;color:var(--mu);margin:30px 0">No encontramos "${esc(BUSCA)}" 🤔</p>`; }
+  else cuerpo = cats.map((c, k) => `<h2 class="sec" id="cat${k}">${esc(c)}</h2>${PROD.filter(p => visible(p) && plain(catDe(p)) === plain(c)).map(tarjeta).join("")}`).join("");
+  const n = CART.reduce((a, i) => a + i.cantidad, 0), tot = CART.reduce((a, i) => a + i.precio * i.cantidad, 0), pend = PEDS.filter(x => x.estado === "nuevo").length;
+  document.getElementById("app").innerHTML = `<div class="hd"><img src="${LOGO}" alt=""><h1>${esc(INFO.comercial || "Otosan Ichi")}<small>${CLI?.nombre ? "Hola " + esc(CLI.nombre.split(" ")[0]) + " 👋" : "Pide desde tu mesa"}</small></h1><span class="pill">Mesa ${esc(MESA)}</span></div>
+    <div class="hero" style="background-image:url('${PORTADA}')"><div><b>¿Qué se te antoja hoy?</b><span>Elige tus platos · un mozo confirmará tu pedido</span></div></div>
+    ${q ? "" : `<div class="cats">${cats.map((c, k) => `<button onclick="irCat(${k},this)">${esc(c)}</button>`).join("")}</div>`}
+    <main><div class="bus"><input id="bus" placeholder="🔎 Buscar un plato…" value="${esc(BUSCA)}" oninput="BUSCA=this.value;clearTimeout(window._b);window._b=setTimeout(()=>{pintar();const b=$('#bus');b.focus();b.setSelectionRange(b.value.length,b.value.length)},300)"></div>
+      ${PEDS.length ? `<button class="btn o" style="margin-top:12px" onclick="seguir()">${pend ? '<span class="spin">⏳</span> Tu pedido está esperando confirmación' : "📋 Ver mis pedidos"}</button>` : ""}
+      ${cuerpo}
+      <div class="acc"><button class="btn o" onclick="llamar('Mesa pide atención')">🙋 Llamar al mozo</button><button class="btn o" onclick="llamar('Pide la cuenta')">🧾 Pedir la cuenta</button></div>
+      <p style="text-align:center;color:var(--mu);font-size:12.5px">Precios en soles, incluyen impuestos. ${INFO.taper ? `Los platos para llevar suman S/ ${r2(INFO.taper).toFixed(2)} de envase.` : ""}</p></main>
+    ${n ? `<div class="bar"><button onclick="verCarrito()"><span><span class="n">${n}</span>Ver mi pedido</span><span>${S(tot)}</span></button></div>` : ""}`;
+}
+function irCat(k, b) { $$(".cats button").forEach(x => x.classList.remove("on")); b.classList.add("on"); const el = $("#cat" + k); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 120, behavior: "smooth" }); }
+
+/* ---------------- detalle del plato ---------------- */
+let SEL = null;
+function abrir(id) {
+  const p = PROD.find(x => String(x.id) === String(id)); if (!p) return;
+  const gs = guarniciones(p); SEL = { p, gs, ob: {}, op: {}, q: 1, nota: "", llevar: false }; pintarSel();
+}
+function pintarSel() {
+  const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo)), op = gs.filter(g => !/oblig/i.test(g.tipo)), im = img(p);
+  const unit = r2(Number(p.precio) + Object.values(SEL.ob).reduce((a, g) => a + g.precio, 0) + Object.values(SEL.op).reduce((a, g) => a + g.precio, 0) + (SEL.llevar ? Number(INFO.taper || 0) : 0));
+  hoja(`<div style="position:relative"><button class="x" onclick="cerrar()">✕</button>${im ? `<img class="big" src="${esc(cld(im, 900))}" alt="">` : ""}</div><div class="in">
+    <h3>${esc(p.nombre)}</h3><div class="pr">${S(p.precio)}</div>${p.descripcion ? `<p style="color:var(--mu);margin:8px 0 0">${esc(p.descripcion)}</p>` : ""}
+    ${ob.length ? `<div class="gt">Elige tu acompañamiento <span class="${Object.keys(SEL.ob).length ? "okb" : "req"}">${Object.keys(SEL.ob).length ? "✓ Listo" : "Obligatorio"}</span></div>${ob.map(g => `<button class="op ${SEL.ob.x?.id === g.id ? "on" : ""}" onclick="selOb('${js(g.id)}')"><span class="ck"></span><span class="nn">${esc(g.nombre)}</span><span class="pp ${g.precio ? "" : "g"}">${g.precio ? "+" + S(g.precio) : "Incluido"}</span></button>`).join("")}` : ""}
+    ${op.length ? `<div class="gt">¿Deseas agregar algo? <span class="opt">Opcional</span></div>${op.map(g => `<button class="op chk ${SEL.op[g.id] ? "on" : ""}" onclick="selOp('${js(g.id)}')"><span class="ck"></span><span class="nn">${esc(g.nombre)}</span><span class="pp ${g.precio ? "" : "g"}">${g.precio ? "+" + S(g.precio) : "Gratis"}</span></button>`).join("")}` : ""}
+    <button class="sw ${SEL.llevar ? "on" : ""}" onclick="SEL.llevar=!SEL.llevar;pintarSel()">🥡<span><b>Para llevar</b><small>${INFO.taper ? "Se suma S/ " + r2(INFO.taper).toFixed(2) + " por el envase" : "Te lo empacamos para llevar"}</small></span><i></i></button>
+    <div class="gt">¿Alguna indicación para la cocina?</div><textarea id="sN" rows="2" maxlength="120" placeholder="Ej. sin cebolla, poco picante, bien cocido…" oninput="SEL.nota=this.value">${esc(SEL.nota)}</textarea>
+    <div class="ft2"><div class="qty"><button onclick="SEL.q=Math.max(1,SEL.q-1);pintarSel()">−</button><b>${SEL.q}</b><button onclick="SEL.q=Math.min(20,SEL.q+1);pintarSel()">+</button></div>
+      <button class="btn" onclick="agregar()"><span>Agregar</span><span>${S(unit * SEL.q)}</span></button></div></div>`);
+}
+function selOb(id) { SEL.ob = { x: SEL.gs.find(g => g.id === id) }; pintarSel(); }
+function selOp(id) { if (SEL.op[id]) delete SEL.op[id]; else SEL.op[id] = SEL.gs.find(g => g.id === id); pintarSel(); }
+function agregar() {
+  const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo));
+  if (ob.length && !SEL.ob.x) { toast("Elige tu acompañamiento 🙂"); return; }
+  const gsel = [...Object.values(SEL.ob), ...Object.values(SEL.op)];
+  const extras = gsel.map(g => g.nombre).join(", "), precio = r2(Number(p.precio) + gsel.reduce((a, g) => a + g.precio, 0)), nota = SEL.nota.trim();
+  const ex = CART.find(i => String(i.producto_id) === String(p.id) && i.extras === extras && i.nota === nota && i.llevar === SEL.llevar);
+  if (ex) ex.cantidad += SEL.q; else CART.push({ key: uid(), producto_id: p.id, nombre: p.nombre, precio, cantidad: SEL.q, extras, guarniciones: gsel.map(g => g.id), nota, llevar: SEL.llevar });
+  LS.set("cart", CART); cerrar(); toast(`✓ ${SEL.q} × ${p.nombre} en tu pedido`); const y = scrollY; pintar(); scrollTo(0, y);
+}
+
+/* ---------------- carrito ---------------- */
+function verCarrito() {
+  const tot = CART.reduce((a, i) => a + i.precio * i.cantidad, 0), taper = CART.filter(i => i.llevar).reduce((a, i) => a + i.cantidad, 0) * Number(INFO.taper || 0);
+  if (!CART.length) { cerrar(); return pintar(); }
+  hoja(`<div class="in" style="position:relative"><button class="x" onclick="cerrar()">✕</button><h3>Tu pedido · Mesa ${esc(MESA)}</h3>
+    ${CART.map(i => `<div class="it"><div class="d"><b>${esc(i.nombre)}</b>${i.extras ? `<small>+ ${esc(i.extras)}</small>` : ""}${i.llevar ? "<small>🥡 Para llevar</small>" : ""}${i.nota ? `<small>📝 ${esc(i.nota)}</small>` : ""}<small style="color:var(--rojo);font-weight:800">${S(i.precio * i.cantidad)}</small></div>
+      <div class="qty"><button onclick="cant('${i.key}',-1)">${i.cantidad > 1 ? "−" : "🗑"}</button><b>${i.cantidad}</b><button onclick="cant('${i.key}',1)">+</button></div></div>`).join("")}
+    <div class="gt">¿Algo más que debamos saber?</div><textarea id="cNota" rows="2" maxlength="250" placeholder="Ej. traer los platos juntos, una silla para bebé…">${esc(LS.get("nota", ""))}</textarea>
+    <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:900;margin:16px 0 2px"><span>Total</span><span style="color:var(--rojo)">${S(tot + taper)}</span></div>${taper ? `<small style="color:var(--mu)">Incluye envases para llevar ${S(taper)}</small>` : ""}
+    <div class="info">🧑‍🍳 <b>Un mozo revisará tu pedido</b> antes de enviarlo a cocina. Si hay alguna duda, se acercará a tu mesa.</div>
+    <button class="btn" id="bEnv" onclick="enviar()">Enviar mi pedido</button><button class="btn o" style="margin-top:10px" onclick="cerrar()">Seguir viendo la carta</button></div>`);
+}
+function cant(k, d) { const i = CART.find(x => x.key === k); if (!i) return; i.cantidad += d; if (i.cantidad <= 0) CART = CART.filter(x => x !== i); LS.set("cart", CART); verCarrito(); pintarFondo(); }
+function pintarFondo() { const y = scrollY; const sh = $(".sheet"); if (sh) sh.remove(); pintar(); if (sh) document.body.appendChild(sh); scrollTo(0, y); }
+async function enviar() {
+  const b = $("#bEnv"); b.disabled = true; b.textContent = "Enviando…";
+  const nota = $("#cNota").value.trim(); LS.set("nota", nota);
+  const ped = { id: "QR-" + MESA + "-" + uid(), cliente: CLI?.nombre || "", personas: CLI?.personas || null, nota, total: r2(CART.reduce((a, i) => a + i.precio * i.cantidad, 0)),
+    items: CART.map(i => ({ producto_id: i.producto_id, nombre: i.nombre, precio: i.precio, cantidad: i.cantidad, extras: i.extras, guarniciones: i.guarniciones, nota: i.nota, llevar: i.llevar })) };
+  try {
+    await rpc("qr_pedir", { p_mesa: MESA, p_clave: CLAVE, p_pedido: ped });
+    PEDS.unshift({ id: ped.id, t: Date.now(), estado: "nuevo", items: ped.items, total: ped.total }); LS.set("peds", PEDS);
+    CART = []; LS.set("cart", CART); LS.set("nota", ""); cerrar(); seguir();
+  } catch (e) {
+    b.disabled = false; b.textContent = "Enviar mi pedido";
+    toast(/ESPERA_CONFIRMACION/.test(e.message) ? "Tienes pedidos esperando confirmación. Un mozo ya viene 🙂" : /QR_NO_VALIDO/.test(e.message) ? "Este QR ya no está activo. Pide ayuda al mozo." : "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.", 4000);
+  }
+}
+
+/* ---------------- seguimiento ---------------- */
+let TSEG = null;
+function seguir() {
+  clearInterval(TSEG); pintarSeguir(); revisar();
+  TSEG = setInterval(() => { if (!PEDS.some(x => x.estado === "nuevo")) return clearInterval(TSEG); revisar(); }, 5000);
+}
+async function revisar() {
+  const ids = PEDS.slice(0, 10).map(x => x.id);
+  try {
+    const L = await rpc("qr_estado", { p_mesa: MESA, p_clave: CLAVE, p_ids: ids }); let cambio = false;
+    (L || []).forEach(r => { const p = PEDS.find(x => x.id === r.id); if (p && p.estado !== r.estado) { Object.assign(p, { estado: r.estado, motivo: r.motivo, cambios: r.cambios, por: r.revisado_por, items: r.items || p.items }); cambio = true; if (navigator.vibrate) navigator.vibrate(200); } });
+    if (cambio) { LS.set("peds", PEDS); pintarSeguir(); }
+  } catch {}
+}
+function pintarSeguir() {
+  const L = PEDS.slice(0, 8);
+  const tarjeta = p => {
+    const st = { nuevo: ['<span class="spin">⏳</span>', "Esperando confirmación", "Un mozo está revisando tu pedido. Si tiene alguna duda se acercará a tu mesa."],
+      aceptado: ["✅", "¡Confirmado! Ya está en preparación", (p.por ? "Confirmó " + esc(String(p.por).split(" ")[0]) + ". " : "") + (p.cambios ? "✏️ Ajustes: " + esc(p.cambios) : "¡Buen provecho! 🍜")],
+      rechazado: ["❌", "No se pudo tomar este pedido", esc(p.motivo || "Un mozo se acercará a explicarte.")] }[p.estado] || ["•", p.estado, ""];
+    return `<div class="est ${p.estado}"><div class="st"><span class="ic">${st[0]}</span><span>${st[1]}</span></div><p style="margin:8px 0;color:var(--mu)">${st[2]}</p>
+      <div style="font-size:14px">${(p.items || []).map(i => `${i.cantidad} × ${esc(i.nombre)}${i.extras ? " <span style='color:var(--mu)'>(" + esc(i.extras) + ")</span>" : ""}`).join("<br>")}</div>
+      <div style="text-align:right;font-weight:900;margin-top:6px">${S((p.items || []).reduce((a, i) => a + i.precio * i.cantidad, 0))}</div></div>`; };
+  hoja(`<div class="in" style="position:relative"><button class="x" onclick="cerrar();pintar()">✕</button><h3>Mis pedidos · Mesa ${esc(MESA)}</h3>${L.map(tarjeta).join("")}
+    <button class="btn" onclick="cerrar();pintar()">🍜 Pedir algo más</button>
+    <div class="acc"><button class="btn o" onclick="llamar('Mesa pide atención')">🙋 Llamar al mozo</button><button class="btn o" onclick="llamar('Pide la cuenta')">🧾 Pedir la cuenta</button></div></div>`);
+}
+async function llamar(m) {
+  try { const r = await rpc("qr_llamar", { p_mesa: MESA, p_clave: CLAVE, p_motivo: m }); toast(r?.ya ? "Ya avisamos al mozo, ya viene 🙂" : m === "Pide la cuenta" ? "🧾 Listo, un mozo te traerá la cuenta" : "🙋 Listo, un mozo ya viene a tu mesa", 3500); }
+  catch { toast("No se pudo avisar. Revisa tu conexión."); }
+}
+function hoja(h) { const ya = $(".sheet"); if (ya) { ya.firstElementChild.innerHTML = h; return; } const d = document.createElement("div"); d.className = "sheet"; d.innerHTML = `<div>${h}</div>`; d.onclick = e => { if (e.target === d) { cerrar(); } }; document.body.appendChild(d); document.body.style.overflow = "hidden"; }
+function cerrar() { $$(".sheet").forEach(x => x.remove()); document.body.style.overflow = ""; }
+iniciar();
+</script>
+</body>
+</html>
