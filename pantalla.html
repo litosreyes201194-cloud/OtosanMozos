@@ -8914,8 +8914,8 @@ let _dispLast = "", _dispBC = null, _dispNube = null;
 const URL_PANTALLA = "https://litosreyes201194-cloud.github.io/OtosanMozos/pantalla.html";
 const URL_CARTA_DEF = "https://litosreyes201194-cloud.github.io/OtosanMozos/mesa.html";
 const urlCarta = () => { const u = CFG.urlCarta || URL_CARTA_DEF; return u + (u.includes("?") ? "&" : "?") + "ver=1"; };
-/* solo se muestra en la pantalla lo que el cliente pide EN PERSONA en caja (delivery o recojo); no mesas, ni web, ni pedidos de mozos */
-const enPersona = o => !!o && (o.canal === "delivery" || o.canal === "recojo") && !o.qrId && !o.webId && !(o.items || []).some(i => i.deMozo);
+/* la pantalla muestra todo lo del local (mesas incluidas); solo se excluyen los pedidos web */
+const enPersona = o => !!o && !o.webId;   /* mesas, venta rápida, recojo y delivery hechos en el local; no los pedidos de la página web */
 let _dispVisto = false;
 const itemsDisp = its => its.map(i => ({ q: i.q, n: i.n, x: i.extras || "", ll: !!i.ll, t: r2(i.t) }));
 try { _dispBC = new BroadcastChannel("oto_pos_disp"); } catch (e) {}
@@ -9004,7 +9004,10 @@ function iniciarPantallaCliente() {
   const nuevo = m => { if (m && m.ts && m.ts >= (ULT.ts || 0)) { ULT = m; pint(); } };
   if (!WEBH) try { const bc = new BroadcastChannel("oto_pos_disp"); bc.onmessage = e => nuevo(e.data); } catch {}
   /* por internet: sirve si la pantalla está en otra PC, tablet o en otro navegador */
-  const nube = async () => { try { const r = await fetch(CFG.sbUrl + "/rest/v1/pos_estado?select=data&id=eq.2", { headers: { apikey: CFG.sbKey, Authorization: "Bearer " + CFG.sbKey } }); const j = await r.json(); if (j && j[0] && j[0].data) nuevo(j[0].data); } catch {} };
+  document.body.insertAdjacentHTML("beforeend", '<div id="dEst" style="position:fixed;right:8px;bottom:6px;font:12px system-ui;color:#fff9;z-index:9"></div>');
+  const est = (ok, t) => { const e = document.getElementById("dEst"); if (e) e.innerHTML = `<span style="color:${ok ? "#22c55e" : "#ef4444"}">●</span> ${t}`; };
+  const nube = async () => { try { const r = await fetch(CFG.sbUrl + "/rest/v1/pos_estado?select=data,updated_at&id=eq.2", { headers: { apikey: CFG.sbKey, Authorization: "Bearer " + CFG.sbKey }, cache: "no-store" }); const j = await r.json();
+      if (j && j[0] && j[0].data) { nuevo(j[0].data); const u = j[0].updated_at ? new Date(j[0].updated_at) : null; est(true, "Caja " + (u ? u.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) : "")); } else est(false, "Sin datos de la caja"); } catch (e) { est(false, "Sin internet"); } };
   setInterval(nube, 2000); nube();
   const pint = () => {
     const st = ULT || {};
