@@ -8987,7 +8987,11 @@ function iniciarPantallaCliente() {
     .qc b{display:block;font-size:clamp(20px,2.2vw,32px);color:#b91c1c}.qc span{font-size:clamp(15px,1.5vw,22px);color:#444}
     .dI .qc img{border-radius:0;padding:0;background:#fff;filter:none;width:min(22vw,32vh,260px);height:min(22vw,32vh,260px)}
     .qcb{background:#fff;padding:8px;border-radius:10px}
-    .dL .r>span{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.chip{display:inline-block;background:#e0ecff;color:#1d4ed8;font-weight:600;font-size:.72em;border-radius:8px;padding:3px 9px}.chip.ll{background:#fef3c7;color:#92400e}
+    .dL .r{display:block}.rw{display:flex;justify-content:space-between;gap:14px;align-items:baseline}.nm1{font-weight:600}
+    .rw.sub{font-size:.9em;color:#1d4ed8;padding:3px 0 0 22px}.rw.sub span:last-child{font-weight:700}
+    .dI .tm{font-size:clamp(20px,min(3vw,4.2vh),40px);font-weight:800;color:#fff;background:linear-gradient(90deg,#f59e0b,#ef4444);padding:.45em 1.2em;border-radius:999px;box-shadow:0 8px 26px #0007;text-shadow:none;opacity:1;animation:tmP 2s ease-in-out infinite}
+    @keyframes tmP{50%{transform:scale(1.05)}}
+    .dI img.lgc{aspect-ratio:1/1;height:auto;object-fit:contain;box-sizing:border-box;flex-shrink:0;min-height:0}.chip{display:inline-block;background:#e0ecff;color:#1d4ed8;font-weight:600;font-size:.72em;border-radius:8px;padding:3px 9px}.chip.ll{background:#fef3c7;color:#92400e}
     .dR.yy{background:linear-gradient(160deg,#8a2a9c,#5b1769);padding:1vh}.dR.yy .yp{background:none;box-shadow:none;max-width:100%;border-radius:0}
     /* ajuste automático a cualquier pantalla */
     #disp{height:100dvh;width:100vw;overflow:hidden}.dL,.dR,.dI{min-height:0;overflow:hidden}
@@ -9014,15 +9018,20 @@ function iniciarPantallaCliente() {
     try { Object.assign(CFG, JSON.parse(localStorage.getItem("oto_pos_cfg") || "{}")); } catch {}
     const d = { innerHTML: "" }, y = { ...yapeCfg(), ...(st.yN ? { nombre: st.yN, numero: st.yT } : {}) }, S2 = v => "S/ " + Number(v || 0).toFixed(2);
     const qrCarta = () => { const u = st.carta || urlCarta(); const src = qrDataURL(u); return src ? `<div class="qc"><div class="qcb"><img src="${src}" style="image-rendering:pixelated"></div><div><b>📱 Escanea aquí</b><span>para ver la carta</span></div></div>` : ""; };
-    const chips = i => String(i.x || "").split(/\s*[,;·]\s*(?![^(]*\))/).filter(Boolean).map(t => `<span class="chip">${esc(t)}</span>`).join("") + (i.ll ? '<span class="chip ll">🥡 Para llevar</span>' : "");
-    const lista = (its) => its.map(i => `<div class="r"><span><b style="font-weight:600">${i.q} × ${esc(i.n)}</b>${chips(i)}</span><b>${S2(i.t)}</b></div>`).join("");
+    /* cada plato con SU precio y debajo cada guarnición con el suyo: así el cliente entiende el total */
+    const lista = (its) => its.map(i => {
+      const q = Number(i.q) || 1, ex = String(i.x || "").split(/\s*[,;·]\s*(?![^(]*\))/).filter(Boolean).map(t => { const m = t.match(/\(\+\s*S\/\s*([\d.]+)\)/); return { n: t.replace(/\s*\(\+\s*S\/\s*[\d.]+\)/, "").trim(), p: m ? r2(Number(m[1]) * q) : 0 }; });
+      const base = r2(Number(i.t) - ex.reduce((a, e) => a + e.p, 0));
+      return `<div class="r"><div class="rw"><span class="nm1">${q} × ${esc(i.n)}${i.ll ? ' <span class="chip ll">🥡 Para llevar</span>' : ""}</span><b>${S2(base)}</b></div>
+        ${ex.map(e => `<div class="rw sub"><span>+ ${esc(e.n)}</span><span>${e.p ? S2(e.p) : "Incluido"}</span></div>`).join("")}</div>`;
+    }).join("");
     const panelYape = (monto, qrTxt, ref) => `<div class="yp"><div class="lg">yape<span>.</span></div>
         ${qrTxt ? `<div class="qr"><img src="${qrDataURL(qrTxt)}" style="image-rendering:pixelated"></div><div class="ay"><b>Escanea con tu Yape: el monto ya está puesto</b></div>` : `<div class="qr">${qrYapeImg()}</div>`}
         <div class="lbl" style="opacity:.9">Monto a yapear</div><div class="mt">${S2(monto)}</div>${ref ? `<div class="ay">Mensaje: <b>${esc(ref)}</b></div>` : ""}
         <div class="nm">${esc(y.nombre)}</div><div class="nu">${esc(String(y.numero).replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"))}</div>
         ${qrTxt ? "" : `<div class="ay">📱 Abre Yape → Escanear QR → escribe <b>${S2(monto)}</b> → Yapear</div>`}</div>`;
     if (st.modo === "pedido") d.innerHTML = `<div class="dL"><h2>${esc(st.titulo || "Tu pedido")}</h2><div class="its">${lista(st.items || [])}</div><div class="tt"><span>TOTAL</span><span>${S2(st.total)}</span></div></div>
-        <div class="dI"><img src="${esc(logo)}" onerror="this.remove()"><h1>OTOSAN ICHI</h1><p>Estamos tomando tu pedido…</p>${qrCarta()}</div>`;
+        <div class="dI"><img class="lgc" src="${esc(logo)}" onerror="this.remove()"><h1>OTOSAN ICHI</h1><p class="tm">🍜 Estamos tomando tu pedido…</p>${qrCarta()}</div>`;
     else if (st.modo === "pago") d.innerHTML = `<div class="dL"><h2>${esc(st.titulo || "Tu cuenta")}</h2><div class="its">${lista(st.items || [])}</div>
         ${(st.pagos || []).length ? `<div class="pg">${st.pagos.map(p => `${esc(p.m)}: <b>${S2(p.v)}</b>`).join(" · ")}</div>` : ""}
         <div class="tt"><span>TOTAL A PAGAR</span><span>${S2(st.total)}</span></div>${st.pagado && st.falta ? `<div class="tt" style="border:0;color:#b91c1c;font-size:26px"><span>FALTA</span><span>${S2(st.falta)}</span></div>` : ""}</div>
@@ -9030,7 +9039,7 @@ function iniciarPantallaCliente() {
           <p class="pg" style="margin-top:20px">Aceptamos efectivo, tarjeta, Yape y Plin</p>`}</div>`;
     else if (st.modo === "gracias") d.innerHTML = `<div class="dI"><div class="ok">✅</div><h1>¡Gracias${st.nombre ? ", " + esc(st.nombre.split(" ")[0]) : ""}!</h1><p>${esc(st.doc || "")} · Total ${S2(st.total)}</p>
         ${st.vuelto ? `<div class="vu" style="text-align:center"><div class="lbl">Su vuelto</div><div class="big" style="font-size:72px">${S2(st.vuelto)}</div></div>` : ""}<p>¡Te esperamos pronto! 🍜</p></div>`;
-    else d.innerHTML = `<div class="dI"><img src="${esc(logo)}" onerror="this.remove()"><h1>Bienvenido a OTOSAN ICHI</h1><p>Chifa · Huaraz</p>${qrCarta()}<p style="font-size:18px">Pide también por la web o al WhatsApp ${esc(CFG.telefono || "")}</p></div>`;
+    else d.innerHTML = `<div class="dI"><img class="lgc" src="${esc(logo)}" onerror="this.remove()"><h1>Bienvenido a OTOSAN ICHI</h1><p>Chifa · Huaraz</p>${qrCarta()}<p style="font-size:18px">Pide también por la web o al WhatsApp ${esc(CFG.telefono || "")}</p></div>`;
     const D = document.getElementById("disp");
     if (D._h === d.innerHTML) return; D._h = d.innerHTML; D.innerHTML = d.innerHTML;
     ajustar(); D.querySelectorAll("img").forEach(i => i.complete || i.addEventListener("load", ajustar, { once: true }));
