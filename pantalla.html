@@ -8913,7 +8913,11 @@ const yapeCfg = () => ({ ...YAPE_DEF, ...(CFG.yape || {}) });
 let _dispLast = "", _dispBC = null, _dispNube = null;
 const URL_PANTALLA = "https://litosreyes201194-cloud.github.io/OtosanMozos/pantalla.html";
 const URL_CARTA_DEF = "https://litosreyes201194-cloud.github.io/OtosanMozos/mesa.html";
-const urlCarta = () => (CFG.urlCarta || URL_CARTA_DEF) + "?ver=1";
+const urlCarta = () => { const u = CFG.urlCarta || URL_CARTA_DEF; return u + (u.includes("?") ? "&" : "?") + "ver=1"; };
+/* solo se muestra en la pantalla lo que el cliente pide EN PERSONA en caja (delivery o recojo); no mesas, ni web, ni pedidos de mozos */
+const enPersona = o => !!o && (o.canal === "delivery" || o.canal === "recojo") && !o.qrId && !o.webId && !(o.items || []).some(i => i.deMozo);
+let _dispVisto = false;
+const itemsDisp = its => its.map(i => ({ q: i.q, n: i.n, x: i.extras || "", ll: !!i.ll, t: r2(i.t) }));
 try { _dispBC = new BroadcastChannel("oto_pos_disp"); } catch (e) {}
 /* la pantalla del cliente recibe el estado por 3 caminos: misma PC (localStorage + BroadcastChannel) y por internet (otra PC o tablet) */
 function pubCliente(st) {
@@ -8928,17 +8932,21 @@ function pubCliente(st) {
 }
 function estadoCliente() {
   if (VIEW === "exito" && EXITO) { const c = DB.comps.find(x => x.local_id === EXITO.comp_id);
+    if (!_dispVisto) return { modo: "idle" };
     return c ? { modo: "gracias", total: r2(c.total + (EXITO.propina || 0)), vuelto: EXITO.vuelto || 0, doc: `${NOMC[c.tipo]} ${c.numero}`, nombre: c.cliente.nombre !== "CLIENTES VARIOS" ? c.cliente.nombre : "" } : { modo: "idle" }; }
-  if (VIEW === "pago" && PAGO) {
-    const its = itemsPago().map(i => ({ q: i.q, n: i.n, t: r2(i.t) }));
+  if (VIEW === "pago" && PAGO && !PAGO.webId && enPersona(ORDEN)) {
+    _dispVisto = true;
+    const its = itemsDisp(itemsPago());
     const yape = PAGO.qrYape || (PAGO.met === "Transferencia" && PAGO.sugerido !== "Plin") || PAGO.sugerido === "Yape";
     const cy = typeof COBROS_Y !== "undefined" ? COBROS_Y.find(c => c.id === PAGO.cobroY) : null;
     return { modo: "pago", titulo: PAGO.webId ? "Pedido web" : etiquetaOrden(ORDEN), items: its, total: aPagar(), falta: falta(), pagado: sumPagos(), vuelto: vueltoP(), yape: !!yape || !!cy,
       montoYape: cy ? cy.monto : r2(falta() || aPagar()), qrTxt: cy ? cy.qr : "", ref: cy ? cy.ref : "", pagos: PAGO.pagos.map(p => ({ m: p.metodo + (p.detalle ? " " + p.detalle : ""), v: p.monto })) };
   }
-  if (VIEW === "orden" && ORDEN && ORDEN.items.length) {
-    return { modo: "pedido", titulo: etiquetaOrden(ORDEN), items: ORDEN.items.map(i => ({ q: i.cantidad, n: i.nombre, x: i.extras || "", t: lineTot(i) })), total: totalOrden(ORDEN) };
+  if (VIEW === "orden" && ORDEN && ORDEN.items.length && enPersona(ORDEN)) {
+    _dispVisto = true;
+    return { modo: "pedido", titulo: etiquetaOrden(ORDEN), items: ORDEN.items.map(i => ({ q: i.cantidad, n: i.nombre, x: i.extras || "", ll: !!i.llevar, t: r2(lineTot(i)) })), total: totalOrden(ORDEN) };
   }
+  if (VIEW !== "exito") _dispVisto = false;
   return { modo: "idle" };
 }
 function abrirPantallaCliente() {
@@ -8950,11 +8958,16 @@ function abrirPantallaCliente() {
 /* ---------- lado del cliente ---------- */
 function iniciarPantallaCliente() {
   document.title = "Otosan Ichi · Pantalla del cliente";
+  /* que Chrome NO traduzca la pantalla (salía "TOTAL UN PAGANO") */
+  document.documentElement.lang = "es"; document.documentElement.setAttribute("translate", "no"); document.documentElement.classList.add("notranslate");
+  document.head.insertAdjacentHTML("beforeend", '<meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">');
+  const WEBH = /^https?:/.test(location.protocol);  /* abierta desde internet (tablet): solo escucha a la caja por internet */
   document.body.insertAdjacentHTML("beforeend", `<div id="disp"></div><style>
     body>.top,body>.wrap,#modalRoot{display:none!important}
     body{background:#0f172a;overflow:hidden;height:100vh;font-family:"Segoe UI",system-ui,sans-serif}
     #disp{height:100vh;display:flex;color:#fff}
-    .dI{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 30% 20%,#7f1d1d,#3b0a0a 60%,#0f172a)}
+    .dI{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#0009,#000c),url("https://res.cloudinary.com/u6rmsax5/image/upload/c_fill,w_1600,f_auto,q_auto/v1794202764/portada.jpg") center/cover,#3b0a0a;text-align:center}
+    .dI h1,.dI p{text-shadow:0 2px 12px #000}
     .dI img{width:min(36vw,320px);filter:drop-shadow(0 8px 30px #0008);background:#fff;border-radius:50%;padding:18px}
     .dI h1{font-size:clamp(26px,min(4vw,7vh),56px);letter-spacing:1px;color:#fff;text-align:center}.dI p{font-size:clamp(16px,1.8vw,24px);opacity:.85}
     .dL{flex:1.1;background:#fff;color:#111;display:flex;flex-direction:column;padding:28px 34px;min-width:0}
@@ -8972,29 +8985,34 @@ function iniciarPantallaCliente() {
     .pg{font-size:20px;opacity:.85}
     .qc{display:flex;align-items:center;gap:18px;background:#fff;color:#111;border-radius:22px;padding:14px 22px 14px 14px;box-shadow:0 14px 40px #0006}.qcb img{width:min(16vw,170px);height:min(16vw,170px);display:block}
     .qc b{display:block;font-size:clamp(20px,2.2vw,32px);color:#b91c1c}.qc span{font-size:clamp(15px,1.5vw,22px);color:#444}
-    .dI .qc img{border-radius:0;padding:0;background:#fff;filter:none;width:min(16vw,170px);height:min(16vw,170px)}
+    .dI .qc img{border-radius:0;padding:0;background:#fff;filter:none;width:min(22vw,32vh,260px);height:min(22vw,32vh,260px)}
+    .qcb{background:#fff;padding:8px;border-radius:10px}
+    .dL .r>span{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.chip{display:inline-block;background:#e0ecff;color:#1d4ed8;font-weight:600;font-size:.72em;border-radius:8px;padding:3px 9px}.chip.ll{background:#fef3c7;color:#92400e}
+    .dR.yy{background:linear-gradient(160deg,#8a2a9c,#5b1769);padding:1vh}.dR.yy .yp{background:none;box-shadow:none;max-width:100%;border-radius:0}
     /* ajuste automático a cualquier pantalla */
     #disp{height:100dvh;width:100vw;overflow:hidden}.dL,.dR,.dI{min-height:0;overflow:hidden}
     .dR,.dI{padding:2vh 2vw}.dL{padding:3vh 3vw}.yp{gap:1.2vh;padding:2.5vh 2.5vw}.yp .lg{font-size:clamp(26px,5vh,40px)}
     .yp .mt{font-size:clamp(34px,min(5.5vw,9vh),84px)}.dI img{width:min(36vw,30vh,320px)}.dI{gap:2vh}
     .fit{transform-origin:center center}
-    @media (orientation:portrait){#disp{flex-direction:column}.dL{flex:0 1 auto;max-height:42vh}.dR,.dI{flex:1}
-      .yp .qr img{width:min(60vw,30vh);height:min(60vw,30vh)}.dI img{width:min(50vw,22vh)}}
+    @media (orientation:portrait){#disp{flex-direction:column}.dL{flex:0 1 auto;max-height:45vh}.dR,.dI{flex:1}
+      .yp .qr img{width:min(70vw,34vh);height:min(70vw,34vh)}.dI img{width:min(45vw,20vh)}
+      .qc{flex-direction:column;padding:16px 22px;text-align:center}.dI .qc img{width:min(55vw,30vh);height:min(55vw,30vh)}}
   </style>`);
   const logo = CFG.logo || "https://res.cloudinary.com/u6rmsax5/image/upload/c_fit,w_400,f_auto,q_auto/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png";
   let ULT = {};
-  try { const l = JSON.parse(localStorage.getItem("oto_pos_disp") || "{}"); if (l.ts) ULT = l; } catch {}
+  if (!WEBH) try { const l = JSON.parse(localStorage.getItem("oto_pos_disp") || "{}"); if (l.ts) ULT = l; } catch {}
   const nuevo = m => { if (m && m.ts && m.ts >= (ULT.ts || 0)) { ULT = m; pint(); } };
-  try { const bc = new BroadcastChannel("oto_pos_disp"); bc.onmessage = e => nuevo(e.data); } catch {}
+  if (!WEBH) try { const bc = new BroadcastChannel("oto_pos_disp"); bc.onmessage = e => nuevo(e.data); } catch {}
   /* por internet: sirve si la pantalla está en otra PC, tablet o en otro navegador */
   const nube = async () => { try { const r = await fetch(CFG.sbUrl + "/rest/v1/pos_estado?select=data&id=eq.2", { headers: { apikey: CFG.sbKey, Authorization: "Bearer " + CFG.sbKey } }); const j = await r.json(); if (j && j[0] && j[0].data) nuevo(j[0].data); } catch {} };
   setInterval(nube, 2000); nube();
   const pint = () => {
     const st = ULT || {};
     try { Object.assign(CFG, JSON.parse(localStorage.getItem("oto_pos_cfg") || "{}")); } catch {}
-    const d = document.getElementById("disp"), y = { ...yapeCfg(), ...(st.yN ? { nombre: st.yN, numero: st.yT } : {}) }, S2 = v => "S/ " + Number(v || 0).toFixed(2);
+    const d = { innerHTML: "" }, y = { ...yapeCfg(), ...(st.yN ? { nombre: st.yN, numero: st.yT } : {}) }, S2 = v => "S/ " + Number(v || 0).toFixed(2);
     const qrCarta = () => { const u = st.carta || urlCarta(); const src = qrDataURL(u); return src ? `<div class="qc"><div class="qcb"><img src="${src}" style="image-rendering:pixelated"></div><div><b>📱 Escanea aquí</b><span>para ver la carta</span></div></div>` : ""; };
-    const lista = (its) => its.map(i => `<div class="r"><span>${i.q} × ${esc(i.n)}${i.x ? `<small>${esc(i.x)}</small>` : ""}</span><b>${S2(i.t)}</b></div>`).join("");
+    const chips = i => String(i.x || "").split(/\s*[,;·]\s*(?![^(]*\))/).filter(Boolean).map(t => `<span class="chip">${esc(t)}</span>`).join("") + (i.ll ? '<span class="chip ll">🥡 Para llevar</span>' : "");
+    const lista = (its) => its.map(i => `<div class="r"><span><b style="font-weight:600">${i.q} × ${esc(i.n)}</b>${chips(i)}</span><b>${S2(i.t)}</b></div>`).join("");
     const panelYape = (monto, qrTxt, ref) => `<div class="yp"><div class="lg">yape<span>.</span></div>
         ${qrTxt ? `<div class="qr"><img src="${qrDataURL(qrTxt)}" style="image-rendering:pixelated"></div><div class="ay"><b>Escanea con tu Yape: el monto ya está puesto</b></div>` : `<div class="qr">${qrYapeImg()}</div>`}
         <div class="lbl" style="opacity:.9">Monto a yapear</div><div class="mt">${S2(monto)}</div>${ref ? `<div class="ay">Mensaje: <b>${esc(ref)}</b></div>` : ""}
@@ -9005,12 +9023,14 @@ function iniciarPantallaCliente() {
     else if (st.modo === "pago") d.innerHTML = `<div class="dL"><h2>${esc(st.titulo || "Tu cuenta")}</h2><div class="its">${lista(st.items || [])}</div>
         ${(st.pagos || []).length ? `<div class="pg">${st.pagos.map(p => `${esc(p.m)}: <b>${S2(p.v)}</b>`).join(" · ")}</div>` : ""}
         <div class="tt"><span>TOTAL A PAGAR</span><span>${S2(st.total)}</span></div>${st.pagado && st.falta ? `<div class="tt" style="border:0;color:#b91c1c;font-size:26px"><span>FALTA</span><span>${S2(st.falta)}</span></div>` : ""}</div>
-        <div class="dR">${st.yape ? panelYape(st.montoYape, st.qrTxt, st.ref) : `<div class="lbl">Total a pagar</div><div class="big">${S2(st.total)}</div>${st.vuelto ? `<div class="vu"><div class="lbl">Su vuelto</div><div class="big" style="font-size:60px">${S2(st.vuelto)}</div></div>` : ""}
+        <div class="dR${st.yape ? " yy" : ""}">${st.yape ? panelYape(st.montoYape, st.qrTxt, st.ref) : `<div class="lbl">Total a pagar</div><div class="big">${S2(st.total)}</div>${st.vuelto ? `<div class="vu"><div class="lbl">Su vuelto</div><div class="big" style="font-size:60px">${S2(st.vuelto)}</div></div>` : ""}
           <p class="pg" style="margin-top:20px">Aceptamos efectivo, tarjeta, Yape y Plin</p>`}</div>`;
     else if (st.modo === "gracias") d.innerHTML = `<div class="dI"><div class="ok">✅</div><h1>¡Gracias${st.nombre ? ", " + esc(st.nombre.split(" ")[0]) : ""}!</h1><p>${esc(st.doc || "")} · Total ${S2(st.total)}</p>
         ${st.vuelto ? `<div class="vu" style="text-align:center"><div class="lbl">Su vuelto</div><div class="big" style="font-size:72px">${S2(st.vuelto)}</div></div>` : ""}<p>¡Te esperamos pronto! 🍜</p></div>`;
     else d.innerHTML = `<div class="dI"><img src="${esc(logo)}" onerror="this.remove()"><h1>Bienvenido a OTOSAN ICHI</h1><p>Chifa · Huaraz</p>${qrCarta()}<p style="font-size:18px">Pide también por la web o al WhatsApp ${esc(CFG.telefono || "")}</p></div>`;
-    ajustar(); d.querySelectorAll("img").forEach(i => i.complete || i.addEventListener("load", ajustar, { once: true }));
+    const D = document.getElementById("disp");
+    if (D._h === d.innerHTML) return; D._h = d.innerHTML; D.innerHTML = d.innerHTML;
+    ajustar(); D.querySelectorAll("img").forEach(i => i.complete || i.addEventListener("load", ajustar, { once: true }));
   };
   /* mide cada panel y, si su contenido no entra en la pantalla, lo achica lo justo (funciona en PC, TV, laptop o tablet) */
   const ajustar = () => {
@@ -9019,12 +9039,12 @@ function iniciarPantallaCliente() {
       if (!w) { w = document.createElement("div"); w.className = "fit"; w.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:inherit;max-width:100%"; while (box.firstChild) w.appendChild(box.firstChild); box.appendChild(w); }
       w.style.zoom = 1;
       const cs = getComputedStyle(box), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const k = Math.min(1, H / w.scrollHeight, W / w.scrollWidth);
-      if (k < 1) w.style.zoom = Math.max(.3, k * .97);
+      const k = Math.min(H / w.scrollHeight, W / w.scrollWidth) * .96;
+      if (Math.abs(k - 1) > .03) w.style.zoom = Math.max(.3, Math.min(1.7, k));   /* achica si no entra, agranda si sobra espacio */
     });
   };
   let _rz; window.addEventListener("resize", () => { clearTimeout(_rz); _rz = setTimeout(ajustar, 60); });
-  window.addEventListener("storage", e => { if (e.key === "oto_pos_disp") { try { nuevo(JSON.parse(e.newValue || "{}")); } catch {} } else if (e.key === "oto_pos_cfg") pint(); });
+  window.addEventListener("storage", e => { if (WEBH) return; if (e.key === "oto_pos_disp") { try { nuevo(JSON.parse(e.newValue || "{}")); } catch {} } else if (e.key === "oto_pos_cfg") pint(); });
   setInterval(pint, 4000); pint();
 }
 /* ---------- configuración (Ajustes → Pantalla del cliente) ---------- */

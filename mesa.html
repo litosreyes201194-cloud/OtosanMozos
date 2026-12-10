@@ -88,7 +88,7 @@ const js = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100, S = n => "S/ " + r2(n).toFixed(2);
 const norm = s => String(s || "").trim().toLowerCase(), plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g, "");
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const P = new URLSearchParams(location.search), MESA = (P.get("m") || "").toUpperCase(), CLAVE = P.get("k") || "";
+const P = new URLSearchParams(location.search), VER = P.has("ver") || !P.get("m"), MESA = (P.get("m") || (VER ? "CARTA" : "")).toUpperCase(), CLAVE = P.get("k") || "";
 const K = "qr_" + MESA + "_";
 const LS = { get(k, d) { try { const v = localStorage.getItem(K + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch {} } };
 let PROD = [], CATS = [], GUAR = [], INFO = {}, CART = LS.get("cart", []), CLI = LS.get("cli", null), PEDS = LS.get("peds", []), CAT = "", BUSCA = "";
@@ -124,6 +124,12 @@ function guarniciones(p) {
 
 /* ---------------- arranque ---------------- */
 async function iniciar() {
+  if (VER) {   /* solo ver la carta (QR de la pantalla del cliente / afiches): no se puede pedir */
+    try { const [p, c, g, e] = await Promise.all([api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => []), api("/rest/v1/pos_estado?select=data&id=eq.1").catch(() => [])]);
+      PROD = (p || []).filter(x => !esTaper(x)); CATS = c || []; GUAR = g || []; INFO = { agotados: (e && e[0] && e[0].data && e[0].data.agotados) || [], taper: 0, comercial: (e && e[0] && e[0].data && e[0].data.comercial) || "Otosan Ichi" };
+    } catch (er) { return pantallaError("No pudimos cargar la carta.", "Revisa tu conexión e inténtalo de nuevo.", true); }
+    return pintar();
+  }
   if (!MESA || !CLAVE) return pantallaError("Este código QR no es válido.", "Escanea el QR que está en tu mesa o pide ayuda a un mozo.");
   try {
     const [inf, p, c, g] = await Promise.all([rpc("qr_mesa_info", { p_mesa: MESA, p_clave: CLAVE }), api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => [])]);
@@ -155,20 +161,20 @@ function pintar() {
   const cats = categorias(), q = plain(BUSCA);
   const tarjeta = p => { const ag = agotado(p), n = CART.filter(i => String(i.producto_id) === String(p.id)).reduce((a, i) => a + i.cantidad, 0), im = img(p);
     return `<button class="pl ${ag ? "ag" : ""}" onclick="${ag ? "toast('Este plato se agotó por hoy 😔')" : `abrir('${js(p.id)}')`}">${n ? `<span class="q">${n}</span>` : ""}<div class="im">${im ? `<img loading="lazy" src="${esc(cld(im, 240, 240))}" alt="" onerror="this.remove()">` : "🍜"}</div>
-      <div class="tx"><div class="n">${esc(p.nombre)}</div>${p.descripcion ? `<div class="d">${esc(p.descripcion)}</div>` : ""}<div class="ft"><span class="p">${S(p.precio)}</span>${ag ? '<span class="agt">Agotado</span>' : '<span class="add">+</span>'}</div></div></button>`; };
+      <div class="tx"><div class="n">${esc(p.nombre)}</div>${p.descripcion ? `<div class="d">${esc(p.descripcion)}</div>` : ""}<div class="ft"><span class="p">${S(p.precio)}</span>${ag ? '<span class="agt">Agotado</span>' : VER ? "" : '<span class="add">+</span>'}</div></div></button>`; };
   let cuerpo;
   if (q) { const L = PROD.filter(visible).filter(p => plain(p.nombre + " " + (p.descripcion || "") + " " + catDe(p)).includes(q)); cuerpo = L.length ? L.map(tarjeta).join("") : `<p style="text-align:center;color:var(--mu);margin:30px 0">No encontramos "${esc(BUSCA)}" 🤔</p>`; }
   else cuerpo = cats.map((c, k) => `<h2 class="sec" id="cat${k}">${esc(c)}</h2>${PROD.filter(p => visible(p) && plain(catDe(p)) === plain(c)).map(tarjeta).join("")}`).join("");
   const n = CART.reduce((a, i) => a + i.cantidad, 0), tot = CART.reduce((a, i) => a + i.precio * i.cantidad, 0), pend = PEDS.filter(x => x.estado === "nuevo").length;
-  document.getElementById("app").innerHTML = `<div class="hd"><img src="${LOGO}" alt=""><h1>${esc(INFO.comercial || "Otosan Ichi")}<small>${CLI?.nombre ? "Hola " + esc(CLI.nombre.split(" ")[0]) + " 👋" : "Pide desde tu mesa"}</small></h1><span class="pill">Mesa ${esc(MESA)}</span></div>
-    <div class="hero" style="background-image:url('${PORTADA}')"><div><b>¿Qué se te antoja hoy?</b><span>Elige tus platos · un mozo confirmará tu pedido</span></div></div>
+  document.getElementById("app").innerHTML = `<div class="hd"><img src="${LOGO}" alt=""><h1>${esc(INFO.comercial || "Otosan Ichi")}<small>${VER ? "Nuestra carta" : CLI?.nombre ? "Hola " + esc(CLI.nombre.split(" ")[0]) + " 👋" : "Pide desde tu mesa"}</small></h1><span class="pill">${VER ? "🍜 Carta" : "Mesa " + esc(MESA)}</span></div>
+    <div class="hero" style="background-image:url('${PORTADA}')"><div><b>¿Qué se te antoja hoy?</b><span>${VER ? "Mira nuestros platos · para pedir, llama a tu mozo o escanea el QR de tu mesa" : "Elige tus platos · un mozo confirmará tu pedido"}</span></div></div>
     ${q ? "" : `<div class="cats">${cats.map((c, k) => `<button onclick="irCat(${k},this)">${esc(c)}</button>`).join("")}</div>`}
     <main><div class="bus"><input id="bus" placeholder="🔎 Buscar un plato…" value="${esc(BUSCA)}" oninput="BUSCA=this.value;clearTimeout(window._b);window._b=setTimeout(()=>{pintar();const b=$('#bus');b.focus();b.setSelectionRange(b.value.length,b.value.length)},300)"></div>
       ${PEDS.length ? `<button class="btn o" style="margin-top:12px" onclick="seguir()">${pend ? '<span class="spin">⏳</span> Tu pedido está esperando confirmación' : "📋 Ver mis pedidos"}</button>` : ""}
       ${cuerpo}
-      <div class="acc"><button class="btn o" onclick="llamar('Mesa pide atención')">🙋 Llamar al mozo</button><button class="btn o" onclick="llamar('Pide la cuenta')">🧾 Pedir la cuenta</button></div>
+      ${VER ? "" : `<div class="acc"><button class="btn o" onclick="llamar('Mesa pide atención')">🙋 Llamar al mozo</button><button class="btn o" onclick="llamar('Pide la cuenta')">🧾 Pedir la cuenta</button></div>`}
       <p style="text-align:center;color:var(--mu);font-size:12.5px">Precios en soles, incluyen impuestos. ${INFO.taper ? `Los platos para llevar suman S/ ${r2(INFO.taper).toFixed(2)} de envase.` : ""}</p></main>
-    ${n ? `<div class="bar"><button onclick="verCarrito()"><span><span class="n">${n}</span>Ver mi pedido</span><span>${S(tot)}</span></button></div>` : ""}`;
+    ${n && !VER ? `<div class="bar"><button onclick="verCarrito()"><span><span class="n">${n}</span>Ver mi pedido</span><span>${S(tot)}</span></button></div>` : ""}`;
 }
 function irCat(k, b) { $$(".cats button").forEach(x => x.classList.remove("on")); b.classList.add("on"); const el = $("#cat" + k); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 120, behavior: "smooth" }); }
 
@@ -176,7 +182,11 @@ function irCat(k, b) { $$(".cats button").forEach(x => x.classList.remove("on"))
 let SEL = null;
 function abrir(id) {
   const p = PROD.find(x => String(x.id) === String(id)); if (!p) return;
-  const gs = guarniciones(p); SEL = { p, gs, ob: {}, op: {}, q: 1, nota: "", llevar: false }; pintarSel();
+  const gs = guarniciones(p); SEL = { p, gs, ob: {}, op: {}, q: 1, nota: "", llevar: false };
+  if (VER) { const im = img(p); return hoja(`<div style="position:relative"><button class="x" onclick="cerrar()">✕</button>${im ? `<img class="big" src="${esc(cld(im, 900))}" alt="">` : ""}</div><div class="in"><h3>${esc(p.nombre)}</h3><div class="pr">${S(p.precio)}</div>${p.descripcion ? `<p style="color:var(--mu)">${esc(p.descripcion)}</p>` : ""}
+    ${gs.length ? `<div class="gt">Acompañamientos</div>${gs.map(g => `<div class="op" style="cursor:default"><span class="nn">${esc(g.nombre)}</span><span class="pp ${g.precio ? "" : "g"}">${g.precio ? "+" + S(g.precio) : "Incluido"}</span></div>`).join("")}` : ""}
+    <div class="info">🙋 Para pedirlo, llama a tu mozo o escanea el QR de tu mesa.</div><button class="btn" onclick="cerrar()">Seguir viendo la carta</button></div>`); }
+  pintarSel();
 }
 function pintarSel() {
   const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo)), op = gs.filter(g => !/oblig/i.test(g.tipo)), im = img(p);
