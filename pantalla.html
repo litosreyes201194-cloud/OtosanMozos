@@ -278,6 +278,10 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .tk .rw{display:flex;justify-content:space-between;gap:6px}.tk .rw span:last-child{white-space:nowrap}.tk img.lg{max-width:46mm;max-height:22mm;display:block;margin:0 auto 4px}.tk img.qr{width:30mm;height:30mm;display:block;margin:6px auto}
 .kiosk .side,.kiosk .top .user{display:none}
 @media (max-width:1000px){.ped,.pago,.exito,.hero{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}.cart{max-height:60vh}}
+.pausaB{display:block;width:calc(100% - 24px);margin:8px 12px;padding:10px 12px;border:2px dashed #f59e0b;background:#fffbeb;color:#92400e;font-weight:800;font-size:15px;border-radius:12px;cursor:pointer;text-align:left}.pausaB small{display:block;font-weight:500;font-size:12px;color:#a16207}.pausaB:hover{background:#fef3c7}
+.pauBox{background:#fffbeb;border:2px solid #fcd34d;border-radius:16px;padding:12px 14px;margin-bottom:16px}.pauBox h3{margin:0 0 10px;color:#92400e}
+.oc.pau{border-left:5px solid #f59e0b}.oc.pau.late{border-left-color:#dc2626}.pauT{background:#f59e0b;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px}.oc.pau.late .pauT{background:#dc2626}
+.pauIt{margin:6px 0;font-size:14px;line-height:1.5}.pauTot{display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:6px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -7246,6 +7250,27 @@ function nroExterno(id) {
   return DB.nroExt[id];
 }
 
+/* ===== PEDIDOS EN ESPERA (recojo / delivery): el cliente vuelve a llamar o demora en responder ===== */
+const enPausa = o => !!o.pausa && pendientesEnvio(o).length > 0;
+function ponerEnEspera() {
+  const o = ORDEN; if (!o) return;
+  o.pausa = new Date().toISOString(); saveDB(); ORDEN = null;
+  toast(`⏸ ${etiquetaOrden(o)} en espera. Lo retomas desde ${o.canal === "delivery" ? "Delivery" : "Recojo"}`); ir(o.canal);
+}
+function continuarPedido(id) { const o = DB.ordenes.find(x => x.id === id); if (!o) return; delete o.pausa; saveDB(); abrirOrden(id); }
+function rechazoPausa(id) { const o = DB.ordenes.find(x => x.id === id); if (!o) return; ORDEN = o; noAcepto(); }
+function tarjetaPausa(o) {
+  const mn = mins(o.pausa), tot = totalOrden(o), pend = pendientesEnvio(o);
+  return `<div class="oc pau ${mn >= 10 ? "late" : ""}" data-q="${esc(plain([o.nro, o.cliente?.nombre, o.cliente?.tel].filter(Boolean).join(" ")))}">
+    <h4><span>${esc(etiquetaOrden(o))}</span><span class="pauT">⏱ ${mn < 1 ? "recién" : mn + " min"}</span></h4>
+    <div class="muted">${MEDIOS[o.medio] ? MEDIOS[o.medio][1] + " " + MEDIOS[o.medio][0] : ""}${o.cliente?.tel ? " · 📞 " + esc(o.cliente.tel) : ""} · en espera desde ${hora(o.pausa)}</div>
+    <div class="pauIt">${pend.map(i => `<div><b>${i.cantidad - (i.enviado || 0)}×</b> ${esc(i.nombre)}${i.extras ? ` <span class="muted">(${esc(i.extras)})</span>` : ""}</div>`).join("")}</div>
+    <div class="pauTot"><span>Total</span><b>${S(tot)}</b></div>
+    <div class="row"><button class="btn sm" style="color:var(--err)" onclick="rechazoPausa('${o.id}')">✕ Rechazó</button>${o.cliente?.tel ? `<a class="btn sm g" style="text-decoration:none" target="_blank" href="${waLink(o.cliente.tel, `Hola ${o.cliente.nombre || ""}, te escribimos de Otosan Ichi por tu pedido (${S(tot)}). ¿Lo confirmamos?`)}">💬 Escribirle</a>` : ""}<button class="btn sm p" onclick="continuarPedido('${o.id}')">▶ Continuar pedido</button></div></div>`;
+}
+/* refresca los minutos de espera cada 30 s (sin molestar si estás escribiendo o con una ventana abierta) */
+if (!KIOSK) setInterval(() => { if (["recojo", "delivery"].includes(VIEW) && document.querySelector(".pauBox") && !$("#modalRoot").innerHTML && !document.activeElement?.matches("input,textarea,select")) render(); }, 30000);
+
 /* =====================================================================
    ESCRITORIO — tablero como Restaurant.pe, pero con los pedidos reales de Supabase
    (web + POS) y corrigiendo sus errores: % vs semana pasada con flecha coherente,
@@ -7387,7 +7412,8 @@ function ventaManual() { const o = nuevaOrden("rapida", { manual: true }); abrir
 const DEL_EST = [["confirmado", "Preparando"], ["listo", "Listo"], ["en_camino", "En camino"], ["entregado", "Entregado"]];
 function vLista(canal) {
   const m = $("#main");
-  const os = DB.ordenes.filter(o => o.canal === canal).sort((a, b) => new Date(a.recojo?.hora || a.creado) - new Date(b.recojo?.hora || b.creado));
+  const todos = DB.ordenes.filter(o => o.canal === canal).sort((a, b) => new Date(a.recojo?.hora || a.creado) - new Date(b.recojo?.hora || b.creado));
+  const pau = todos.filter(enPausa).sort((a, b) => new Date(a.pausa) - new Date(b.pausa)), os = todos.filter(o => !enPausa(o));
   const web = []; /* los pedidos de la página web solo se ven y se trabajan en "Pedidos web" */
   const titulo = { rapida: "Venta rápida", delivery: "Delivery express", recojo: "Recojo en local" }[canal];
   const botones = canal === "rapida" ? `<button class="btn p" onclick="abrirRapida()">+ Nueva venta rápida</button>` : canal === "delivery" ? `<button class="btn p" onclick="modalDelivery()">+ Nuevo delivery</button>`
@@ -7396,7 +7422,8 @@ function vLista(canal) {
   m.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h1 style="margin:0;flex:1">${titulo}</h1>
     <div class="srch" style="width:330px;background:#fff"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#9ca3af;stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="lq" placeholder="Buscar N° pedido, cliente, teléfono o dirección" value="${esc(LQ)}" oninput="LQ=this.value;filtrarLista()" onkeydown="if(event.key==='Enter'){const v=[...$$('.ol>[data-q]')].filter(x=>x.style.display!=='none');if(v.length===1)v[0].querySelector('button')?.click()}"></div>${botones}</div>
   ${web.length ? `<h4>🌐 Desde la página web (${web.length})</h4><div class="ol" style="margin-bottom:16px">${web.map(tarjetaWeb).join("")}</div><h4>🧾 Tomados en el POS (${os.length})</h4>` : ""}
-  ${os.length ? `<div class="ol">${os.map(tarjetaOrden).join("")}</div>` : `<div class="card">${vacio("No hay pedidos abiertos", "Pulsa “" + (canal === "delivery" ? "Nuevo delivery" : "Nuevo pedido para recojo") + "” para tomar uno.")}</div>`}
+  ${pau.length ? `<div class="pauBox"><h3>⏸ En espera del cliente (${pau.length}) <span class="muted" style="font-size:13px;font-weight:500">· aún no van a cocina</span></h3><div class="ol">${pau.map(tarjetaPausa).join("")}</div></div>` : ""}
+  ${os.length ? `<div class="ol">${os.map(tarjetaOrden).join("")}</div>` : pau.length ? "" : `<div class="card">${vacio("No hay pedidos abiertos", "Pulsa “" + (canal === "delivery" ? "Nuevo delivery" : "Nuevo pedido para recojo") + "” para tomar uno.")}</div>`}
   ${rech && rech.length ? `<div class="card" style="margin-top:14px"><h3>No aceptados hoy (${rech.length}) · ${S(rech.reduce((a, r) => a + r.total, 0))} que no se vendió</h3>${rech.slice().reverse().map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f2f6"><span>${hora(r.fecha)} · ${esc(r.cliente || "—")} <span class="chip">${esc(MEDIOS[r.medio]?.[0] || "")}</span> <span class="muted">${esc(r.items)}</span></span><b><span class="chip e">${esc(r.motivo)}</span> ${S(r.total)}</b></div>`).join("")}</div>` : ""}`;
   if (canal === "rapida" && !os.length && !web.length) { /* como Restaurant.pe: entra directo a vender */ }
   filtrarLista();
@@ -7523,6 +7550,7 @@ function vOrden(m) {
      ${o.items.length && sal && !todas ? `<div class="llev"><button onclick="todosLlevar(!ORDEN.items.every(i=>i.llevar))">🥡 ${o.items.every(i => i.llevar) ? "Marcar todos para comer aquí" : "Marcar todos para llevar"}</button></div>` : ""}
      ${o.items.some(i => i.taper) && !todas ? `<div class="subt" style="color:#b45309;font-weight:600;border-top:1px dashed var(--borde)"><span>🥡 Taper S/ ${precioTaper().toFixed(2)} incluido en ${o.items.filter(i => i.taper).reduce((a, i) => a + i.cantidad, 0)} plato(s)</span><span>${S(o.items.reduce((a, i) => a + (i.taper || 0) * i.cantidad, 0))}</span></div>` : ""}
      <div class="subt"><span>(${nPed} ped.) Subtotal${todas ? " · todas las cuentas" : ""}</span><span>${S(sub)}</span></div>
+     ${!todas && (o.canal === "recojo" || o.canal === "delivery") && pendientesEnvio(o).length ? `<button class="pausaB" onclick="ponerEnEspera()">⏸ Poner en espera <small>el cliente vuelve a llamar / no responde · atiende otros pedidos</small></button>` : ""}
      ${todas ? `<div class="ft c3"><button onclick="precuentaTodas()">${ico("print")}Precuenta</button><button onclick="despacho()">${ico("entregados")}Despacho</button><button class="pay" onclick="pagarTodas()">PAGAR<span style="font-size:13px;font-weight:600">${S(sub)}</span></button></div>`
      : esperandoCliente(o) ? `<div class="alert ${o.confirmacion === "enviada" && mins(o.confEnviada) >= 15 ? "err" : "info"}" style="margin:0;border-radius:0">${esAdicional(o) && o.confirmacion !== "enviada" ? `➕ <b>Platos adicionales.</b> Manda la cuenta actualizada por WhatsApp (o díselo por llamada). Cocina recibe solo lo nuevo cuando pulses <b>Aceptó</b>.` : o.confirmacion === "enviada" ? `💬 Cuenta ${esAdicional(o) ? "actualizada " : ""}enviada hace ${mins(o.confEnviada)} min. Cuando el cliente confirme, pulsa <b>Aceptó</b> y recién se manda a cocina.` : o.medio === "llamada" ? "📞 Dile el total por teléfono (o mándale la cuenta por WhatsApp). Si acepta, pulsa <b>Aceptó</b>." : "💬 Mándale la cuenta por WhatsApp. Cocina no recibe nada hasta que el cliente acepte."}</div>
        <div class="ft c3"><button class="gray" style="color:var(--err)" onclick="noAcepto()">${ico("x")}${esAdicional(o) && o.items.some(i => i.enviado) ? "Quitar adicional" : "No aceptó"}</button><button style="color:#16a34a" onclick="enviarCuentaWA()" ${o.items.length ? "" : "disabled"}>${ico("send")}${o.confirmacion === "enviada" ? "Reenviar cuenta" : esAdicional(o) ? "Cuenta actualizada" : "Cuenta por WhatsApp"}</button><button class="pay" onclick="aceptoPedir()" ${o.items.length ? "" : "disabled"}>✓ Aceptó<span style="font-size:12px;font-weight:600">mandar a cocina</span></button></div>`
@@ -8915,7 +8943,18 @@ const URL_PANTALLA = "https://litosreyes201194-cloud.github.io/OtosanMozos/panta
 const URL_CARTA_DEF = "https://litosreyes201194-cloud.github.io/OtosanMozos/mesa.html";
 const urlCarta = () => { const u = CFG.urlCarta || URL_CARTA_DEF; return u + (u.includes("?") ? "&" : "?") + "ver=1"; };
 /* la pantalla muestra todo lo del local (mesas incluidas); solo se excluyen los pedidos web */
-const enPersona = o => !!o && !o.webId;   /* mesas, venta rápida, recojo y delivery hechos en el local; no los pedidos de la página web */
+/* Qué ve el cliente en la 2da pantalla: solo lo que hace la CAJA del punto de venta.
+   - recojo / delivery: solo si el pedido es EN PERSONA (no WhatsApp ni llamada)
+   - mesas: lo tomado en caja; lo de la app de mozos nunca (pero si la caja cobra la mesa, sí se muestra la cuenta)
+   - nunca los pedidos de la página web */
+const deCaja = o => !(o.items || []).length || o.items.some(i => !i.deMozo);
+const enPersona = (o, cobro) => {
+  if (!o || o.webId) return false;
+  if (o.canal === "recojo" || o.canal === "delivery") return o.medio === "persona" && (cobro || deCaja(o));
+  if (o.canal === "rapida") return true;
+  return cobro || deCaja(o);
+};
+const esLlevarD = o => ["recojo", "delivery", "rapida"].includes(o?.canal);
 let _dispVisto = false;
 const itemsDisp = its => its.map(i => ({ q: i.q, n: i.n, x: i.extras || "", ll: !!i.ll, t: r2(i.t) }));
 try { _dispBC = new BroadcastChannel("oto_pos_disp"); } catch (e) {}
@@ -8934,7 +8973,7 @@ function estadoCliente() {
   if (VIEW === "exito" && EXITO) { const c = DB.comps.find(x => x.local_id === EXITO.comp_id);
     if (!_dispVisto) return { modo: "idle" };
     return c ? { modo: "gracias", total: r2(c.total + (EXITO.propina || 0)), vuelto: EXITO.vuelto || 0, doc: `${NOMC[c.tipo]} ${c.numero}`, nombre: c.cliente.nombre !== "CLIENTES VARIOS" ? c.cliente.nombre : "" } : { modo: "idle" }; }
-  if (VIEW === "pago" && PAGO && !PAGO.webId && enPersona(ORDEN)) {
+  if (VIEW === "pago" && PAGO && !PAGO.webId && enPersona(ORDEN, true)) {
     _dispVisto = true;
     const its = itemsDisp(itemsPago());
     const yape = PAGO.qrYape || (PAGO.met === "Transferencia" && PAGO.sugerido !== "Plin") || PAGO.sugerido === "Yape";
@@ -8944,7 +8983,7 @@ function estadoCliente() {
   }
   if (VIEW === "orden" && ORDEN && ORDEN.items.length && enPersona(ORDEN)) {
     _dispVisto = true;
-    return { modo: "pedido", titulo: etiquetaOrden(ORDEN), items: ORDEN.items.map(i => ({ q: i.cantidad, n: i.nombre, x: i.extras || "", ll: !!i.llevar, t: r2(lineTot(i)) })), total: totalOrden(ORDEN) };
+    return { modo: "pedido", llevar: esLlevarD(ORDEN), titulo: etiquetaOrden(ORDEN), items: ORDEN.items.map(i => ({ q: i.cantidad, n: i.nombre, x: i.extras || "", ll: !!i.llevar, t: r2(lineTot(i)) })), total: totalOrden(ORDEN) };
   }
   if (VIEW !== "exito") _dispVisto = false;
   return { modo: "idle" };
@@ -8991,6 +9030,8 @@ function iniciarPantallaCliente() {
     .rw.sub{font-size:.9em;color:#1d4ed8;padding:3px 0 0 22px}.rw.sub span:last-child{font-weight:700}
     .dI .tm{font-size:clamp(20px,min(3vw,4.2vh),40px);font-weight:800;color:#fff;background:linear-gradient(90deg,#f59e0b,#ef4444);padding:.45em 1.2em;border-radius:999px;box-shadow:0 8px 26px #0007;text-shadow:none;opacity:1;animation:tmP 2s ease-in-out infinite}
     @keyframes tmP{50%{transform:scale(1.05)}}
+    .dI .tm.cu{background:linear-gradient(90deg,#2563eb,#7c3aed);line-height:1.25;text-align:center}.dI .tm small{font-size:.62em;font-weight:600;opacity:.95}
+    .anc{background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:clamp(15px,min(1.8vw,3vh),24px);font-weight:600;border-radius:14px;padding:.6em 1em;margin-bottom:1.6vh;box-shadow:0 6px 18px #2563eb44}
     .dI img.lgc{aspect-ratio:1/1;height:auto;object-fit:contain;box-sizing:border-box;flex-shrink:0;min-height:0}.chip{display:inline-block;background:#e0ecff;color:#1d4ed8;font-weight:600;font-size:.72em;border-radius:8px;padding:3px 9px}.chip.ll{background:#fef3c7;color:#92400e}
     .dR.yy{background:linear-gradient(160deg,#8a2a9c,#5b1769);padding:1vh}.dR.yy .yp{background:none;box-shadow:none;max-width:100%;border-radius:0}
     /* ajuste automático a cualquier pantalla */
@@ -9031,8 +9072,8 @@ function iniciarPantallaCliente() {
         <div class="nm">${esc(y.nombre)}</div><div class="nu">${esc(String(y.numero).replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"))}</div>
         ${qrTxt ? "" : `<div class="ay">📱 Abre Yape → Escanear QR → escribe <b>${S2(monto)}</b> → Yapear</div>`}</div>`;
     if (st.modo === "pedido") d.innerHTML = `<div class="dL"><h2>${esc(st.titulo || "Tu pedido")}</h2><div class="its">${lista(st.items || [])}</div><div class="tt"><span>TOTAL</span><span>${S2(st.total)}</span></div></div>
-        <div class="dI"><img class="lgc" src="${esc(logo)}" onerror="this.remove()"><h1>OTOSAN ICHI</h1><p class="tm">🍜 Estamos tomando tu pedido…</p>${qrCarta()}</div>`;
-    else if (st.modo === "pago") d.innerHTML = `<div class="dL"><h2>${esc(st.titulo || "Tu cuenta")}</h2><div class="its">${lista(st.items || [])}</div>
+        <div class="dI"><img class="lgc" src="${esc(logo)}" onerror="this.remove()"><h1>OTOSAN ICHI</h1>${st.llevar ? '<p class="tm">🍜 Estamos tomando tu pedido…</p>' : '<p class="tm cu">🧾 Esta es tu cuenta detallada<br><small>Revísala con calma 😊</small></p>'}${qrCarta()}</div>`;
+    else if (st.modo === "pago") d.innerHTML = `<div class="dL"><div class="anc">🧾 Aquí está tu cuenta detallada · <b>revísala antes de pagar</b> 👀</div><h2>${esc(st.titulo || "Tu cuenta")}</h2><div class="its">${lista(st.items || [])}</div>
         ${(st.pagos || []).length ? `<div class="pg">${st.pagos.map(p => `${esc(p.m)}: <b>${S2(p.v)}</b>`).join(" · ")}</div>` : ""}
         <div class="tt"><span>TOTAL A PAGAR</span><span>${S2(st.total)}</span></div>${st.pagado && st.falta ? `<div class="tt" style="border:0;color:#b91c1c;font-size:26px"><span>FALTA</span><span>${S2(st.falta)}</span></div>` : ""}</div>
         <div class="dR${st.yape ? " yy" : ""}">${st.yape ? panelYape(st.montoYape, st.qrTxt, st.ref) : `<div class="lbl">Total a pagar</div><div class="big">${S2(st.total)}</div>${st.vuelto ? `<div class="vu"><div class="lbl">Su vuelto</div><div class="big" style="font-size:60px">${S2(st.vuelto)}</div></div>` : ""}
@@ -10072,8 +10113,8 @@ function ordenDestino(c) {
   }
   const cliente = { nombre: String(cli.nombre || "CLIENTE").toUpperCase(), tel: telN(cli.tel), dir: cli.dir || "", ref: cli.ref || "", refCasa: "", geo: cli.distrito || "" };
   if (cliente.tel) guardarCliente({ nombre: cliente.nombre, tel: cliente.tel, dir: cliente.dir });
-  if (c.canal === "delivery") return nuevaOrden("delivery", { cliente, medio: "persona", tomadoPor: c.mozo, mozo: c.mozo, delivery: { costo: Number(ex.costo || 0), km: null, motorizado: "", motorizadoTel: "" }, estadoPed: "confirmado" });
-  if (c.canal === "recojo") return nuevaOrden("recojo", { cliente, medio: "persona", tomadoPor: c.mozo, mozo: c.mozo, recojo: { tipo: "instantaneo", hora: new Date(Date.now() + 15 * 60000).toISOString() } });
+  if (c.canal === "delivery") return nuevaOrden("delivery", { cliente, medio: MEDIOS[ex.medio] ? ex.medio : "persona", tomadoPor: c.mozo, mozo: c.mozo, delivery: { costo: Number(ex.costo || 0), km: null, motorizado: "", motorizadoTel: "" }, estadoPed: "confirmado" });
+  if (c.canal === "recojo") return nuevaOrden("recojo", { cliente, medio: MEDIOS[ex.medio] ? ex.medio : "persona", tomadoPor: c.mozo, mozo: c.mozo, recojo: { tipo: "instantaneo", hora: new Date(Date.now() + 15 * 60000).toISOString() } });
   return nuevaOrden("espera", { personas: Number(c.personas) || 2, mozo: c.mozo || "", cliente: { nombre: cliente.nombre, tel: cliente.tel }, cotizado: Number(ex.cotizado) || 15, prefs: ex.prefs || [], soloLista: !(c.items || []).length, deMozo: true });
 }
 function ingerirComanda(c) {
