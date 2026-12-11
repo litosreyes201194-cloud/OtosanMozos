@@ -132,6 +132,8 @@ async function iniciar() {
   }
   if (!MESA || !CLAVE) return pantallaError("Este código QR no es válido.", "Escanea el QR que está en tu mesa o pide ayuda a un mozo.");
   try {
+    /* el Admin manda: si cerró la tienda por hoy, no se puede pedir */
+    try { const t = await api("/rest/v1/config_tienda?id=eq.1&select=modo_manual"); if (t && t[0] && t[0].modo_manual === "cerrado_hoy") return pantallaError("Hoy no estamos atendiendo pedidos por QR.", "Pide directamente a tu mozo. ¡Gracias!"); } catch (e) {}
     const [inf, p, c, g] = await Promise.all([rpc("qr_mesa_info", { p_mesa: MESA, p_clave: CLAVE }), api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => [])]);
     if (!inf || !inf.ok) return pantallaError("Los pedidos por QR no están activos en esta mesa.", "Un mozo te atenderá con gusto. 🙂");
     INFO = inf; PROD = (p || []).filter(x => !esTaper(x)); CATS = c || []; GUAR = g || [];

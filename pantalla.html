@@ -294,6 +294,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .delBox{margin-top:14px;border:2px solid #bfdbfe;background:#f8fbff;border-radius:14px;padding:4px 14px 14px}.delT{font-weight:800;color:#1d4ed8;margin-top:10px;font-size:15px}
 .cexB{margin-top:6px;border:2px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:8px}.cexB.ok{color:#166534;font-weight:600}.cexT{font-weight:800;color:#166534;font-size:13px;margin-bottom:4px}
 .cexI{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:8px 10px;margin-top:4px;text-align:left;cursor:pointer}.cexI small{display:block;color:#64748b}.cexU{color:#16a34a;font-weight:800;white-space:nowrap}
+.steps button.ent{font-weight:800}.steps button.ent:not(.act):not(.hecho){background:#dcfce7;color:#15803d}
+.nav.back.atras{background:#eef2ff;color:#3730a3;margin-top:4px}
 </style>
 </head>
 <body>
@@ -309,7 +311,7 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
   <button class="ibtn" onclick="ir('cocina')" title="Cocina"><svg viewBox="0 0 24 24"><path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V21H6zM6 17h12"/></svg><span class="n" id="nCocina" style="display:none"></span></button>
   <button class="ibtn" onclick="ir('caja_ap')" title="Caja"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V5h10v4M7 14h2M11 14h2M15 14h2"/></svg></button>
   <button class="ibtn" onclick="ir('web')" title="Pedidos web"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="n r" id="nWeb" style="display:none"></span></button>
-  <div id="qzPill" class="pill" style="display:none"></div>
+  <div id="qzPill" class="pill" style="display:none"></div><div id="tiendaPill" class="pill" style="display:none"></div>
   <div class="clock" id="reloj"></div>
   <div class="user" onclick="$('#umenu').classList.toggle('on');event.stopPropagation()">
     <div class="nm">Hola, <span id="userLbl">—</span><br><span class="rol" id="rolLbl">Cajero</span></div><img id="logoUser" alt="" onerror="this.style.visibility='hidden'">
@@ -5976,8 +5978,14 @@ async function cargarCatalogo(aviso = false) {
     get("guarniciones", "guarniciones?select=*"), get("empleados", "empleados?select=*"),
     get("impresoras", "impresoras?select=*&order=orden.asc"), get("cfgImp", "config_impresion?select=*&id=eq.1")]);
   if (c) CAT.categorias = c; if (p) CAT.productos = p; if (g) CAT.guarniciones = g; if (e) CAT.empleados = e;
-  if (imp) CAT.impresoras = imp;
+  if (imp && imp.length) CAT.impresoras = imp;
   if (ci && ci[0]) CAT.cfgImp = { areas: ci[0].areas || [], comprobantes: ci[0].comprobantes || [], precuenta: ci[0].precuenta || {} };
+  /* sin sesión, Supabase no deja leer impresoras: se piden con el código de dispositivo (lo que configuró el Admin) */
+  if ((!imp || !imp.length || !ci || !ci[0]) && typeof MZT === "function" && MZT()) {
+    try { const cf = await rpcM("mozo_config");
+      if (cf?.impresoras?.length) { CAT.impresoras = cf.impresoras; CAT.ok.impresoras = true; }
+      const ic = cf?.impresion; if (ic && (ic.areas || ic.comprobantes)) { CAT.cfgImp = { areas: ic.areas || [], comprobantes: ic.comprobantes || [], precuenta: ic.precuenta || {} }; CAT.ok.cfgImp = true; }
+    } catch (e) { console.warn("mozo_config", e.message); } }
   CAT.ts = Date.now(); LS.set("oto_pos_cat3", CAT);
   if (aviso) toast(p ? `Carta actualizada: ${p.length} productos · ${(imp || CAT.impresoras).length} impresoras` : "No se pudo leer la carta de Supabase");
   if (!["pago", "conf_emp", "conf_local", "conf_con"].includes(VIEW) || aviso) render();
@@ -6049,6 +6057,7 @@ function mozos() {
   return e.length ? e : lista(CFG.mozos);
 }
 function motorizados() {
+  if ((CFG.motorizadosAdmin || []).length) return CFG.motorizadosAdmin.map(m => ({ name: m.name || m.nombre, phone: m.phone || m.telefono || "" }));   /* registrados en el Admin (DRIVERS) */
   const e = CAT.empleados.filter(x => x.activo !== false && /motor|delivery|repart|driver/i.test(x.cargo || "")).map(x => ({ name: x.nombre, phone: x.telefono || x.celular || "" }));
   if (e.length) return e;
   const adm = LS.get("otosan_drivers", []); if (adm.length && !(adm.length === 1 && adm[0].name === "Juan Pérez")) return adm;
@@ -6150,13 +6159,13 @@ function renderQZ() {
   el.title = qzOn() ? "QZ Tray conectado: las comandas salen sin ventana" : "Abre QZ Tray en esta PC. Mientras tanto se usa la ventana del navegador.";
   el.onclick = () => qzConectar(true).then(ok => toast(ok ? "🟢 QZ Tray conectado" : "No se encontró QZ Tray abierto en esta PC"));
 }
-async function qzImprimir(p, data) {
+async function qzImprimir(p, data, enB64) {
   if (!p) return { ok: false, reason: "sin impresora" };
   if (!(await qzConectar(true))) return { ok: false, reason: "noqz" };   /* siempre reintenta conectar antes de caer a la ventana */
   let target;
   if (esRed(p)) { if (!p.ip) return { ok: false, reason: "falta la IP de " + p.nombre }; target = { host: p.ip, port: parseInt(p.puerto, 10) || 9100 }; }
   else { if (!p.nombre_windows) return { ok: false, reason: "falta el nombre en Windows de " + p.nombre }; target = p.nombre_windows; }
-  try { await qz.print(qz.configs.create(target, { encoding: "Cp850" }), [{ type: "raw", format: "command", flavor: "plain", data }]); return { ok: true }; }
+  try { await qz.print(qz.configs.create(target, enB64 ? {} : { encoding: "Cp850" }), [{ type: "raw", format: "command", flavor: enB64 ? "base64" : "plain", data }]); return { ok: true }; }
   catch (e) { return { ok: false, reason: "no respondió (" + String(e?.message || e).slice(0, 80) + ")" }; }
 }
 
@@ -6201,12 +6210,15 @@ async function _imprimir(trabajos, opt = {}) {
     if (!p) { p = impPorDefecto(); if (p && !avisoSinAsignar[tb.tipo]) { avisoSinAsignar[tb.tipo] = 1; toast(`ℹ️ “${tb.que}” no tiene impresora asignada: se imprime en ${p.nombre}. Asígnala en Gestión de impresión.`, 6000); } }
     if (p) {
       const cols = parseInt(tb.tipo === "comanda" ? p.chars_comanda : p.chars_comprobante, 10) || (tb.tipo === "comanda" ? 42 : 48);
-      const r = await qzImprimir(p, docESC(tb.doc, cols, !!opt.gaveta && tb.tipo === "caja", p.qr_tamano));
+      /* comandas: como imagen (mismo diseño que los celulares); si algo falla, en texto */
+      let r; if (tb.tipo === "comanda") { try { r = await qzImprimir(p, btoa(canvasEscpos(rasterTicket(filasDoc(tb.doc), (String(p.ancho || "").includes("58") || cols <= 34) ? 384 : 576))), true); } catch (e) { r = null; } }
+      if (!r || (!r.ok && r.reason !== "noqz")) r = await qzImprimir(p, docESC(tb.doc, cols, !!opt.gaveta && tb.tipo === "caja", p.qr_tamano));
       if (r.ok) { logPrint(p, tb.que, true); continue; }
       logPrint(p, tb.que, false, r.reason === "noqz" ? "QZ Tray no abierto" : r.reason);
       if (r.reason !== "noqz") toast(`⚠️ ${p.nombre}: ${r.reason}. Se abre la ventana del navegador.`, 6000);
       else if (!qzAvisado) { qzAvisado = true; toast("ℹ️ QZ Tray no respondió en esta PC: se usa la ventana del navegador. Pulsa el botón “Sin QZ Tray” arriba para reconectar.", 6000); }
     } else { logPrint(null, tb.que, true, "sin impresora asignada"); toast("⚠️ No hay impresoras activas configuradas: se abre la ventana del navegador.", 5000); }
+    if (tb.tipo === "comanda") { try { nav.push(`<div class="tk"><img src="${rasterTicket(filasDoc(tb.doc), 576).toDataURL()}" style="width:72mm;display:block"></div>`); continue; } catch (e) {} }
     nav.push(docHTML(tb.doc, p?.ancho || "80mm"));
   }
   await navegadorImprimir(nav);
@@ -6258,29 +6270,72 @@ function docComprobante(c) {
 /* "2x Wantán Frito (4 und) (+S/ 10.00)" → [{q: 2·cantidad, n: "Wantán Frito (4 und)"}] sin precio */
 function guarLineas(i) { return String(i.extras || "").split(/,\s*(?![^(]*\))/).map(t => t.trim()).filter(Boolean).map(t => { t = t.replace(/\s*\(\+\s*S\/[^)]*\)/g, "").trim(); const m = t.match(/^(\d+)\s*x\s+(.*)$/i); return { q: (m ? +m[1] : 1) * (Number(i.cantidad) || 1), n: m ? m[2] : t }; }); }
 /* comanda con el mismo contenido que imprime el Admin */
+/* ===== Comanda como IMAGEN (igual en la caja y en los celulares) =====
+   Así se usa todo el ancho del papel y cada parte tiene su tamaño: platos grandes, acompañamientos 2 pt menos, notas 3 pt menos.
+   rows: {t:'hr'} | {t:'txt', s, px, b, a:'c', ind} | {t:'it', q, s, px, b} · 203 dpi: 1 pt ≈ 2.8 puntos */
+function rasterTicket(rows, W) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), M = 8, FONT = '"Roboto","Segoe UI","Helvetica Neue",Arial,sans-serif';
+  const fnt = (px, b) => `${b ? "bold" : "600"} ${px}px ${FONT}`, lay = []; let y = M;
+  const wrapW = (s, px, b, w) => { g.font = fnt(px, b); const out = []; let cur = "";
+    for (let w1 of String(s ?? "").split(/\s+/).filter(Boolean)) { const t = cur ? cur + " " + w1 : w1;
+      if (g.measureText(t).width <= w) { cur = t; continue; } if (cur) out.push(cur);
+      while (g.measureText(w1).width > w && w1.length > 1) { let k = w1.length; while (k > 1 && g.measureText(w1.slice(0, k)).width > w) k--; out.push(w1.slice(0, k)); w1 = w1.slice(k); }
+      cur = w1; }
+    if (cur) out.push(cur); return out.length ? out : [""]; };
+  for (const r of rows) {
+    if (r.t === "hr") { lay.push({ hr: 1, y: y + 7 }); y += 18; continue; }
+    const px = r.px || 24, lh = Math.round(px * 1.2), gap = r.gap ?? Math.round(px * 0.28);
+    if (r.t === "it") { g.font = fnt(PX.plato, true); const qw = Math.round(g.measureText("00").width + PX.plato * 0.9);   /* misma columna para platos y acompañamientos */
+      const ls = wrapW(r.s, px, r.b, W - 2 * M - qw - (r.ind || 0)); lay.push({ q: r.q, x: M + (r.ind || 0), qw, ls, px, b: r.b, y, lh }); y += ls.length * lh + gap; continue; }
+    const ls = wrapW(r.s, px, r.b, W - 2 * M - (r.ind || 0)); lay.push({ ls, px, b: r.b, a: r.a, y, lh, x: M + (r.ind || 0) }); y += ls.length * lh + gap;
+  }
+  c.width = W; c.height = Math.ceil(y + M); g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height); g.fillStyle = "#000"; g.textBaseline = "top";
+  for (const L of lay) {
+    if (L.hr) { for (let x = M; x < W - M; x += 14) g.fillRect(x, L.y, 8, 2); continue; }
+    g.font = fnt(L.px, L.b);
+    if (L.q != null) { g.textAlign = "right"; if (L.q !== "") g.fillText(String(L.q), L.x + L.qw - Math.round(PX.plato * 0.55), L.y); g.textAlign = "left"; L.ls.forEach((s, k) => g.fillText(s, L.x + L.qw, L.y + k * L.lh)); }
+    else { g.textAlign = L.a === "c" ? "center" : "left"; L.ls.forEach((s, k) => g.fillText(s, L.a === "c" ? W / 2 : L.x, L.y + k * L.lh)); }
+  }
+  return c;
+}
+/* imagen → ESC/POS (GS v 0 en franjas), devuelve bytes como string binario */
+function canvasEscpos(c) {
+  const g = c.getContext("2d"), W = c.width, H = c.height, bw = W >> 3, d = g.getImageData(0, 0, W, H).data; let out = "\x1B@";
+  for (let y0 = 0; y0 < H; y0 += 200) { const h = Math.min(200, H - y0); out += "\x1Dv0\x00" + String.fromCharCode(bw & 255, bw >> 8, h & 255, h >> 8);
+    for (let y = y0; y < y0 + h; y++) for (let xb = 0; xb < bw; xb++) { let b = 0; for (let k = 0; k < 8; k++) { const i = (y * W + xb * 8 + k) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 160) b |= 128 >> k; } out += String.fromCharCode(b); } }
+  return out + "\n\n\n\n\x1DV\x41\x03";
+}
+const PX = { logo: 22, area: 42, banner: 40, mesa: 60, cli: 36, info: 25, cab: 24, plato: 36, guar: 30, nota: 27 };
+
+/* doc de la caja → filas de la imagen */
+function filasDoc(doc) {
+  return doc.filter(Boolean).map(x => x.t === "hr" ? { t: "hr" } : x.t === "it" ? { t: "it", q: x.q, s: x.s, px: x.px || PX.plato, b: true } : x.t === "text" ? { t: "txt", s: x.ind ? String(x.s).trim() : x.s, px: x.px || (x.xl ? PX.mesa : x.big ? PX.banner : x.tall ? PX.plato : PX.info), b: x.b !== false, a: x.a, ind: x.ind } : null).filter(Boolean);
+}
 function docComanda(info, items, area, tipo = "") {
-  /* MISMO formato que la comanda de la app de mozos (caja, mesas, recojo, delivery): encabezado, datos y platos en letra alta y negrita */
+  /* MISMO formato que la comanda de la app de mozos (caja, mesas, recojo, delivery) */
   const d = [], et = String(info.etq || info.etiqueta || ""), cod = (et.match(/\b[DR]-\d{3}\b/) || [])[0] || "";
-  d.push(D.t("OTOSAN", { a: "c", b: true }), D.t(tipo === "anulacion" ? "*** ANULACIÓN ***" : String(area).toUpperCase(), { a: "c", big: true }));
-  if (info.sinMesa) d.push(D.t("SIN MESA (ESPERA)", { a: "c", big: true }), ...(info.turno ? [D.t("TURNO " + info.turno, { a: "c", big: true })] : []));
-  else if (info.llevar) d.push(D.t(info.llevar === "DELIVERY" ? "*** DELIVERY ***" : "*** LLEVAR ***", { a: "c", big: true }), ...(cod ? [D.t(cod, { a: "c", xl: true, b: true })] : []), ...(info.cliente || et.includes(" · ") ? [D.t(String(info.cliente || et.split(" · ").slice(1).join(" · ")).toUpperCase(), { a: "c", big: true })] : []));
-  else d.push(D.t(et.toUpperCase(), { a: "c", xl: true, b: true }));
-  if (/REIMPRESI|COPIA/i.test(et)) d.push(D.t(/COPIA/i.test(et) ? "(COPIA)" : "(REIMPRESIÓN)", { a: "c", b: true }));
-  if (info.adicional) d.push(D.t("+ ADICIONAL +", { a: "c", big: true }));
-  d.push(D.hr(), D.t("Hora: " + hora() + "   Mozo: " + (info.mozo || "Caja"), { b: true }));
-  if (info.personas) d.push(D.t("Personas: " + info.personas, { b: true }));
-  if (info.nro) d.push(D.t("Orden N° " + info.nro, { b: true }));
-  if (info.tiempo) d.push(D.t("Tiempo est.: " + info.tiempo + " min" + (info.hora_llegada ? " (" + info.hora_llegada + ")" : ""), { b: true }));
-  if (info.otras?.length) d.push(D.t("También en: " + info.otras.join(", ")));
-  if (info.id) d.push(D.t("Cód: " + String(info.id).slice(-6).toUpperCase()));
-  d.push(D.hr(), D.t("Cant. Producto", { b: true }), D.hr());
-  /* cocina: columnas Cant. | Producto en todo el ancho, letra alta (doble alto) y en negrita, sin precios; cada acompañamiento en su fila con su cantidad */
-  items.forEach(i => { d.push(D.it(i.cantidad, `${i.pos ? "P" + i.pos + " · " : ""}${String(i.nombre).toUpperCase()}`, { tall: true, b: true }));
-    guarLineas(i).forEach(g => d.push(D.it(g.q, g.n.toUpperCase(), { tall: true, b: true })));
-    if (i.llevar) d.push(D.it("", "** PARA LLEVAR **", { b: true })); if (i.nota) d.push(D.it("", "** " + i.nota.toUpperCase() + " **", { b: true })); if (i.motivo) d.push(D.it("", "Motivo: " + i.motivo)); });
+  d.push(D.t("OTOSAN", { a: "c", b: true, px: PX.logo }), D.t(tipo === "anulacion" ? "*** ANULACIÓN ***" : String(area).toUpperCase(), { a: "c", big: true, px: PX.area }));
+  if (info.sinMesa) d.push(D.t("SIN MESA (ESPERA)", { a: "c", big: true, px: PX.banner }), ...(info.turno ? [D.t("TURNO " + info.turno, { a: "c", big: true, px: PX.cli })] : []));
+  else if (info.llevar) d.push(D.t(info.llevar === "DELIVERY" ? "*** DELIVERY ***" : "*** LLEVAR ***", { a: "c", big: true, px: PX.banner }), ...(cod ? [D.t(cod, { a: "c", xl: true, b: true, px: PX.mesa })] : []), ...(info.cliente || et.includes(" · ") ? [D.t(String(info.cliente || et.split(" · ").slice(1).join(" · ")).toUpperCase(), { a: "c", big: true, px: PX.cli })] : []));
+  else d.push(D.t(et.replace(/\s*\((REIMPRESIÓN|COPIA)\)/i, "").toUpperCase(), { a: "c", xl: true, b: true, px: PX.mesa }));
+  if (/REIMPRESI|COPIA/i.test(et)) d.push(D.t(/COPIA/i.test(et) ? "(COPIA)" : "(REIMPRESIÓN)", { a: "c", b: true, px: PX.info }));
+  if (info.adicional) d.push(D.t("+ ADICIONAL +", { a: "c", big: true, px: PX.banner }));
+  d.push(D.hr(), D.t("Hora: " + hora() + "   Mozo: " + (info.mozo || "Caja"), { b: true, px: PX.info }));
+  if (info.personas) d.push(D.t("Personas: " + info.personas, { b: true, px: PX.info }));
+  if (info.nro) d.push(D.t("Orden N° " + info.nro, { b: true, px: PX.info }));
+  if (info.tiempo) d.push(D.t("Tiempo est.: " + info.tiempo + " min" + (info.hora_llegada ? " (" + info.hora_llegada + ")" : ""), { b: true, px: PX.info }));
+  if (info.otras?.length) d.push(D.t("También en: " + info.otras.join(", "), { px: PX.cab }));
+  if (info.id) d.push(D.t("Cód: " + String(info.id).slice(-6).toUpperCase(), { px: PX.cab }));
+  d.push(D.hr(), D.it("Cant.", "Producto", { b: true, px: PX.cab }), D.hr());
+  /* platos grandes · acompañamientos 2 pt menos · notas 3 pt menos, debajo de su plato */
+  const nota = t => "Nota: " + String(t).trim().replace(/^./, m => m.toUpperCase());
+  items.forEach(i => { d.push(D.it(i.cantidad, `${i.pos ? "P" + i.pos + " · " : ""}${String(i.nombre).toUpperCase()}`, { tall: true, b: true, px: PX.plato }));
+    /* la nota va justo debajo del plato y alineada con su nombre */
+    if (i.nota) d.push(D.it("", nota(i.nota), { b: true, px: PX.nota })); if (i.llevar) d.push(D.it("", "Para llevar", { b: true, px: PX.nota })); if (i.motivo) d.push(D.it("", "Motivo: " + i.motivo, { px: PX.nota }));
+    guarLineas(i).forEach(g => d.push(D.it(g.q, g.n.toUpperCase(), { tall: true, b: true, px: PX.guar }))); });
   d.push(D.hr());
-  if (info.recoge) d.push(D.t("RECOGE: " + info.recoge, { b: true }));
-  if (info.entrega) d.push(D.t("DELIVERY: " + info.entrega, { b: true }));
+  if (info.recoge) d.push(D.t("RECOGE: " + info.recoge, { b: true, px: PX.info }));
+  if (info.entrega) d.push(D.t("DELIVERY: " + info.entrega, { b: true, px: PX.info }));
   return d;
 }
 function docPrecuenta(o) {
@@ -6660,7 +6715,7 @@ function renderSide() {
   const bd = (n, y) => n ? `<span class="bd ${y ? "y" : ""}">${n}</span>` : "";
   const mod = modDe(VIEW); let h = "";
   if (mod) {
-    h = `<button class="nav back" onclick="ir('escritorio')">${ico("back")}Regresar</button><div class="ttl">${MODS[mod].t}</div>` +
+    h = `<button class="nav back" onclick="ir('escritorio')">${ico("back")}Regresar</button>${NAVH.length ? `<button class="nav back atras" onclick="irAtras()" title="Volver a la pantalla anterior">↶ Atrás</button>` : ""}<div class="ttl">${MODS[mod].t}</div>` +
       MODS[mod].v.map(v => { const [n, ic] = NOMV[v]; const act = VIEW === v || (["orden", "pago", "exito"].includes(VIEW) && ORDEN && ORDEN.canal === v);
         const b = v === "salon" ? bd(cnt("salon")) : v === "espera" ? bd(cnt("espera"), 1) : v === "rapida" ? bd(cnt("rapida")) : v === "delivery" ? bd(cnt("delivery"), 1) : v === "recojo" ? bd(cnt("recojo"), 1) : v === "web" ? bd(WEBNEW, 1) : v === "qr" ? bd(typeof QRP !== "undefined" ? QRP.length : 0, 1) : v === "historial" ? bd(pendS, 1) : v === "cocina" ? bd(kdsN) : "";
         return `<button class="nav ${act ? "act" : ""} ${v.startsWith("anular") ? "red" : ""}" onclick="${v === "manual" ? "ventaManual()" : `ir('${v}')`}">${ico(ic)}${n}${b}</button>`; }).join("");
@@ -6689,7 +6744,24 @@ const VISTAS = () => ({ escritorio: vEscritorio, salon: vSalon, rapida: () => vL
   web: vWeb, qr: vQR, reservas: vReservas, caja_ap: vCajaAp, historial: vHistorial, movs: vMovs, cierres: vCierres, monitor: vMonitor, cocina: vCocina, productos: vProductos, informes: vReportes,
   imp: vImp, imp_areas: vImp, imp_comp: vImp, imp_pre: vImp, conf: vConf, conf_usu: vConf, conf_cli: vConf, conf_app: vConf, conf_pantalla: vConf, conf_emp: vConf, conf_local: vConf, conf_platos: vConf, conf_pin: vConf, conf_con: vConf,
   orden: vOrden, pago: vPago, exito: vExito });
+/* historial de pantallas (botón Atrás) y limpieza de pedidos que se abrieron y quedaron vacíos */
+let NAVH = [], NAVK = "", NAVB = false;
+function navTrack() {
+  const k = VIEW + "|" + (ORDEN?.id || ""); if (k === NAVK) return;
+  const [pv, pid] = NAVK.split("|");
+  if (pv === "orden" && pid && pid !== ORDEN?.id) { const o = DB.ordenes.find(x => x.id === pid); if (o && !o.items.length && !o.pagado && !o.anticipos?.length && o.canal !== "salon" && o.canal !== "espera") { DB.ordenes = DB.ordenes.filter(x => x.id !== pid); saveDB(); } }
+  if (pv === "pago" && pid) { const o = DB.ordenes.find(x => x.id === pid); if (o && o.entregaPend && !o.pagado) { o.entregado = false; delete o.entregaPend; saveDB(); } }
+  if (NAVK && !NAVB && !["pago", "exito"].includes(pv)) { NAVH.push(NAVK); NAVH = NAVH.slice(-30); }
+  NAVB = false; NAVK = k;
+}
+function irAtras() {
+  while (NAVH.length) { const [v, id] = NAVH.pop().split("|"); NAVB = true;
+    if (v === "orden") { if (DB.ordenes.some(o => o.id === id)) return abrirOrden(id); continue; }
+    return ir(v); }
+  ir("escritorio");
+}
 function render() {
+  try { navTrack(); } catch (e) {}
   $("#logoTop").src = CFG.logo; $("#logoUser").src = CFG.logo; $("#cajaLbl").textContent = CFG.caja + (DB.caja.abierta ? "" : " (cerrada)");
   $("#userLbl").textContent = SES?.user?.email ? SES.user.email.split("@")[0] : "sin sesión"; $("#rolLbl").textContent = SES?.rol ? SES.rol[0].toUpperCase() + SES.rol.slice(1) : "Cajero";
   document.body.classList.toggle("dark", VIEW === "cocina" && !!CFG.app.cocinaDark);
@@ -6712,13 +6784,36 @@ const waLink = (tel, txt) => `https://wa.me/51${String(tel).replace(/\D/g, "").s
 function estadoDel(id, est) {
   const o = DB.ordenes.find(o => o.id === id); if (!o) return;
   if (est === "en_camino") return modalEnCamino(o);          // elegir motorizado + WhatsApp
-  if (est === "entregado") return entregar(id);              // no se marca hasta que de verdad se entregue (antes quedaba "entregado" sin pagar)
+  if (est === "entregado") return entregarYa(id);            // sin pagar: abre el cobro (o queda como deuda del motorizado)
   if (est === "listo") { o.listo = true; if (o.estadoPed === "en_camino" || o.estadoPed === "entregado") o.estadoPed = "confirmado"; }
   if (est === "confirmado") { o.listo = false; o.estadoPed = "confirmado"; }
   try { if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o); } catch (e) { console.error(e); }
   saveDB(); try { sync(); } catch (e) {} render();
 }
-const estDel = o => o.estadoPed === "en_camino" ? "en_camino" : (o.listo || ordenLista(o.id)) ? "listo" : "confirmado";
+/* ===== RECOJO: Recibido → En cocina → Listo para recojo → Entregado ===== */
+const REC_EST = [["recibido", "Recibido"], ["cocina", "En cocina"], ["listo", "Listo para recojo"], ["entregado", "Entregado"]];
+const estRec = o => (o.listo || ordenLista(o.id)) ? "listo" : o.estRec === "recibido" || !o.items.some(i => i.enviado) ? "recibido" : "cocina";
+function estadoRec(id, k) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return;
+  if (k === "entregado") return entregarYa(id);
+  o.listo = k === "listo"; o.estRec = k; if (k === "listo") o.listoAt = new Date().toISOString();
+  try { if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o); } catch (e) {} saveDB(); render();
+  if (k === "listo" && o.cliente?.tel) toast(`✅ ${codOrden(o)} listo para recojo`);
+}
+/* Entregado: si ya pagó se cierra; si no, se abre el cobro directo. En delivery con "motorizado paga después" queda como deuda */
+function entregarYa(id) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return;
+  if (pendientesEnvio(o).length && o.items.some(i => i.enviado)) return toast("Hay platos adicionales sin confirmar. Confírmalos o quítalos antes de entregar.");
+  if (o.pagado) return entregar(id);
+  if (o.canal === "delivery" && o.motoDebe) {
+    o.entregado = true; o.estadoPed = "entregado"; o.entregadoAt = new Date().toISOString();
+    try { if (o.pedidoId) encolarPedido(o); } catch (e) {} saveDB(); render();
+    return toast(`🛵 ${codOrden(o)} entregado · ${o.delivery?.motorizado || "el motorizado"} debe ${S(totalOrden(o))}`, 5000);
+  }
+  o.entregado = true; o.entregaPend = true; saveDB(); irPago(id);   // cobro directo; al pagar se cierra como entregado (si sale sin cobrar, vuelve a como estaba)
+}
+function cuentaWAde(id) { const o = DB.ordenes.find(x => x.id === id); if (!o) return; const prev = ORDEN; ORDEN = o; try { enviarCuentaWA(); } finally { if (VIEW !== "orden") ORDEN = prev; } }
+const estDel = o => o.entregado ? "entregado" : o.estadoPed === "en_camino" ? "en_camino" : (o.listo || ordenLista(o.id)) ? "listo" : "confirmado";
 function msgMotorizado(o, nota) {
   const c = o.cliente || {}, tot = totalOrden(o), falta = o.pagado ? 0 : r2(tot - (typeof pagadoAnt === "function" ? pagadoAnt(o) : 0));
   return [`🛵 *PEDIDO ${codOrden(o)}* · Otosan Ichi`, `👤 ${c.nombre || "Cliente"}${c.tel ? " · 📞 " + c.tel : ""}`, `📍 ${c.dir || "—"}`, c.ref ? `🧭 Ref: ${c.ref}` : "", c.refCasa ? `🏠 ${c.refCasa}` : "",
@@ -6729,6 +6824,7 @@ function modalEnCamino(o) {
   modal(`<h3>🛵 ${esc(codOrden(o))} en camino · ¿quién lo lleva? <button onclick="cerrarModal()">${ico("x")}</button></h3>
     <div class="grid g2" id="ecM">${ms.map((m, k) => `<button class="bigb mt ${k === sel ? "act" : ""}" data-k="${k}" style="font-size:16px">🛵 ${esc(m.name)}<small>${esc(m.phone || "sin celular")}</small></button>`).join("") || '<p class="muted">Agrega motorizados en Ajustes → Local.</p>'}</div>
     <label>Otro motorizado</label><div class="row"><input id="ecN" placeholder="Nombre" value="${sel < 0 ? esc(o.delivery?.motorizado || "") : ""}"><input id="ecT" placeholder="Celular" inputmode="tel" value="${sel < 0 ? esc(o.delivery?.motorizadoTel || "") : ""}"></div>
+    <label class="tgl" style="margin-top:10px;padding:10px 12px;border:2px dashed #f59e0b;border-radius:12px;background:#fffbeb"><div><b>💰 El motorizado paga después</b><span class="muted">Es externo: rinde el dinero más tarde. Al entregar queda como <b>FALTA PAGAR</b> a su nombre.</span></div><input type="checkbox" id="ecDebe" ${o.motoDebe ? "checked" : ""} style="width:24px;height:24px"></label>
     <label>Detalle para el motorizado (opcional)</label><textarea id="ecD" rows="2" placeholder="Ej. llevar sencillo de S/ 50, tocar el timbre 2 veces…"></textarea>
     <div class="alert info" style="margin-top:8px">Con 💬 se abre WhatsApp con los datos del cliente, la dirección, el mapa, los platos y cuánto cobrar.</div>
     <div class="row" style="margin-top:10px"><button class="btn" id="ecSolo">Solo marcar en camino</button><button class="btn g" id="ecWa" style="flex:1.4">💬 Enviar por WhatsApp y marcar en camino</button></div>`);
@@ -6736,7 +6832,7 @@ function modalEnCamino(o) {
   const fin = wa => {
     const n = $("#ecN").value.trim(), m = n ? { name: n, phone: $("#ecT").value.trim() } : ms[sel];
     if (!m) return toast("Elige o escribe el motorizado");
-    o.delivery = { ...o.delivery, motorizado: m.name, motorizadoTel: m.phone || "" }; o.estadoPed = "en_camino"; o.enCaminoAt = new Date().toISOString(); o.listo = true;
+    o.delivery = { ...o.delivery, motorizado: m.name, motorizadoTel: m.phone || "" }; o.estadoPed = "en_camino"; o.enCaminoAt = new Date().toISOString(); o.listo = true; o.motoDebe = !!$("#ecDebe")?.checked && !o.pagado;
     if (wa) { const t = telN(m.phone || ""); if (t.length === 9) window.open(waLink(t, msgMotorizado(o, $("#ecD").value.trim())), "_blank"); else toast("⚠️ " + m.name + " no tiene celular: no se pudo abrir WhatsApp"); }
     cerrarModal(); try { if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o); } catch (e) { console.error(e); } saveDB(); try { sync(); } catch (e) {} render(); toast(`🛵 ${codOrden(o)} en camino con ${m.name}`);
   };
@@ -7314,9 +7410,10 @@ function tarjetaPausa(o) {
   return `<div class="oc pau ${mn >= 10 ? "late" : ""}" data-q="${esc(plain([o.nro, o.cliente?.nombre, o.cliente?.tel].filter(Boolean).join(" ")))}">
     <h4><span>${esc(etiquetaOrden(o))}</span><span class="pauT">⏱ ${mn < 1 ? "recién" : mn + " min"}</span></h4>
     <div class="muted">${MEDIOS[o.medio] ? MEDIOS[o.medio][1] + " " + MEDIOS[o.medio][0] : ""}${o.cliente?.tel ? " · 📞 " + esc(o.cliente.tel) : ""} · en espera desde ${hora(o.pausa)}</div>
+    ${o.confEnviada && new Date(o.confEnviada) >= new Date(o.pausa) - 600000 ? `<div class="alert ${mins(o.confEnviada) >= 15 ? "err" : "info"}" style="margin:6px 0">💬 Cuenta enviada al cliente hace <b>${mins(o.confEnviada) < 1 ? "un momento" : mins(o.confEnviada) + " min"}</b>. Esperando su respuesta…</div>` : ""}
     <div class="pauIt">${pend.map(i => `<div><b>${i.cantidad - (i.enviado || 0)}×</b> ${esc(i.nombre)}${i.extras ? ` <span class="muted">(${esc(i.extras)})</span>` : ""}</div>`).join("")}</div>
     <div class="pauTot"><span>Total</span><b>${S(tot)}</b></div>
-    <div class="row"><button class="btn sm" style="color:var(--err)" onclick="rechazoPausa('${o.id}')">✕ Rechazó</button>${o.cliente?.tel ? `<a class="btn sm g" style="text-decoration:none" target="_blank" href="${waLink(o.cliente.tel, `Hola ${o.cliente.nombre || ""}, te escribimos de Otosan Ichi por tu pedido (${S(tot)}). ¿Lo confirmamos?`)}">💬 Escribirle</a>` : ""}<button class="btn sm p" onclick="continuarPedido('${o.id}')">▶ Continuar pedido</button></div></div>`;
+    <div class="row"><button class="btn sm" style="color:var(--err)" onclick="rechazoPausa('${o.id}')">✕ Rechazó</button>${o.cliente?.tel ? `<button class="btn sm g" onclick="cuentaPausa('${o.id}')">💬 ${o.confEnviada ? "Reenviar cuenta" : "Enviar cuenta al cliente"}</button>` : ""}<button class="btn sm p" onclick="continuarPedido('${o.id}')">▶ Continuar pedido</button></div></div>`;
 }
 /* refresca los minutos de espera cada 30 s (sin molestar si estás escribiendo o con una ventana abierta) */
 if (!KIOSK) setInterval(() => { if (["recojo", "delivery"].includes(VIEW) && document.querySelector(".pauBox") && !$("#modalRoot").innerHTML && !document.activeElement?.matches("input,textarea,select")) render(); }, 30000);
@@ -7334,6 +7431,27 @@ function tipItem(i, o) {
   return [quien, i.t ? "🕒 " + hora(i.t) : "", estadoItem(i, o)].filter(Boolean).join("\n");
 }
 if (!KIOSK) document.addEventListener("mouseover", e => { const it = e.target.closest?.(".it[data-tip]"); if (!it) return; const box = it.closest(".its") || document.body; it.classList.toggle("up", it.getBoundingClientRect().bottom + 95 > box.getBoundingClientRect().bottom); });
+
+/* en espera: manda la cuenta detallada al WhatsApp del cliente y marca desde cuándo se espera su respuesta */
+function cuentaPausa(id) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return;
+  if (telN(o.cliente?.tel || "").length !== 9) return toast("Falta el celular del cliente");
+  window.open(waLink(o.cliente.tel, textoCuenta(o)), "_blank"); o.confEnviada = new Date().toISOString(); saveDB(); render();
+  toast("💬 Cuenta enviada. Sigue atendiendo: el pedido queda en espera con su tiempo.");
+}
+/* pedidos de recojo/delivery que se abrieron y quedaron sin platos: se limpian solos */
+(function () { const L = DB.ordenes.length; DB.ordenes = DB.ordenes.filter(o => !(["recojo", "delivery", "rapida"].includes(o.canal) && !o.items.length && !o.pagado && !o.anticipos?.length && Date.now() - new Date(o.creado) > 20 * 60000)); if (DB.ordenes.length !== L) saveDB(); })();
+
+/* estado de atención que manda el ADMIN (Abrir ahora / Hoy no abrimos / Horario automático) */
+async function revisarTienda() {
+  if (KIOSK) return; const t = await cargarTienda(true), el = document.getElementById("tiendaPill"); if (!el) return;
+  const m = t?.modo_manual || "auto";
+  if (m === "auto") { el.style.display = "none"; return; }
+  el.style.display = ""; el.className = "pill " + (m === "cerrado_hoy" ? "off" : "ok");
+  el.innerHTML = `<span class="dot"></span>${m === "cerrado_hoy" ? "Web cerrada hoy (Admin)" : "Web abierta (Admin)"}`;
+  el.title = m === "cerrado_hoy" ? "El Admin cerró la tienda por hoy: los clientes no pueden pedir por la web ni por QR" : "El Admin abrió la tienda manualmente";
+}
+if (!KIOSK) { setTimeout(revisarTienda, 5000); setInterval(revisarTienda, 2 * 60000); }
 
 /* =====================================================================
    ESCRITORIO — tablero como Restaurant.pe, pero con los pedidos reales de Supabase
@@ -7477,9 +7595,9 @@ const DEL_EST = [["confirmado", "Preparando"], ["listo", "Listo"], ["en_camino",
 function vLista(canal) {
   const m = $("#main");
   const todos = DB.ordenes.filter(o => o.canal === canal).sort((a, b) => new Date(a.recojo?.hora || a.creado) - new Date(b.recojo?.hora || b.creado));
-  const pau = todos.filter(enPausa).sort((a, b) => new Date(a.pausa) - new Date(b.pausa)), os = todos.filter(o => !enPausa(o));
+  const pau = todos.filter(enPausa).sort((a, b) => new Date(a.pausa) - new Date(b.pausa)), deben = todos.filter(o => o.entregado && !o.pagado && o.motoDebe), os = todos.filter(o => !enPausa(o) && !(o.entregado && !o.pagado && o.motoDebe));
   const web = []; /* los pedidos de la página web solo se ven y se trabajan en "Pedidos web" */
-  const titulo = { rapida: "Venta rápida", delivery: "Delivery express", recojo: "Recojo en local" }[canal];
+  const titulo = { rapida: "Venta rápida", delivery: "Delivery", recojo: "Recojo en local" }[canal];
   const botones = canal === "rapida" ? `<button class="btn p" onclick="abrirRapida()">+ Nueva venta rápida</button>` : canal === "delivery" ? `<button class="btn p" onclick="modalDelivery()">+ Nuevo delivery</button>`
     : `<button class="btn p" onclick="modalRecojo()">+ Nuevo pedido para recojo</button>`;
   const rech = (DB.rechazos || []).filter(r => r.canal === canal && hoy(r.fecha) === hoy());
@@ -7487,7 +7605,8 @@ function vLista(canal) {
     <div class="srch" style="width:330px;background:#fff"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#9ca3af;stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="lq" placeholder="Buscar N° pedido, cliente, teléfono o dirección" value="${esc(LQ)}" oninput="LQ=this.value;filtrarLista()" onkeydown="if(event.key==='Enter'){const v=[...$$('.ol>[data-q]')].filter(x=>x.style.display!=='none');if(v.length===1)v[0].querySelector('button')?.click()}"></div>${botones}</div>
   ${web.length ? `<h4>🌐 Desde la página web (${web.length})</h4><div class="ol" style="margin-bottom:16px">${web.map(tarjetaWeb).join("")}</div><h4>🧾 Tomados en el POS (${os.length})</h4>` : ""}
   ${pau.length ? `<div class="pauBox"><h3>⏸ En espera del cliente (${pau.length}) <span class="muted" style="font-size:13px;font-weight:500">· aún no van a cocina</span></h3><div class="ol">${pau.map(tarjetaPausa).join("")}</div></div>` : ""}
-  ${os.length ? `<div class="ol">${os.map(tarjetaOrden).join("")}</div>` : pau.length ? "" : `<div class="card">${vacio("No hay pedidos abiertos", "Pulsa “" + (canal === "delivery" ? "Nuevo delivery" : "Nuevo pedido para recojo") + "” para tomar uno.")}</div>`}
+  ${deben.length ? `<div class="pauBox" style="background:#fef2f2;border-color:#fca5a5"><h3 style="color:#b91c1c">💰 Motorizados que deben (${deben.length}) · ${S(r2(deben.reduce((t, o) => t + totalOrden(o), 0)))} <span class="muted" style="font-size:13px;font-weight:500">· entregados, falta rendir el dinero</span></h3><div class="ol">${deben.map(tarjetaOrden).join("")}</div></div>` : ""}
+  ${os.length ? `<div class="ol">${os.map(tarjetaOrden).join("")}</div>` : pau.length || deben.length ? "" : `<div class="card">${vacio("No hay pedidos abiertos", "Pulsa “" + (canal === "delivery" ? "Nuevo delivery" : "Nuevo pedido para recojo") + "” para tomar uno.")}</div>`}
   ${rech && rech.length ? `<div class="card" style="margin-top:14px"><h3>No aceptados hoy (${rech.length}) · ${S(rech.reduce((a, r) => a + r.total, 0))} que no se vendió</h3>${rech.slice().reverse().map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f2f6"><span>${hora(r.fecha)} · ${esc(r.cliente || "—")} <span class="chip">${esc(MEDIOS[r.medio]?.[0] || "")}</span> <span class="muted">${esc(r.items)}</span></span><b><span class="chip e">${esc(r.motivo)}</span> ${S(r.total)}</b></div>`).join("")}</div>` : ""}`;
   if (canal === "rapida" && !os.length && !web.length) { /* como Restaurant.pe: entra directo a vender */ }
   filtrarLista();
@@ -7500,11 +7619,14 @@ function tarjetaOrden(o) {
     cls = lst ? "lista" : mn < 0 ? "late" : o.recojo.tipo === "programado" ? "prog" : "";
     datos += `<div class="ocL">⏰ ${o.recojo.tipo === "programado" ? "Programado" : "Inmediato"} · recoge a las <b>${hora(o.recojo.hora)}</b> <span class="cd ${mn < 0 && !lst ? "late" : ""}">${lst ? "✅ LISTO" : mn < 0 ? `Atrasado ${-mn} min` : `Faltan ${mn} min`}</span></div>`;
   }
+  if (o.canal === "recojo" && o.items.length) { const er = estRec(o), idx = REC_EST.findIndex(x => x[0] === er);
+    estados = `<div class="steps">${REC_EST.map(([k, l], n) => `<button type="button" class="${er === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoRec('${o.id}','${k}')">${n < idx ? "✓ " : ""}${l}</button>`).join("")}</div>`; }
   if (o.canal === "delivery") {
     const est = estDel(o); cls = est === "en_camino" ? "prog" : est === "listo" ? "lista" : "";
     datos += `<div class="ocL">📍 <b>${esc(c.dir || "—")}</b>${c.ref ? " · " + esc(c.ref) : ""}${mapaLink(c) ? ` <a target="_blank" href="${esc(mapaLink(c))}">Ver mapa ›</a>` : ""}</div>${c.refCasa ? `<div class="ocL">🏠 ${esc(c.refCasa)}</div>` : ""}
       <div class="ocL">🛵 ${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" : "Sin motorizado"} · envío ${S(o.delivery?.costo || 0)} · ${mins(o.creado)} min</div>`;
-    estados = `<div class="steps">${DEL_EST.map(([k, l], n) => { const idx = DEL_EST.findIndex(x => x[0] === est); return `<button type="button" class="${est === k ? "act" : n < idx ? "hecho" : ""}" onclick="event.stopPropagation();estadoDel('${o.id}','${k}')">${n < idx ? "✓ " : ""}${l}</button>`; }).join("")}</div>`;
+    if (o.items.length) estados = `<div class="steps">${DEL_EST.map(([k, l], n) => { const idx = DEL_EST.findIndex(x => x[0] === est); return `<button type="button" class="${est === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoDel('${o.id}','${k}')">${n < idx ? "✓ " : ""}${l}</button>`; }).join("")}</div>`;
+    if (o.motoDebe && o.delivery?.motorizado) datos += `<div class="ocL" style="color:#b45309;font-weight:700">💰 Cobra después: ${esc(o.delivery.motorizado)} paga al volver</div>`;
   }
   const esp = esperandoCliente(o), lleva = o.canal === "recojo" || o.canal === "delivery", enCocina = o.items.some(i => i.enviado), pend = pendientesEnvio(o).length;
   let alerta = "", acciones = "";
@@ -7518,16 +7640,17 @@ function tarjetaOrden(o) {
       ${c.tel || o.tomadoPor ? `<div class="ocL">${c.tel ? "📞 " + esc(c.tel) : ""}${c.tel && o.tomadoPor ? " · " : ""}${o.tomadoPor ? "tomó: " + esc(o.tomadoPor) : ""}</div>` : ""}${datos}
       <div class="ocP">${o.items.map(i => `<div>${i.cantidad > (i.enviado || 0) && i.enviado ? `<b style="color:var(--warn)">${i.cantidad}× ${esc(i.nombre)} (+${i.cantidad - i.enviado} sin confirmar)</b>` : `<b>${i.cantidad}×</b> ${esc(i.nombre)}`}${i.extras ? `<small> · ${esc(i.extras.replace(/\s*\(\+S\/[^)]*\)/g, ""))}</small>` : ""}</div>`).join("") || '<span class="muted">Sin platos</span>'}</div>
       ${o.cremas && cremasTxt(o) ? `<div class="ocL"><i>Cremas: ${esc(cremasTxt(o))}</i></div>` : ""}
-      <div style="margin-top:4px">${o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
+      <div style="margin-top:4px">${o.entregado && !o.pagado ? `<span class="chip e">FALTA PAGAR · ${esc(o.delivery?.motorizado || "")} DEBE ${S(r2(totalOrden(o) - (o.anticipos?.length ? pagadoAnt(o) : 0)))}</span>` : o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
       ${o.notaPago ? `<div class="notapago">📝 ${esc(o.notaPago)}</div>` : ""}${alerta}
     </div>
     <div class="ocF">${estados}${acciones}
-      <div class="row">${c.tel && o.canal === "delivery" ? `<a class="btn sm g" title="WhatsApp al cliente" style="text-decoration:none;flex:0 0 auto" target="_blank" href="${waLink(c.tel, `Hola ${c.nombre || ""}, tu pedido ${codOrden(o)} de Otosan Ichi ${est === "en_camino" ? "ya está en camino 🛵. ¡Gracias por tu preferencia!" : "está en preparación 🍜"}. Total: ${S(totalOrden(o))}`)}">💬</a>` : ""}
+      <div class="row">${c.tel && o.items.length ? `<button class="btn sm g" title="Enviar el pedido y la cuenta al cliente por WhatsApp" style="flex:0 0 auto" onclick="cuentaWAde('${o.id}')">💬 Cuenta</button>` : ""}
+        ${o.entregado && !o.pagado && o.delivery?.motorizadoTel ? `<a class="btn sm o" style="text-decoration:none;flex:0 0 auto" target="_blank" href="${waLink(o.delivery.motorizadoTel, `Hola ${o.delivery.motorizado}, falta rendir el pedido ${codOrden(o)} de ${c.nombre || "cliente"}: ${S(totalOrden(o))}. ¿Ya cobraste? Gracias 🙏`)}">💬 Motorizado</a>` : ""}
         ${lleva && !esp ? `<button class="btn sm o" onclick="agregarPlatos('${o.id}')">+ Agregar</button>` : ""}
         ${o.pagado ? "" : `<button class="btn sm" onclick="abrirOrden('${o.id}')">Abrir</button>`}
         ${enCocina ? `<button class="btn sm" style="flex:0 0 auto" title="Reimprimir comandita de despacho" onclick="imprimir([{printer:impDespacho(),doc:docDespacho(DB.ordenes.find(x=>x.id==='${o.id}')),que:'Despacho',tipo:'caja'}])">🖨️</button>` : ""}
         ${o.pagado ? "" : `<button class="btn sm p" onclick="irPago('${o.id}')" ${o.items.length && !pend ? "" : "disabled"}>Pagar</button>`}</div>
-      ${enCocina && !pend ? `<button class="btn g ocE" onclick="entregar('${o.id}')">✓ Entregado</button>` : ""}
+      ${enCocina && !pend && !estados && !o.entregado ? `<button class="btn g ocE" onclick="entregarYa('${o.id}')">✓ Entregado</button>` : ""}
     </div></div>`;
 }
 let HQ = "";
@@ -8035,7 +8158,9 @@ function vCajaApViejo(m) {
 }
 function arqueo() {
   const den = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1], R = resumenCaja();
-  modal(`<h3>Arqueo de caja <button onclick="cerrarModal()">${ico("x")}</button></h3><p class="muted">Cuenta billetes y monedas. Efectivo esperado: <b>${S(R.efectivoEsperado)}</b></p>
+  const deb = DB.ordenes.filter(o => o.entregado && !o.pagado && o.motoDebe);
+  const debTxt = deb.length ? `<div class="alert err" style="margin:8px 0"><b>💰 Motorizados que deben:</b>${Object.entries(deb.reduce((m, o) => { const k = o.delivery?.motorizado || "Sin nombre"; m[k] = (m[k] || 0) + totalOrden(o); return m; }, {})).map(([n, t]) => `<div>🛵 <b>${esc(n)}</b> debe <b>${S(r2(t))}</b></div>`).join("")}<small>Cóbralos desde Delivery → "Motorizados que deben" antes de cerrar la caja.</small></div>` : "";
+  modal(`<h3>Arqueo de caja <button onclick="cerrarModal()">${ico("x")}</button></h3><p class="muted">Cuenta billetes y monedas. Efectivo esperado: <b>${S(R.efectivoEsperado)}</b></p>${debTxt}
     <table>${den.map(d => `<tr><td style="width:120px"><b>S/ ${d.toFixed(d < 1 ? 2 : 0)}</b> ${d >= 10 ? "billete" : "moneda"}</td><td><input type="number" min="0" data-den="${d}" oninput="ARQ()" style="max-width:110px"></td><td class="muted" id="ad${String(d).replace(".", "_")}"></td></tr>`).join("")}</table>
     <div class="tot"><span>Contado</span><b id="arT">S/ 0.00</b></div><div id="arD" class="muted" style="text-align:right"></div>
     <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="arOk">Guardar arqueo</button></div>`);
@@ -10210,11 +10335,30 @@ function estadoParaMozos() {
     caja: !!DB.caja.abierta, cajero: DB.caja.cajero || "", taper: precioTaper(), tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi" };
 }
+/* ===== UNA sola caja principal =====
+   Si el punto de venta está abierto en dos lugares (otra pestaña, otra PC, una tablet), los dos publicaban su propia lista
+   y los pedidos "aparecían y desaparecían" en la app; además el que no estaba a la vista se quedaba con las comandas.
+   Ahora solo la caja PRINCIPAL recibe pedidos y publica; las demás ventanas solo consultan. */
+const INST = (() => { try { let v = sessionStorage.getItem("oto_inst"); if (!v) { v = "I" + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("oto_inst", v); } return v; } catch (e) { return "I" + Math.random().toString(36).slice(2, 10); } })();
+let MI_TOMA = Number((() => { try { return sessionStorage.getItem("oto_toma") || 0; } catch (e) { return 0; } })()), LIDER = true, LIDER_T = 0, OTRA = "";
+async function revisarLider() {
+  if (Date.now() - LIDER_T < 8000) return LIDER; LIDER_T = Date.now();
+  try {
+    const r = await sb("/rest/v1/pos_estado?select=updated_at,inst:data->>inst,toma:data->>tomaAt,nom:data->>instNom&id=eq.1"), x = (r || [])[0];
+    if (!x || !x.inst || x.inst === INST) LIDER = true;
+    else if (Date.now() - new Date(x.updated_at) > 120000) LIDER = true;                       // la otra se cerró
+    else if (MI_TOMA && MI_TOMA >= Number(x.toma || 0)) LIDER = true;                           // esta ventana tomó el control después
+    else { LIDER = false; OTRA = x.nom || "otra ventana"; if (MI_TOMA) { MI_TOMA = 0; try { sessionStorage.removeItem("oto_toma"); } catch (e) {} } }
+  } catch (e) {}
+  return LIDER;
+}
+function tomarCajaPrincipal() { MI_TOMA = Date.now(); try { sessionStorage.setItem("oto_toma", MI_TOMA); } catch (e) {} LIDER = true; LIDER_T = Date.now(); publicarMozos(true); cicloMozos(); revisarConexionMozos(); toast("✅ Esta ventana es ahora la caja principal"); }
 async function publicarMozos(forzar) {
   if (KIOSK || !navigator.onLine || !MZT()) return;
-  let data; try { data = estadoParaMozos(); } catch (e) { MZ_ERR = "Error al preparar datos para la app: " + e.message; console.error(e); return; }
+  if (!(await revisarLider())) return;
+  let data; try { data = estadoParaMozos(); data.inst = INST; data.tomaAt = MI_TOMA || 0; data.instNom = (CFG.cajaNombre || "Caja") + " · " + (/Android|iPad|Tablet/i.test(navigator.userAgent) ? "tablet/celular" : /Windows/i.test(navigator.userAgent) ? "PC Windows" : "PC"); } catch (e) { MZ_ERR = "Error al preparar datos para la app: " + e.message; console.error(e); return; }
   const j = JSON.stringify(data);
-  if (!forzar && j === MZ_PUB && Date.now() - MZ_PUB_T < 60000) return;
+  if (!forzar && j === MZ_PUB && Date.now() - MZ_PUB_T < 45000) return;
   try { await rpcM("pos_publicar", { p_data: data }); MZ_PUB = j; MZ_PUB_T = Date.now(); MZ_ERR = ""; }
   catch (e) { MZ_ERR = /NO_AUTORIZADA/.test(e.message) ? "El código de caja para la app de mozos no es válido" : e.message; }
 }
@@ -10364,7 +10508,9 @@ async function procesarEvento(e) {
 }
 
 async function cicloMozos() {
-  if (MZ_ING || KIOSK || !navigator.onLine || !MZT()) return; MZ_ING = true;
+  if (MZ_ING || KIOSK || !navigator.onLine || !MZT()) return;
+  if (!(await revisarLider())) return;   // solo la caja principal recibe los pedidos
+  MZ_ING = true;
   try {
     let P; try { P = await rpcM("pos_pendientes"); MZ_ERR = ""; } catch (e) { MZ_ERR = /NO_AUTORIZADA/.test(e.message) ? "El código de caja no es válido o fue desactivado. Pon uno nuevo." : (e.message || "error"); return; }
     let hubo = false;
@@ -10455,12 +10601,16 @@ async function revisarConexionMozos() {
     try { const r = await sb("/rest/v1/comandas?select=id&estado=eq.pendiente&limit=20"); MZ_PEND_SIN = (r || []).length; } catch (e) { MZ_PEND_SIN = 0; }
     if (MZ_PEND_SIN) msg = `📱 Hay ${MZ_PEND_SIN} pedido(s) de mozos esperando y esta caja NO está conectada con la app de mozos.`;
   } else if (MZ_ERR) msg = "📱 App de mozos: " + (/function|schema|does not exist|404/i.test(MZ_ERR) ? "falta ejecutar app_mozos_2.sql en Supabase." : MZ_ERR);
+  if (MZT() && !(await revisarLider())) {
+    let b = document.getElementById("mzBanner"); if (!b) { b = document.createElement("div"); b.id = "mzBanner"; document.body.appendChild(b); }
+    b.innerHTML = `<span>⚠️ El punto de venta también está abierto en <b>${esc(OTRA)}</b> y esa es la caja principal: los pedidos de mozos, web y QR llegan allá. Cierra la otra ventana o usa esta.</span><button onclick="tomarCajaPrincipal()">Usar esta como caja principal</button>`; return;
+  }
   let b = document.getElementById("mzBanner");
   if (!msg) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("div"); b.id = "mzBanner"; document.body.appendChild(b); }
   b.innerHTML = `<span>${esc(msg)}</span><button onclick="configCodigoCaja()">Conectar caja</button>`;
 }
-if (!KIOSK) { setInterval(revisarConexionMozos, 10000); setTimeout(revisarConexionMozos, 4000); }
+if (!KIOSK) { setInterval(revisarConexionMozos, 8000); setTimeout(revisarConexionMozos, 4000); }
 
 /* =====================================================================
    PEDIDOS POR QR: el cliente pide desde su mesa → caja o mozo revisa → recién va a cocina
@@ -10541,13 +10691,17 @@ async function subirClientesLocales() {
 }
 if (!KIOSK) setTimeout(subirClientesLocales, 8000);
 /* dirección de la carta QR configurada en el Admin (para el QR "ver la carta" de la pantalla del cliente) */
-async function leerUrlCarta() { if (KIOSK || !MZT()) return; try { const c = await rpcM("mozo_config"); const u = c?.app?.qr?.url; if (u && u !== CFG.urlCarta) { CFG.urlCarta = u; saveCfg(); _dispLast = ""; pubCliente(estadoCliente()); } } catch (e) {} }
-if (!KIOSK) setTimeout(leerUrlCarta, 6000);
+async function leerUrlCarta() { if (KIOSK || !MZT()) return; try { const c = await rpcM("mozo_config"); const u = c?.app?.qr?.url; if (u && u !== CFG.urlCarta) { CFG.urlCarta = u; saveCfg(); _dispLast = ""; pubCliente(estadoCliente()); }
+  const ms = c?.app?.motorizados; if (Array.isArray(ms) && JSON.stringify(ms) !== JSON.stringify(CFG.motorizadosAdmin || [])) { CFG.motorizadosAdmin = ms; saveCfg(); } } catch (e) {} }
+if (!KIOSK) { setTimeout(leerUrlCarta, 6000); setInterval(leerUrlCarta, 5 * 60000); }
 /* certificado de QZ Tray: lo administra el ADMIN (Config → Gestión de impresión) y la caja lo descarga sola */
+let QZ_ERR = "";
 async function qzDesdeAdmin(silencio) {
-  if (KIOSK || !MZT()) return false;
+  if (KIOSK || !MZT()) { QZ_ERR = "Falta el código de dispositivo CAJA (Ajustes → App de mozos)"; return false; }
   try {
-    const r = await rpcM("pos_qz"); if (!r || !r.cert || !r.key) return false;
+    let r; try { r = await rpcM("pos_qz"); } catch (e) { QZ_ERR = /function|schema|pos_qz/i.test(e.message) ? "Falta ejecutar app_mozos_6.sql en Supabase" : /NO_AUTORIZADA/.test(e.message) ? "El código CAJA no es válido" : "Sin conexión con Supabase"; return false; }
+    if (!r || !r.cert || !r.key) { QZ_ERR = "El Admin aún no subió el certificado: ábrelo y pulsa Guardar certificado"; return false; }
+    QZ_ERR = "";
     if (r.cert === qzCert() && r.key === qzKey()) return true;
     localStorage.setItem("otosan_qz_cert", r.cert); localStorage.setItem("otosan_qz_key", r.key); qzKeyObj = null; qzKeyFor = "";
     try { if (qzOn()) await qz.websocket.disconnect(); } catch (e) {}
@@ -10579,7 +10733,7 @@ function vImp(m) {
       <button class="ac" style="border:2px dashed var(--azb);color:var(--az2);font-weight:700;min-height:160px" onclick="editarImp()">+ Agregar impresora</button></div>
       <div class="card" style="margin-top:14px"><h3>🔐 Certificado de QZ Tray</h3><p class="muted">Lo administra el <b>Admin</b> (Config Tienda → Gestión de impresión → certificado). La caja lo descarga sola con su código de dispositivo; no hay que instalarlo aquí.</p>
         <div class="alert ${qzCert() ? "ok" : "warn"}">${qzCert() ? "✅ Certificado recibido del Admin. Si QZ Tray pregunta, marca <b>Remember this decision</b> y pulsa <b>Allow</b> una sola vez." : "⏳ Aún no llega el certificado. Guárdalo en el Admin y ejecuta app_mozos_6.sql en Supabase."}</div>
-        <button class="btn sm" style="margin-top:8px" onclick="qzDesdeAdmin().then(ok=>{toast(ok?'🔐 Certificado al día':'No se pudo traer del Admin (revisa el código CAJA y app_mozos_6.sql)');render()})">🔄 Traer del Admin ahora</button></div>
+        <button class="btn sm" style="margin-top:8px" onclick="Promise.all([qzDesdeAdmin(),cargarCatalogo()]).then(([ok])=>{toast(ok?'🔐 Certificado e impresoras al día':'⚠️ '+(QZ_ERR||'No se pudo traer del Admin'),7000);render()})">🔄 Traer del Admin ahora</button></div>
       <div class="card" style="margin-top:14px"><h3>Últimas impresiones</h3><table><tr><th>Hora</th><th>Impresora</th><th>Qué</th><th>Estado</th></tr>${DB.printLog.slice(0, 15).map(l => `<tr><td>${hora(l.f)}</td><td>${esc(l.p)}</td><td>${esc(l.que)}</td><td>${l.ok ? '<span class="chip ok">OK</span>' : '<span class="chip e">Navegador</span>'} <span class="muted">${esc(String(l.err || "").slice(0, 60))}</span></td></tr>`).join("") || '<tr><td colspan="4" class="muted">Sin impresiones todavía.</td></tr>'}</table></div>`;
   } else if (VIEW === "imp_areas") {
     const act = CAT.productos.filter(p => p.activo !== false || agotado(p)), cnt = {}; act.forEach(p => { const a = areaDe(p.nombre, p.id); cnt[a] = (cnt[a] || 0) + 1; });
@@ -10686,7 +10840,7 @@ document.addEventListener("keydown", e => {
   DB.ventas = DB.ventas.filter(v => v.fecha > lim); DB.comps = DB.comps.filter(c => c.fecha > lim || c.estado === "PENDIENTE");
   DB.anulaciones = DB.anulaciones.filter(a => a.fecha > lim); DB.movs = DB.movs.filter(a => a.fecha > lim); DB.reservas = DB.reservas.filter(r => r.fecha > lim);
   $("#reloj").textContent = hora(); render();
-  if (!KIOSK) { cargarCatalogo(); cargarWeb(); cargarTienda(); setTimeout(cicloYape, 2000); setTimeout(sync, 1500); setInterval(() => cargarCatalogo(), 5 * 60000); qzConectar(); }
+  if (!KIOSK) { cargarCatalogo(); cargarWeb(); cargarTienda(); setTimeout(cicloYape, 2000); setTimeout(sync, 1500); setInterval(() => cargarCatalogo(), 2 * 60000); window.addEventListener("focus", () => { if (Date.now() - (CAT.ts || 0) > 60000) cargarCatalogo(); }); qzConectar(); }
 })();
 
 </script>
