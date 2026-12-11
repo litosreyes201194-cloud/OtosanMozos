@@ -288,6 +288,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .it[data-tip]:hover::before{content:"";position:absolute;left:62px;top:calc(100% - 12px);border:6px solid transparent;border-bottom-color:#1f2937;z-index:30;pointer-events:none}
 .it.up[data-tip]:hover::after{top:auto;bottom:calc(100% - 6px)}.it.up[data-tip]:hover::before{top:auto;bottom:calc(100% - 12px);border-bottom-color:transparent;border-top-color:#1f2937}
 .delBox{margin-top:14px;border:2px solid #bfdbfe;background:#f8fbff;border-radius:14px;padding:4px 14px 14px}.delT{font-weight:800;color:#1d4ed8;margin-top:10px;font-size:15px}
+.cexB{margin-top:6px;border:2px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:8px}.cexB.ok{color:#166534;font-weight:600}.cexT{font-weight:800;color:#166534;font-size:13px;margin-bottom:4px}
+.cexI{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:8px 10px;margin-top:4px;text-align:left;cursor:pointer}.cexI small{display:block;color:#64748b}.cexU{color:#16a34a;font-weight:800;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -8344,7 +8346,7 @@ function formCliente(c0) {
     modal(`<div class="clhd"><h3 style="margin:0">${ico("clientes", 26)} ${c.id || c0.nombre ? "Editar cliente" : "Crear nuevo cliente"}</h3><button onclick="modalCliente(false)">${ico("x", 24)}</button></div>
       <div class="tabs" style="margin:6px 0"><button class="${tab === "b" ? "act" : ""}" onclick="CLT('b')">Básico</button><button class="${tab === "a" ? "act" : ""}" onclick="CLT('a')">Avanzado</button></div>
       <div style="display:${tab === "b" ? "block" : "none"}">
-        <label>💬 WhatsApp / celular</label><input id="ccT" inputmode="tel" placeholder="9 dígitos" value="${esc(c.tel)}" style="font-size:17px">
+        <label>💬 WhatsApp / celular</label><input id="ccT" inputmode="tel" placeholder="9 dígitos" value="${esc(c.tel)}" style="font-size:17px" oninput="cliExiste(this.value)"><div id="ccEx"></div>
         <label>Tipo de documento</label><div class="seg"><button class="${td === "dni" ? "act" : ""}" onclick="CLT('td','dni')">DNI</button><button class="${td === "ruc" ? "act" : ""}" onclick="CLT('td','ruc')">RUC</button><button class="${td === "no" ? "act" : ""}" onclick="CLT('td','no')">Sin documento</button></div>
         ${td !== "no" ? `<label>Número</label><div class="row"><input id="ccD" inputmode="numeric" maxlength="${td === "ruc" ? 11 : 8}" placeholder="${td === "ruc" ? "11 dígitos (10… o 20…)" : "8 dígitos"}" value="${esc(c.doc)}" oninput="this.value=this.value.replace(/\\D/g,'');if(this.value.length===${td === "ruc" ? 11 : 8})CLT('buscar')" onkeydown="if(event.key==='Enter')CLT('buscar')"><button class="btn sm lupa" style="flex:0 0 auto" title="Buscar en ${td === "ruc" ? "SUNAT" : "RENIEC"}" onclick="CLT('buscar')">🔍</button></div>` : ""}
         <div id="ccE" class="err"></div><div id="ccF">${c.sunat && c.sunat.numero === c.doc ? fichaDoc(c.sunat, "CLT('buscar',1)") : ""}</div>
@@ -8410,6 +8412,24 @@ async function guardarClienteSB(c, silencio) {
     if (k >= 0) CLIS_SB[k] = nr; else CLIS_SB.unshift(nr);
     if (!silencio) toast("✅ Cliente guardado en Supabase");
   } catch (e) { if (!silencio) toast("Cliente guardado solo en esta caja (Supabase: " + e.message + ")", 4500); }
+}
+
+/* al escribir el celular: si el cliente ya está en la base, se ofrece usarlo (así no se crean clientes repetidos) */
+function cliExiste(v) {
+  const t = telN(v), el = $("#ccEx"); if (!el) return;
+  const L = t.length >= 6 ? todosClientes().filter(x => telN(x.tel).startsWith(t)).slice(0, 4) : [];
+  window._CEX = L;
+  el.innerHTML = L.length ? `<div class="cexB"><div class="cexT">👥 ${t.length === 9 && L.some(x => telN(x.tel) === t) ? "Este celular ya está en la base de clientes" : "Clientes con ese número"}</div>${L.map((x, k) => `<button class="cexI" onclick="usarExistente(${k})"><span><b>${esc(x.nombre || "Sin nombre")}</b><small>📞 ${esc(x.tel || "")}${x.doc ? " · " + (x.doc.length === 11 ? "RUC " : "DNI ") + esc(x.doc) : ""}${x.dir ? " · 📍 " + esc(x.dir) : ""}</small></span><span class="cexU">Usar ›</span></button>`).join("")}</div>` : "";
+}
+function usarExistente(k) {
+  const x = window._CEX?.[k]; if (!x) return;
+  if (ORDEN?.canal === "delivery" && VIEW !== "pago" && NV?.formCli) {   /* delivery: se completa la dirección en el mismo formulario */
+    $("#ccN") && ($("#ccN").value = x.nombre || ""); $("#ccT").value = x.tel || "";
+    if (x.dir && $("#nvDir")) { $("#nvDir").value = x.dir; NV.dir = x.dir; } if (x.ref && $("#nvRef")) { $("#nvRef").value = x.ref; NV.ref = x.ref; }
+    if (x.lat != null) { NV.lat = x.lat; NV.lng = x.lng; NV.mapa = x.mapa || ""; aplicarTarifaNV(); $("#nvMapBox") && ($("#nvMapBox").innerHTML = mapaBox(NV)); }
+    $("#ccEx").innerHTML = `<div class="cexB ok">✅ Datos de <b>${esc(x.nombre || "")}</b> cargados. Revisa la dirección y guarda.</div>`; return;
+  }
+  cerrarModal(); usarCliente({ ...x });
 }
 
 /* =====================================================================
@@ -10123,7 +10143,7 @@ function estadoParaMozos() {
     items: itemsPub(o), total: totalOrden(o), desde: o.creado, pagado: !!o.pagado, estado: o.estadoPed || "", costo: Number(o.delivery?.costo || 0) }));
   const esperas_ = esperas().map((o, k) => ({ orden: o.id, turno: k + 1, nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", personas: o.personas || 0, desde: o.creado, cotizado: o.cotizado || 0,
     prefs: o.prefs || [], mozo: quien(o), avisado: o.avisado || null, items: itemsPub(o), total: totalOrden(o) }));
-  const entregados = (DB.pedHist || []).filter(o => (o.canal === "recojo" || o.canal === "delivery") && Date.now() - new Date(o.entregado || o.entregadoAt || o.creado) < 3 * 3600e3).slice(-30)
+  const entregados = (DB.pedHist || []).filter(o => (o.canal === "recojo" || o.canal === "delivery") && Date.now() - new Date(o.entregado || o.entregadoAt || o.creado) < 5 * 3600e3)   /* historial = 1 turno (5 h) */.slice(-30)
     /* el historial guarda los platos como texto ("2× Pollo, 1× Chaufa"): antes esto rompía la publicación y la app dejaba de actualizarse */
     .map(o => { const its = Array.isArray(o.items) ? o.items.map(i => ({ q: i.cantidad ?? i.q, n: i.nombre ?? i.n })) : String(o.items || "").split(/,\s*(?![^(]*\))/).filter(Boolean).map(t => { const m = t.match(/^(\d+)×\s*(.*)$/); return m ? { q: +m[1], n: m[2] } : { q: 1, n: t }; });
       return { orden: o.id, canal: o.canal, nro: o.nro || o.num, mozo: [...new Set([o.mozo, o.tomadoPor].filter(Boolean))].join(", "), paso: "entregado", hitos: { entregado: o.entregado || o.entregadoAt || "" },
