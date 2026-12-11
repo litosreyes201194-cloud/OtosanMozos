@@ -160,7 +160,11 @@ td{padding:9px 8px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
 .oc.late{border-left-color:var(--err)}.oc.prog{border-left-color:#f59e0b}.oc.lista{border-left-color:var(--ok)}
 .oc h4{display:flex;justify-content:space-between;font-size:15px;margin:0}
 .cd{font-size:22px;font-weight:800;color:var(--az2)}.cd.late{color:var(--err)}
-.steps{display:flex;gap:4px}.steps button{flex:1;padding:7px 4px;border-radius:8px;background:#eef1f6;font-size:11.5px;font-weight:700}.steps button.act{background:var(--az);color:#fff}
+.steps{display:flex;gap:4px;position:relative;z-index:2}.steps button{flex:1;padding:8px 4px;border-radius:9px;background:#eef1f6;font-size:12px;font-weight:700;cursor:pointer;border:1px solid transparent}.steps button:hover{border-color:var(--az)}.steps button.act{background:var(--az);color:#fff}.steps button.hecho{background:#dcfce7;color:#166534}
+.ocH{display:flex;align-items:center;gap:10px}.ocC{background:var(--az);color:#fff;font-weight:900;border-radius:10px;padding:6px 9px;font-size:14px;letter-spacing:.5px;white-space:nowrap}.ocT{flex:1;min-width:0}.ocT b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ocT small{color:var(--mut,#64748b)}.ocTot{font-weight:900;color:var(--az2);font-size:17px;white-space:nowrap}
+.ocB{margin:8px 0 0;display:flex;flex-direction:column;gap:3px}.ocL{font-size:13px;color:#475569}.ocL a{color:var(--az);font-weight:700}
+.ocP{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;margin-top:4px;font-size:13.5px;line-height:1.5}.ocP small{color:#64748b}
+.ocF{margin-top:10px;padding-top:10px;border-top:1px dashed #e2e8f0;display:flex;flex-direction:column;gap:6px}.ocF .row{flex-wrap:wrap;gap:6px}.ocF .row .btn{flex:1}.ocE{width:100%}
 .hc{background:#fff;border-radius:12px;padding:14px;border:1px solid var(--borde);cursor:pointer}.hc:hover{border-color:var(--az)}
 .hc .n{color:var(--az2);font-weight:800;font-size:16px}
 .kds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -6093,8 +6097,8 @@ function epWrap(t, n) { const ws = epT(t).split(" ").filter(Boolean), out = []; 
 function docESC(doc, cols = 48, gaveta = false, qrTam = "pequeno") {
   let s = ESC + "@" + ESC + "t\x02" + (gaveta ? ESC + "p\x00\x19\xFA" : "");
   for (const x of doc) {
-    s += ESC + "a" + String.fromCharCode(x.a === "c" ? 1 : x.a === "r" ? 2 : 0) + ESC + "E" + (x.b || x.big || x.tall ? "\x01" : "\x00") + GS + "!" + (x.big ? "\x11" : x.tall ? "\x01" : "\x00");
-    const n = x.big ? Math.floor(cols / 2) : cols;
+    s += ESC + "a" + String.fromCharCode(x.a === "c" ? 1 : x.a === "r" ? 2 : 0) + ESC + "E" + (x.b || x.big || x.tall ? "\x01" : "\x00") + GS + "!" + (x.xl ? "\x22" : x.big ? "\x11" : x.tall ? "\x01" : "\x00");
+    const n = x.xl ? Math.floor(cols / 3) : x.big ? Math.floor(cols / 2) : cols;
     if (x.t === "text") s += epWrap(x.s, n).map(l => l + "\n").join("");
     else if (x.t === "hr") s += "-".repeat(cols) + "\n";
     else if (x.t === "row") { const r = epT(x.r), ls = epWrap(x.l, Math.max(8, n - r.length - 1)), last = ls.pop(); s += ls.map(l => l + "\n").join("") + last + " ".repeat(Math.max(1, n - last.length - r.length)) + r + "\n"; }
@@ -6104,7 +6108,7 @@ function docESC(doc, cols = 48, gaveta = false, qrTam = "pequeno") {
   }
   return s + ESC + "E\x00" + GS + "!\x00\n\n\n\n" + GS + "V\x41\x03";
 }
-const TK_CSS = `.tk{width:72mm;font-family:"Courier New",Courier,monospace;font-size:11.5px;color:#000;line-height:1.3}.tk.w58{width:48mm;font-size:10.5px}.c{text-align:center}.r{text-align:right}.b{font-weight:bold}.big{font-size:15px;font-weight:bold}.hr{border-top:1px dashed #000;margin:4px 0}.tall{font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;font-size:17px;font-weight:900;line-height:1.25;letter-spacing:.3px;margin:2px 0}.rw{display:flex;justify-content:space-between}img.lg{max-width:46mm;max-height:22mm;display:block;margin:0 auto 4px}img.qr{width:30mm;height:30mm;display:block;margin:6px auto}`;
+const TK_CSS = `.tk{width:72mm;font-family:"Courier New",Courier,monospace;font-size:11.5px;color:#000;line-height:1.3}.tk.w58{width:48mm;font-size:10.5px}.c{text-align:center}.r{text-align:right}.b{font-weight:bold}.big{font-size:15px;font-weight:bold}.hr{border-top:1px dashed #000;margin:4px 0}.tk .xl{font-size:26px;font-weight:900;line-height:1.15}.tk .big{font-size:17px}.tall{font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;font-size:17px;font-weight:900;line-height:1.25;letter-spacing:.3px;margin:2px 0}.rw{display:flex;justify-content:space-between}img.lg{max-width:46mm;max-height:22mm;display:block;margin:0 auto 4px}img.qr{width:30mm;height:30mm;display:block;margin:6px auto}`;
 
 /* ---------------- QZ Tray: usa el MISMO certificado que el Admin si están en la misma PC/dirección ---------------- */
 const qzCert = () => localStorage.getItem("otosan_qz_cert") || "", qzKey = () => localStorage.getItem("otosan_qz_key") || "";
@@ -6142,7 +6146,7 @@ function renderQZ() {
 }
 async function qzImprimir(p, data) {
   if (!p) return { ok: false, reason: "sin impresora" };
-  if (!(await qzConectar())) return { ok: false, reason: "noqz" };
+  if (!(await qzConectar(true))) return { ok: false, reason: "noqz" };   /* siempre reintenta conectar antes de caer a la ventana */
   let target;
   if (esRed(p)) { if (!p.ip) return { ok: false, reason: "falta la IP de " + p.nombre }; target = { host: p.ip, port: parseInt(p.puerto, 10) || 9100 }; }
   else { if (!p.nombre_windows) return { ok: false, reason: "falta el nombre en Windows de " + p.nombre }; target = p.nombre_windows; }
@@ -6249,21 +6253,23 @@ function docComprobante(c) {
 function guarLineas(i) { return String(i.extras || "").split(/,\s*(?![^(]*\))/).map(t => t.trim()).filter(Boolean).map(t => { t = t.replace(/\s*\(\+\s*S\/[^)]*\)/g, "").trim(); const m = t.match(/^(\d+)\s*x\s+(.*)$/i); return { q: (m ? +m[1] : 1) * (Number(i.cantidad) || 1), n: m ? m[2] : t }; }); }
 /* comanda con el mismo contenido que imprime el Admin */
 function docComanda(info, items, area, tipo = "") {
-  const d = [];
-  if (info.nro) d.push(D.t("ORDEN N° " + info.nro, { a: "c", big: true, xl: true, b: true }));
-  if (info.llevar) d.push(D.t("*** LLEVAR ***", { a: "c", big: true, xl: true, b: true }), D.t(info.llevar, { a: "c", big: true }));
+  /* MISMO formato que la comanda de la app de mozos (caja, mesas, recojo, delivery): encabezado, datos y platos en letra alta y negrita */
+  const d = [], et = String(info.etq || info.etiqueta || ""), cod = (et.match(/\b[DR]-\d{3}\b/) || [])[0] || "";
+  d.push(D.t("OTOSAN", { a: "c", b: true }), D.t(tipo === "anulacion" ? "*** ANULACIÓN ***" : String(area).toUpperCase(), { a: "c", big: true }));
+  if (info.sinMesa) d.push(D.t("SIN MESA (ESPERA)", { a: "c", big: true }), ...(info.turno ? [D.t("TURNO " + info.turno, { a: "c", big: true })] : []));
+  else if (info.llevar) d.push(D.t(info.llevar === "DELIVERY" ? "*** DELIVERY ***" : "*** LLEVAR ***", { a: "c", big: true }), ...(cod ? [D.t(cod, { a: "c", xl: true, b: true })] : []), ...(info.cliente || et.includes(" · ") ? [D.t(String(info.cliente || et.split(" · ").slice(1).join(" · ")).toUpperCase(), { a: "c", big: true })] : []));
+  else d.push(D.t(et.toUpperCase(), { a: "c", xl: true, b: true }));
+  if (/REIMPRESI|COPIA/i.test(et)) d.push(D.t(/COPIA/i.test(et) ? "(COPIA)" : "(REIMPRESIÓN)", { a: "c", b: true }));
   if (info.adicional) d.push(D.t("+ ADICIONAL +", { a: "c", big: true }));
-  if (info.sinMesa) d.push(D.t("*** SIN MESA ***", { a: "c", big: true, xl: true, b: true }), D.t(`EN ESPERA${info.turno ? " · TURNO " + info.turno : ""}`, { a: "c", big: true, b: true }));
-  d.push(D.t("OTOSAN ICHI", { a: "c", b: true }), D.t(tipo === "anulacion" ? "*** ANULACIÓN ***" : String(area).toUpperCase(), { a: "c", big: true }),
-    D.t(info.etq || info.etiqueta, { a: "c", big: true }), D.t("Código: " + (info.id || ""), { a: "c" }), D.hr(),
-    D.t("Hora: " + hora() + (info.mozo ? "  Mozo: " + info.mozo : "")));
-  if (info.tiempo) d.push(D.t("Tiempo est.: " + info.tiempo + " min" + (info.hora_llegada ? " (" + info.hora_llegada + ")" : "")));
-  if (info.cliente) d.push(D.t("Cliente: " + info.cliente, { b: true, big: true }));
-  if (info.personas) d.push(D.t("N° de personas: " + info.personas, { b: true }));
+  d.push(D.hr(), D.t("Hora: " + hora() + "   Mozo: " + (info.mozo || "Caja"), { b: true }));
+  if (info.personas) d.push(D.t("Personas: " + info.personas, { b: true }));
+  if (info.nro) d.push(D.t("Orden N° " + info.nro, { b: true }));
+  if (info.tiempo) d.push(D.t("Tiempo est.: " + info.tiempo + " min" + (info.hora_llegada ? " (" + info.hora_llegada + ")" : ""), { b: true }));
   if (info.otras?.length) d.push(D.t("También en: " + info.otras.join(", ")));
+  if (info.id) d.push(D.t("Cód: " + String(info.id).slice(-6).toUpperCase()));
   d.push(D.hr());
   /* cocina: letra alta y en negrita, en mayúsculas, sin precios; cada acompañamiento con su cantidad */
-  items.forEach(i => { d.push(D.t(`${i.cantidad}  ${i.pos ? "P" + i.pos + " · " : ""}${String(i.nombre).toUpperCase()}`, { tall: true, b: true })); if (i.llevar) d.push(D.t("    ** PARA LLEVAR **", { b: true }));
+  items.forEach(i => { d.push(D.t(`${i.cantidad}  ${i.pos ? "P" + i.pos + " · " : ""}${String(i.nombre).toUpperCase()}`, { tall: true, b: true })); if (i.llevar) d.push(D.t("   ** PARA LLEVAR **", { b: true }));
     guarLineas(i).forEach(g => d.push(D.t(`   + ${g.q} ${g.n.toUpperCase()}`, { tall: true, b: true }))); if (i.nota) d.push(D.t("   ** " + i.nota.toUpperCase() + " **", { b: true })); if (i.motivo) d.push(D.t("   Motivo: " + i.motivo)); });
   d.push(D.hr());
   if (info.recoge) d.push(D.t("RECOGE: " + info.recoge, { b: true }));
@@ -6440,12 +6446,14 @@ const lineBase = i => r2((Number(i.precio) + Number(i.taper || 0)) * i.cantidad)
 const lineTot = i => r2(Math.max(0, lineBase(i) - (i.desc || 0)));
 const totalOrden = o => r2(o.items.reduce((a, i) => a + lineTot(i), 0) + (o.canal === "delivery" ? Number(o.delivery?.costo || 0) : 0));
 const descOrden = o => r2(o.items.reduce((a, i) => a + Math.min(i.desc || 0, lineBase(i)), 0));
+/* código del pedido: D-001 (delivery) · R-001 (recojo). Los platos que se agregan después llevan el mismo código */
+const codOrden = o => (o.canal === "delivery" ? "D-" : o.canal === "recojo" ? "R-" : "#") + String(o.num || 0).padStart(3, "0");
 function etiquetaOrden(o) {
   const sub = o.cuenta > 1 ? ` (Cta ${o.cuenta})` : "";
   if (o.canal === "salon") return "Mesa " + o.mesa + sub;
-  if (o.canal === "delivery") return "Delivery #" + o.num + (o.cliente?.nombre ? " · " + o.cliente.nombre : "");
+  if (o.canal === "delivery") return "Delivery " + codOrden(o) + (o.cliente?.nombre ? " · " + o.cliente.nombre : "");
   if (o.canal === "espera") return "Sin mesa #" + o.num + (o.cliente?.nombre ? " · " + o.cliente.nombre : "");
-  if (o.canal === "recojo") return "Recojo #" + o.num + (o.cliente?.nombre ? " · " + o.cliente.nombre : "");
+  if (o.canal === "recojo") return "Recojo " + codOrden(o) + (o.cliente?.nombre ? " · " + o.cliente.nombre : "");
   return "Venta rápida #" + o.num;
 }
 function nuevaOrden(canal, datos = {}) {
@@ -6696,12 +6704,36 @@ async function cargarRecVentas(f, t) {
 const waLink = (tel, txt) => `https://wa.me/51${String(tel).replace(/\D/g, "").slice(-9)}?text=${encodeURIComponent(txt)}`;
 function estadoDel(id, est) {
   const o = DB.ordenes.find(o => o.id === id); if (!o) return;
-  if (est === "en_camino" && !o.delivery?.motorizado) return elegirMotorizado(m => { o.delivery = { ...o.delivery, motorizado: m.name, motorizadoTel: m.phone }; estadoDel(id, est); });
-  o.estadoPed = est === "listo" ? "confirmado" : est; if (est === "listo") o.listo = true;
-  if (est === "entregado") return entregar(id);
-  if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o);
-  if (est === "entregado" && o.pedidoId) DB.colaV.push({ tipo: "descontar", id: o.pedidoId });
-  saveDB(); sync(); render();
+  if (est === "en_camino") return modalEnCamino(o);          // elegir motorizado + WhatsApp
+  if (est === "entregado") return entregar(id);              // no se marca hasta que de verdad se entregue (antes quedaba "entregado" sin pagar)
+  if (est === "listo") { o.listo = true; if (o.estadoPed === "en_camino" || o.estadoPed === "entregado") o.estadoPed = "confirmado"; }
+  if (est === "confirmado") { o.listo = false; o.estadoPed = "confirmado"; }
+  try { if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o); } catch (e) { console.error(e); }
+  saveDB(); try { sync(); } catch (e) {} render();
+}
+const estDel = o => o.estadoPed === "en_camino" ? "en_camino" : (o.listo || ordenLista(o.id)) ? "listo" : "confirmado";
+function msgMotorizado(o, nota) {
+  const c = o.cliente || {}, tot = totalOrden(o), falta = o.pagado ? 0 : r2(tot - (typeof pagadoAnt === "function" ? pagadoAnt(o) : 0));
+  return [`🛵 *PEDIDO ${codOrden(o)}* · Otosan Ichi`, `👤 ${c.nombre || "Cliente"}${c.tel ? " · 📞 " + c.tel : ""}`, `📍 ${c.dir || "—"}`, c.ref ? `🧭 Ref: ${c.ref}` : "", c.refCasa ? `🏠 ${c.refCasa}` : "",
+    mapaLink(c) ? `🗺️ ${mapaLink(c)}` : "", "", ...o.items.map(i => `• ${i.cantidad}× ${i.nombre}`), "", falta > 0 ? `💵 *COBRAR: ${S(falta)}*` : "✅ *YA PAGADO*", nota ? "\n📝 " + nota : ""].filter((x, k, a) => x !== "" || (a[k - 1] !== "" && k)).join("\n");
+}
+function modalEnCamino(o) {
+  const ms = motorizados(); let sel = ms.findIndex(m => m.name === o.delivery?.motorizado);
+  modal(`<h3>🛵 ${esc(codOrden(o))} en camino · ¿quién lo lleva? <button onclick="cerrarModal()">${ico("x")}</button></h3>
+    <div class="grid g2" id="ecM">${ms.map((m, k) => `<button class="bigb mt ${k === sel ? "act" : ""}" data-k="${k}" style="font-size:16px">🛵 ${esc(m.name)}<small>${esc(m.phone || "sin celular")}</small></button>`).join("") || '<p class="muted">Agrega motorizados en Ajustes → Local.</p>'}</div>
+    <label>Otro motorizado</label><div class="row"><input id="ecN" placeholder="Nombre" value="${sel < 0 ? esc(o.delivery?.motorizado || "") : ""}"><input id="ecT" placeholder="Celular" inputmode="tel" value="${sel < 0 ? esc(o.delivery?.motorizadoTel || "") : ""}"></div>
+    <label>Detalle para el motorizado (opcional)</label><textarea id="ecD" rows="2" placeholder="Ej. llevar sencillo de S/ 50, tocar el timbre 2 veces…"></textarea>
+    <div class="alert info" style="margin-top:8px">Con 💬 se abre WhatsApp con los datos del cliente, la dirección, el mapa, los platos y cuánto cobrar.</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="ecSolo">Solo marcar en camino</button><button class="btn g" id="ecWa" style="flex:1.4">💬 Enviar por WhatsApp y marcar en camino</button></div>`);
+  $$("#ecM [data-k]").forEach(b => b.onclick = () => { sel = +b.dataset.k; $$("#ecM [data-k]").forEach(x => x.classList.toggle("act", x === b)); $("#ecN").value = ""; $("#ecT").value = ""; });
+  const fin = wa => {
+    const n = $("#ecN").value.trim(), m = n ? { name: n, phone: $("#ecT").value.trim() } : ms[sel];
+    if (!m) return toast("Elige o escribe el motorizado");
+    o.delivery = { ...o.delivery, motorizado: m.name, motorizadoTel: m.phone || "" }; o.estadoPed = "en_camino"; o.enCaminoAt = new Date().toISOString(); o.listo = true;
+    if (wa) { const t = telN(m.phone || ""); if (t.length === 9) window.open(waLink(t, msgMotorizado(o, $("#ecD").value.trim())), "_blank"); else toast("⚠️ " + m.name + " no tiene celular: no se pudo abrir WhatsApp"); }
+    cerrarModal(); try { if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o); } catch (e) { console.error(e); } saveDB(); try { sync(); } catch (e) {} render(); toast(`🛵 ${codOrden(o)} en camino con ${m.name}`);
+  };
+  $("#ecSolo").onclick = () => fin(false); $("#ecWa").onclick = () => fin(true);
 }
 function marcar(id, campo) {
   const o = DB.ordenes.find(o => o.id === id); if (!o) return;
@@ -7453,37 +7485,43 @@ function vLista(canal) {
   if (canal === "rapida" && !os.length && !web.length) { /* como Restaurant.pe: entra directo a vender */ }
   filtrarLista();
 }
+/* tarjeta de recojo / delivery: ARRIBA todos los datos y el pedido · ABAJO todos los botones */
 function tarjetaOrden(o) {
-  let extra = "", cls = ""; const listoK = ordenLista(o.id);
+  let cls = "", datos = "", estados = ""; const listoK = ordenLista(o.id), c = o.cliente || {};
   if (o.canal === "recojo" && o.recojo?.hora) {
     const mn = Math.round((new Date(o.recojo.hora) - Date.now()) / 60000), lst = o.listo || listoK;
     cls = lst ? "lista" : mn < 0 ? "late" : o.recojo.tipo === "programado" ? "prog" : "";
-    extra = `<div class="muted">${o.recojo.tipo === "programado" ? "⏰ Programado" : "⚡ Inmediato"} · recoge a las <b>${hora(o.recojo.hora)}</b></div><div class="cd ${mn < 0 && !lst ? "late" : ""}">${lst ? "✅ LISTO" : mn < 0 ? `Atrasado ${-mn} min` : `Faltan ${mn} min`}</div>`;
+    datos += `<div class="ocL">⏰ ${o.recojo.tipo === "programado" ? "Programado" : "Inmediato"} · recoge a las <b>${hora(o.recojo.hora)}</b> <span class="cd ${mn < 0 && !lst ? "late" : ""}">${lst ? "✅ LISTO" : mn < 0 ? `Atrasado ${-mn} min` : `Faltan ${mn} min`}</span></div>`;
   }
   if (o.canal === "delivery") {
-    const est = o.estadoPed || "confirmado"; cls = est === "en_camino" ? "prog" : est === "listo" || listoK ? "lista" : "";
-    extra = `<div class="muted">📍 ${esc(o.cliente?.dir || "—")}${o.cliente?.ref ? " · " + esc(o.cliente.ref) : ""}</div>
-      ${o.cliente?.refCasa ? `<div class="muted">🏠 ${esc(o.cliente.refCasa)}</div>` : ""}${mapaLink(o.cliente) ? `<a class="btn sm o" style="text-decoration:none;align-self:flex-start" target="_blank" href="${esc(mapaLink(o.cliente))}">📍 Ver ubicación</a>` : ""}
-      <div class="muted">🛵 ${esc(o.delivery?.motorizado || "Sin motorizado")} · envío ${S(o.delivery?.costo || 0)} · ${mins(o.creado)} min</div>
-      <div class="steps">${DEL_EST.map(([k, l]) => `<button class="${est === k ? "act" : ""}" onclick="estadoDel('${o.id}','${k}')">${l}</button>`).join("")}</div>
-      ${o.cliente?.tel ? `<a class="btn sm g" style="text-decoration:none" target="_blank" href="${waLink(o.cliente.tel, `Hola ${o.cliente.nombre || ""}, tu pedido de Otosan Ichi ${est === "en_camino" ? "ya está en camino. ¡Gracias por tu preferencia!" : "está en preparación."}. Total: ${S(totalOrden(o))}`)}">WhatsApp al cliente</a>` : ""}`;
+    const est = estDel(o); cls = est === "en_camino" ? "prog" : est === "listo" ? "lista" : "";
+    datos += `<div class="ocL">📍 <b>${esc(c.dir || "—")}</b>${c.ref ? " · " + esc(c.ref) : ""}${mapaLink(c) ? ` <a target="_blank" href="${esc(mapaLink(c))}">Ver mapa ›</a>` : ""}</div>${c.refCasa ? `<div class="ocL">🏠 ${esc(c.refCasa)}</div>` : ""}
+      <div class="ocL">🛵 ${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" : "Sin motorizado"} · envío ${S(o.delivery?.costo || 0)} · ${mins(o.creado)} min</div>`;
+    estados = `<div class="steps">${DEL_EST.map(([k, l], n) => { const idx = DEL_EST.findIndex(x => x[0] === est); return `<button type="button" class="${est === k ? "act" : n < idx ? "hecho" : ""}" onclick="event.stopPropagation();estadoDel('${o.id}','${k}')">${n < idx ? "✓ " : ""}${l}</button>`; }).join("")}</div>`;
   }
-  const esp = esperandoCliente(o);
+  const esp = esperandoCliente(o), lleva = o.canal === "recojo" || o.canal === "delivery", enCocina = o.items.some(i => i.enviado), pend = pendientesEnvio(o).length;
+  let alerta = "", acciones = "";
   if (esp) { const mn = mins(o.confEnviada || o.creado); cls = mn >= 15 ? "late" : "prog";
-    extra += `<div class="alert ${mn >= 15 ? "err" : ""}" style="margin:4px 0">⏳ ${esAdicional(o) && o.confirmacion !== "enviada" ? "Platos adicionales sin confirmar: manda la cuenta actualizada." : o.confirmacion === "enviada" ? `Cuenta enviada por WhatsApp hace ${mn} min. Esperando que el cliente confirme.` : "Aún no se confirma con el cliente. No está en cocina."}</div>
-      <div class="row"><button class="btn sm" style="color:var(--err)" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');noAcepto()">No aceptó</button><button class="btn sm g" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');enviarCuentaWA()">💬 Cuenta</button><button class="btn sm p" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');aceptoPedir()">✓ Aceptó · a cocina</button></div>`; }
-  const lleva = o.canal === "recojo" || o.canal === "delivery", enCocina = o.items.some(i => i.enviado), pend = pendientesEnvio(o).length;
-  return `<div class="oc ${cls}" data-q="${esc(plain([o.nro, "n" + o.nro, "#" + o.num, o.num, o.pedidoId, o.cliente?.nombre, o.cliente?.tel, o.cliente?.dir, o.cliente?.ref, o.cliente?.refCasa, o.cliente?.geo, o.comp].filter(Boolean).join(" ")))}" data-nro="${o.nro || ""}" data-num="${o.num}"><h4><span>${o.nro ? `<b style="background:var(--az);color:#fff;border-radius:8px;padding:1px 8px;margin-right:6px">N° ${o.nro}</b>` : ""}${esc(etiquetaOrden(o))}${o.adicionalDe ? ` <span class="chip w">Adic. de N° ${esc(o.adicionalDe)}</span>` : ""} ${o.medio && MEDIOS[o.medio] ? `<span class="chip b">${MEDIOS[o.medio][1]} ${MEDIOS[o.medio][0]}</span>` : ""}</span><span style="color:var(--az2);white-space:nowrap">${S(totalOrden(o))}</span></h4>
-    ${o.cliente?.tel ? `<div class="muted">📞 ${esc(o.cliente.tel)}${o.tomadoPor ? " · tomó: " + esc(o.tomadoPor) : ""}</div>` : o.tomadoPor ? `<div class="muted">Tomó: ${esc(o.tomadoPor)}</div>` : ""}${extra}
-    <div class="muted">${o.items.map(i => (i.cantidad > (i.enviado || 0) && i.enviado ? `<b style="color:var(--warn)">${i.cantidad}× ${esc(i.nombre)} (+${i.cantidad - i.enviado} sin confirmar)</b>` : i.cantidad + "× " + esc(i.nombre))).join(", ") || "Sin platos"}</div>
-    ${o.cremas && cremasTxt(o) ? `<div class="muted"><i>Cremas: ${esc(cremasTxt(o))}</i></div>` : ""}
-    <div>${o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
-    ${o.notaPago ? `<div class="notapago">📝 ${esc(o.notaPago)}</div>` : ""}
-    <div class="row" style="margin-top:6px;flex-wrap:wrap">${lleva && !esp ? `<button class="btn sm o" onclick="agregarPlatos('${o.id}')">+ Agregar platos</button>` : ""}
-      ${o.pagado ? "" : `<button class="btn sm" onclick="abrirOrden('${o.id}')">Abrir</button>`}
-      ${enCocina ? `<button class="btn sm" title="Reimprimir comandita de despacho" onclick="imprimir([{printer:impDespacho(),doc:docDespacho(DB.ordenes.find(x=>x.id==='${o.id}')),que:'Despacho',tipo:'caja'}])">🖨️</button>` : ""}
-      ${o.pagado ? "" : `<button class="btn sm p" onclick="irPago('${o.id}')" ${o.items.length && !pend ? "" : "disabled"}>Pagar</button>`}
-      ${enCocina && !pend ? `<button class="btn sm g" onclick="entregar('${o.id}')">Entregado ✓</button>` : ""}</div></div>`;
+    alerta = `<div class="alert ${mn >= 15 ? "err" : ""}" style="margin:6px 0 0">⏳ ${esAdicional(o) && o.confirmacion !== "enviada" ? "Platos adicionales sin confirmar: manda la cuenta actualizada." : o.confirmacion === "enviada" ? `Cuenta enviada por WhatsApp hace ${mn} min. Esperando que el cliente confirme.` : "Aún no se confirma con el cliente. No está en cocina."}</div>`;
+    acciones = `<div class="row"><button class="btn sm" style="color:var(--err)" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');noAcepto()">No aceptó</button><button class="btn sm g" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');enviarCuentaWA()">💬 Cuenta</button><button class="btn sm p" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');aceptoPedir()">✓ Aceptó · a cocina</button></div>`; }
+  const est = o.canal === "delivery" ? estDel(o) : "";
+  return `<div class="oc ${cls}" data-q="${esc(plain([codOrden(o), o.nro, "n" + o.nro, "#" + o.num, o.num, o.pedidoId, c.nombre, c.tel, c.dir, c.ref, c.refCasa, c.geo, o.comp].filter(Boolean).join(" ")))}" data-nro="${o.nro || ""}" data-num="${o.num}">
+    <div class="ocH"><span class="ocC">${esc(codOrden(o))}</span><div class="ocT"><b>${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))}</b><small>${o.nro ? "Orden N° " + o.nro + " · " : ""}${o.medio && MEDIOS[o.medio] ? MEDIOS[o.medio][0] + " " + MEDIOS[o.medio][1] : ""}${o.adicionalDe ? " · Adic. de N° " + esc(o.adicionalDe) : ""}</small></div><span class="ocTot">${S(totalOrden(o))}</span></div>
+    <div class="ocB">
+      ${c.tel || o.tomadoPor ? `<div class="ocL">${c.tel ? "📞 " + esc(c.tel) : ""}${c.tel && o.tomadoPor ? " · " : ""}${o.tomadoPor ? "tomó: " + esc(o.tomadoPor) : ""}</div>` : ""}${datos}
+      <div class="ocP">${o.items.map(i => `<div>${i.cantidad > (i.enviado || 0) && i.enviado ? `<b style="color:var(--warn)">${i.cantidad}× ${esc(i.nombre)} (+${i.cantidad - i.enviado} sin confirmar)</b>` : `<b>${i.cantidad}×</b> ${esc(i.nombre)}`}${i.extras ? `<small> · ${esc(i.extras.replace(/\s*\(\+S\/[^)]*\)/g, ""))}</small>` : ""}</div>`).join("") || '<span class="muted">Sin platos</span>'}</div>
+      ${o.cremas && cremasTxt(o) ? `<div class="ocL"><i>Cremas: ${esc(cremasTxt(o))}</i></div>` : ""}
+      <div style="margin-top:4px">${o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
+      ${o.notaPago ? `<div class="notapago">📝 ${esc(o.notaPago)}</div>` : ""}${alerta}
+    </div>
+    <div class="ocF">${estados}${acciones}
+      <div class="row">${c.tel && o.canal === "delivery" ? `<a class="btn sm g" title="WhatsApp al cliente" style="text-decoration:none;flex:0 0 auto" target="_blank" href="${waLink(c.tel, `Hola ${c.nombre || ""}, tu pedido ${codOrden(o)} de Otosan Ichi ${est === "en_camino" ? "ya está en camino 🛵. ¡Gracias por tu preferencia!" : "está en preparación 🍜"}. Total: ${S(totalOrden(o))}`)}">💬</a>` : ""}
+        ${lleva && !esp ? `<button class="btn sm o" onclick="agregarPlatos('${o.id}')">+ Agregar</button>` : ""}
+        ${o.pagado ? "" : `<button class="btn sm" onclick="abrirOrden('${o.id}')">Abrir</button>`}
+        ${enCocina ? `<button class="btn sm" style="flex:0 0 auto" title="Reimprimir comandita de despacho" onclick="imprimir([{printer:impDespacho(),doc:docDespacho(DB.ordenes.find(x=>x.id==='${o.id}')),que:'Despacho',tipo:'caja'}])">🖨️</button>` : ""}
+        ${o.pagado ? "" : `<button class="btn sm p" onclick="irPago('${o.id}')" ${o.items.length && !pend ? "" : "disabled"}>Pagar</button>`}</div>
+      ${enCocina && !pend ? `<button class="btn g ocE" onclick="entregar('${o.id}')">✓ Entregado</button>` : ""}
+    </div></div>`;
 }
 let HQ = "";
 function vEntregados(m) {
@@ -10149,14 +10187,14 @@ function estadoParaMozos() {
   const quien = o => [...new Set([o.mozo, o.tomadoPor, ...o.items.map(i => i.por)].filter(Boolean))].join(", ");
   const mesas = DB.ordenes.filter(o => o.canal === "salon").map(o => ({ mesa: o.mesa, orden: o.id, cuenta: o.cuenta || 1, propina: Number(o.propina || 0), mozo: quien(o), personas: o.personas || 0, items: itemsPub(o),
     total: totalOrden(o), desde: o.creado, precuenta: !!o.precuenta, pend: o.items.some(i => i.cantidad > (i.enviado || 0)), listo: typeof ordenLista === "function" ? !!ordenLista(o.id) : false }));
-  const llevar = DB.ordenes.filter(o => o.canal === "recojo" || o.canal === "delivery").map(o => ({ orden: o.id, canal: o.canal, nro: o.nro || o.num, mozo: quien(o), ...hitosOrden(o), propina: Number(o.propina || 0), cliente: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", dir: o.cliente?.dir || "", ref: o.cliente?.ref || "" },
+  const llevar = DB.ordenes.filter(o => o.canal === "recojo" || o.canal === "delivery").map(o => ({ orden: o.id, canal: o.canal, cod: codOrden(o), nro: o.nro || o.num, mozo: quien(o), ...hitosOrden(o), propina: Number(o.propina || 0), cliente: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", dir: o.cliente?.dir || "", ref: o.cliente?.ref || "" },
     items: itemsPub(o), total: totalOrden(o), desde: o.creado, pagado: !!o.pagado, estado: o.estadoPed || "", costo: Number(o.delivery?.costo || 0) }));
   const esperas_ = esperas().map((o, k) => ({ orden: o.id, turno: k + 1, nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", personas: o.personas || 0, desde: o.creado, cotizado: o.cotizado || 0,
     prefs: o.prefs || [], mozo: quien(o), avisado: o.avisado || null, items: itemsPub(o), total: totalOrden(o) }));
   const entregados = (DB.pedHist || []).filter(o => (o.canal === "recojo" || o.canal === "delivery") && Date.now() - new Date(o.entregado || o.entregadoAt || o.creado) < 5 * 3600e3)   /* historial = 1 turno (5 h) */.slice(-30)
     /* el historial guarda los platos como texto ("2× Pollo, 1× Chaufa"): antes esto rompía la publicación y la app dejaba de actualizarse */
     .map(o => { const its = Array.isArray(o.items) ? o.items.map(i => ({ q: i.cantidad ?? i.q, n: i.nombre ?? i.n })) : String(o.items || "").split(/,\s*(?![^(]*\))/).filter(Boolean).map(t => { const m = t.match(/^(\d+)×\s*(.*)$/); return m ? { q: +m[1], n: m[2] } : { q: 1, n: t }; });
-      return { orden: o.id, canal: o.canal, nro: o.nro || o.num, mozo: [...new Set([o.mozo, o.tomadoPor].filter(Boolean))].join(", "), paso: "entregado", hitos: { entregado: o.entregado || o.entregadoAt || "" },
+      return { orden: o.id, canal: o.canal, cod: (o.canal === "delivery" ? "D-" : "R-") + String(o.num || 0).padStart(3, "0"), nro: o.nro || o.num, mozo: [...new Set([o.mozo, o.tomadoPor].filter(Boolean))].join(", "), paso: "entregado", hitos: { entregado: o.entregado || o.entregadoAt || "" },
         cliente: { nombre: typeof o.cliente === "string" ? o.cliente : o.cliente?.nombre || "" }, items: its, total: Number(o.total || 0), desde: o.creado, pagado: !!o.pagado }; });
   const y = yapeCfg();
   /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
