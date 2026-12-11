@@ -6077,7 +6077,7 @@ const D = { t: (s, o = {}) => ({ t: "text", s: String(s ?? ""), ...o }), hr: () 
 function qrDataURL(txt) { try { const q = qrcode(0, "M"); q.addData(txt); q.make(); return q.createDataURL(4, 2); } catch { return ""; } }
 function docHTML(doc, ancho = "80mm") {
   return `<div class="tk ${ancho === "58mm" ? "w58" : ""}">` + doc.map(x => {
-    const cls = [x.a === "c" ? "c" : x.a === "r" ? "r" : "", x.b ? "b" : "", x.big ? "big" : "", x.xl ? "xl" : ""].join(" ");
+    const cls = [x.a === "c" ? "c" : x.a === "r" ? "r" : "", x.b ? "b" : "", x.big ? "big" : "", x.xl ? "xl" : "", x.tall ? "tall" : ""].join(" ");
     if (x.t === "text") return `<div class="${cls}" ${x.sm ? 'style="font-size:10px"' : ""}>${esc(x.s) || "&nbsp;"}</div>`;
     if (x.t === "hr") return `<div class="hr"></div>`;
     if (x.t === "row") return `<div class="rw ${cls}"><span>${esc(x.l)}</span><span>${esc(x.r)}</span></div>`;
@@ -6093,7 +6093,7 @@ function epWrap(t, n) { const ws = epT(t).split(" ").filter(Boolean), out = []; 
 function docESC(doc, cols = 48, gaveta = false, qrTam = "pequeno") {
   let s = ESC + "@" + ESC + "t\x02" + (gaveta ? ESC + "p\x00\x19\xFA" : "");
   for (const x of doc) {
-    s += ESC + "a" + String.fromCharCode(x.a === "c" ? 1 : x.a === "r" ? 2 : 0) + ESC + "E" + (x.b || x.big ? "\x01" : "\x00") + GS + "!" + (x.big ? "\x11" : "\x00");
+    s += ESC + "a" + String.fromCharCode(x.a === "c" ? 1 : x.a === "r" ? 2 : 0) + ESC + "E" + (x.b || x.big || x.tall ? "\x01" : "\x00") + GS + "!" + (x.big ? "\x11" : x.tall ? "\x01" : "\x00");
     const n = x.big ? Math.floor(cols / 2) : cols;
     if (x.t === "text") s += epWrap(x.s, n).map(l => l + "\n").join("");
     else if (x.t === "hr") s += "-".repeat(cols) + "\n";
@@ -6104,7 +6104,7 @@ function docESC(doc, cols = 48, gaveta = false, qrTam = "pequeno") {
   }
   return s + ESC + "E\x00" + GS + "!\x00\n\n\n\n" + GS + "V\x41\x03";
 }
-const TK_CSS = `.tk{width:72mm;font-family:"Courier New",Courier,monospace;font-size:11.5px;color:#000;line-height:1.3}.tk.w58{width:48mm;font-size:10.5px}.c{text-align:center}.r{text-align:right}.b{font-weight:bold}.big{font-size:15px;font-weight:bold}.hr{border-top:1px dashed #000;margin:4px 0}.rw{display:flex;justify-content:space-between}img.lg{max-width:46mm;max-height:22mm;display:block;margin:0 auto 4px}img.qr{width:30mm;height:30mm;display:block;margin:6px auto}`;
+const TK_CSS = `.tk{width:72mm;font-family:"Courier New",Courier,monospace;font-size:11.5px;color:#000;line-height:1.3}.tk.w58{width:48mm;font-size:10.5px}.c{text-align:center}.r{text-align:right}.b{font-weight:bold}.big{font-size:15px;font-weight:bold}.hr{border-top:1px dashed #000;margin:4px 0}.tall{font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;font-size:17px;font-weight:900;line-height:1.25;letter-spacing:.3px;margin:2px 0}.rw{display:flex;justify-content:space-between}img.lg{max-width:46mm;max-height:22mm;display:block;margin:0 auto 4px}img.qr{width:30mm;height:30mm;display:block;margin:6px auto}`;
 
 /* ---------------- QZ Tray: usa el MISMO certificado que el Admin si están en la misma PC/dirección ---------------- */
 const qzCert = () => localStorage.getItem("otosan_qz_cert") || "", qzKey = () => localStorage.getItem("otosan_qz_key") || "";
@@ -6245,6 +6245,8 @@ function docComprobante(c) {
   d.push(D.hr(), D.t("¡Gracias por su preferencia!", { a: "c" }));
   return d;
 }
+/* "2x Wantán Frito (4 und) (+S/ 10.00)" → [{q: 2·cantidad, n: "Wantán Frito (4 und)"}] sin precio */
+function guarLineas(i) { return String(i.extras || "").split(/,\s*(?![^(]*\))/).map(t => t.trim()).filter(Boolean).map(t => { t = t.replace(/\s*\(\+\s*S\/[^)]*\)/g, "").trim(); const m = t.match(/^(\d+)\s*x\s+(.*)$/i); return { q: (m ? +m[1] : 1) * (Number(i.cantidad) || 1), n: m ? m[2] : t }; }); }
 /* comanda con el mismo contenido que imprime el Admin */
 function docComanda(info, items, area, tipo = "") {
   const d = [];
@@ -6260,8 +6262,9 @@ function docComanda(info, items, area, tipo = "") {
   if (info.personas) d.push(D.t("N° de personas: " + info.personas, { b: true }));
   if (info.otras?.length) d.push(D.t("También en: " + info.otras.join(", ")));
   d.push(D.hr());
-  const big = Number(CFG.app.formatoComanda) !== 1;
-  items.forEach(i => { d.push(D.t(`${i.cantidad}x ${i.pos ? "P" + i.pos + " · " : ""}${i.nombre}${i.llevar ? "  [PARA LLEVAR]" : ""}`, { big, b: true })); if (i.extras && CFG.app.detallesModificadores) d.push(D.t("   > " + i.extras, { b: true })); if (i.nota) d.push(D.t("   ! NOTA: " + i.nota, { b: true })); if (i.motivo) d.push(D.t("   Motivo: " + i.motivo)); });
+  /* cocina: letra alta y en negrita, en mayúsculas, sin precios; cada acompañamiento con su cantidad */
+  items.forEach(i => { d.push(D.t(`${i.cantidad}  ${i.pos ? "P" + i.pos + " · " : ""}${String(i.nombre).toUpperCase()}`, { tall: true, b: true })); if (i.llevar) d.push(D.t("    ** PARA LLEVAR **", { b: true }));
+    guarLineas(i).forEach(g => d.push(D.t(`   + ${g.q} ${g.n.toUpperCase()}`, { tall: true, b: true }))); if (i.nota) d.push(D.t("   ** " + i.nota.toUpperCase() + " **", { b: true })); if (i.motivo) d.push(D.t("   Motivo: " + i.motivo)); });
   d.push(D.hr());
   if (info.recoge) d.push(D.t("RECOGE: " + info.recoge, { b: true }));
   if (info.entrega) d.push(D.t("DELIVERY: " + info.entrega, { b: true }));
@@ -8300,12 +8303,19 @@ const cliNorm = c => ({ id: c.id || "", nombre: c.nombre || c.razon_social || c.
 function todosClientes() {
   const m = new Map(), key = c => telN(c.tel) || c.doc || plain(c.nombre);
   [...DB.clientes.map(cliNorm), ...(CLIS_SB || []).map(cliNorm)].forEach(c => { const k = key(c); if (!k) return; const p = m.get(k) || {}; m.set(k, { ...p, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v)) }); });
-  return [...m.values()];
+  /* siempre con todos los campos (antes un cliente sin documento rompía la búsqueda por número) */
+  return [...m.values()].map(c => ({ ...c, nombre: c.nombre || "", doc: String(c.doc || ""), tel: String(c.tel || "") }));
 }
 let CLIS_VIS = [];
 function pintarClientes() {
   const q = plain($("#clQ")?.value || ""), qd = q.replace(/\D/g, "");
-  CLIS_VIS = todosClientes().filter(c => !q || plain(c.nombre).includes(q) || (qd.length >= 3 && (c.doc.includes(qd) || telN(c.tel).includes(qd)))).sort((a, b) => (a.nombre || "~").localeCompare(b.nombre || "~")).slice(0, 60);
+  /* se va filtrando mientras escribes: nombre, DNI, RUC o celular */
+  const soloNum = qd && /^[\d\s+-]+$/.test($("#clQ")?.value || "");
+  const pun = c => { const d = String(c.doc || ""), t = telN(c.tel);
+    if (!q) return 1;
+    if (soloNum) return (t.startsWith(qd) || d.startsWith(qd)) ? 3 : (t.includes(qd) || d.includes(qd)) ? 2 : 0;
+    return plain(c.nombre).startsWith(q) ? 3 : plain(c.nombre).includes(q) ? 2 : (qd.length >= 3 && (d.includes(qd) || t.includes(qd))) ? 1 : 0; };
+  CLIS_VIS = todosClientes().map(c => [pun(c), c]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || (a[1].nombre || "~").localeCompare(b[1].nombre || "~")).map(x => x[1]).slice(0, 60);
   $("#clL").innerHTML = CLIS_VIS.map((c, k) => `<div class="clrow" onclick="elegirCliente(${k})"><span class="ci">${ico("clientes", 22)}</span><div style="flex:1;min-width:0"><div class="cn">${esc(c.nombre || "----")}</div>
       <div class="cd2">${c.doc ? (c.doc.length === 11 ? "RUC" : "DNI") + esc(c.doc) : "<i>Sin documento</i>"}${c.tel ? " · 💬 " + esc(c.tel) : ""}</div></div><button class="ced" onclick="event.stopPropagation();formCliente(CLIS_VIS[${k}])">✎ Editar</button></div>`).join("")
     || `<div class="empty" style="padding:20px">${ico("clientes", 50)}<span>No se encontró “${esc($("#clQ")?.value || "")}”.</span><button class="btn p" onclick="formCliente({nombre:/\\d/.test($('#clQ').value)?'':$('#clQ').value,tel:/^\\d{9}$/.test($('#clQ').value.trim())?$('#clQ').value.trim():''})">+ Crear nuevo cliente</button></div>`;
