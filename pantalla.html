@@ -282,6 +282,12 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .pauBox{background:#fffbeb;border:2px solid #fcd34d;border-radius:16px;padding:12px 14px;margin-bottom:16px}.pauBox h3{margin:0 0 10px;color:#92400e}
 .oc.pau{border-left:5px solid #f59e0b}.oc.pau.late{border-left-color:#dc2626}.pauT{background:#f59e0b;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px}.oc.pau.late .pauT{background:#dc2626}
 .pauIt{margin:6px 0;font-size:14px;line-height:1.5}.pauTot{display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:6px;margin-bottom:8px}
+.ft.c4{grid-template-columns:.85fr 1fr 1fr 1.25fr}
+.ft .pz{color:#b45309;background:#fffbeb;font-size:13px}.ft .pz{font-size:20px;line-height:1}.ft .pz span{font-size:13px;font-weight:700}.ft .pz:hover{background:#fef3c7}
+.it{position:relative}.it[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50px;top:calc(100% - 6px);z-index:30;background:#1f2937;color:#fff;font-size:13px;font-weight:600;line-height:1.6;padding:8px 14px;border-radius:10px;white-space:pre;box-shadow:0 8px 22px #0005;pointer-events:none;min-width:150px}
+.it[data-tip]:hover::before{content:"";position:absolute;left:62px;top:calc(100% - 12px);border:6px solid transparent;border-bottom-color:#1f2937;z-index:30;pointer-events:none}
+.it.up[data-tip]:hover::after{top:auto;bottom:calc(100% - 6px)}.it.up[data-tip]:hover::before{top:auto;bottom:calc(100% - 12px);border-bottom-color:transparent;border-top-color:#1f2937}
+.delBox{margin-top:14px;border:2px solid #bfdbfe;background:#f8fbff;border-radius:14px;padding:4px 14px 14px}.delT{font-weight:800;color:#1d4ed8;margin-top:10px;font-size:15px}
 </style>
 </head>
 <body>
@@ -7205,8 +7211,8 @@ function modalGuarniciones(p, gs) {
     const taperU = sal && sel.llevar && conTaper ? tp : 0, unit = r2(pPrecio(p) + extra + taperU), total = r2(unit * cant);
     modal(`<div class="ag-hd">${im ? `<img src="${esc(cld(im))}" onerror="this.remove()">` : `<div class="ag-ph">🍜</div>`}<div class="ag-tt"><h3>${esc(p.nombre)}</h3><span>${S(pPrecio(p))}</span></div><button class="ag-x" onclick="cerrarModal()">${ico("x")}</button></div>
       <div class="ag-bd">
-      ${ob.length ? `<section class="ag-sec"><div class="ag-t">🍚 Elige la guarnición <span class="ag-req">Obligatorio</span></div><div class="ag-ops">${ob.map((g, k) => `<button class="ag-op ${sel.ob === g ? "on" : ""}" onclick="GSEL('ob',${k})"><span>${esc(g.nombre)}</span><small>${g.precio ? "+" + S(g.precio) : "Incluido"}</small></button>`).join("")}</div><div class="err" id="gErr"></div></section>` : ""}
-      ${op.length ? `<section class="ag-sec"><div class="ag-t">➕ Extras <span class="ag-opt">Opcional</span></div>${op.map((g, k) => { const q = sel.op[k]?.q || 0;
+      ${ob.length ? `<section class="ag-sec"><div class="ag-t">🍚 Elige el acompañamiento <span class="ag-req">Obligatorio</span></div><div class="ag-ops">${ob.map((g, k) => `<button class="ag-op ${sel.ob === g ? "on" : ""}" onclick="GSEL('ob',${k})"><span>${esc(g.nombre)}</span><small>${g.precio ? "+" + S(g.precio) : "Incluido"}</small></button>`).join("")}</div><div class="err" id="gErr"></div></section>` : ""}
+      ${op.length ? `<section class="ag-sec"><div class="ag-t">🍚 Acompañamientos <span class="ag-opt">Opcional</span></div>${op.map((g, k) => { const q = sel.op[k]?.q || 0;
         return `<div class="ag-ex ${q ? "on" : ""}"><span class="n">${esc(g.nombre)}</span><span class="pr ${g.precio ? "" : "free"}">${g.precio ? "+" + S(g.precio) : "Gratis"}</span><div class="ag-st"><button onclick="GSEL('op',${k},-1)" ${q ? "" : "disabled"}>−</button><b>${q}</b><button onclick="GSEL('op',${k},1)">+</button></div></div>`; }).join("")}</section>` : ""}
       ${sal ? `<section class="ag-sec ag-ll ${sel.llevar ? "on" : ""}" onclick="GSEL('llevar')"><div class="ag-lli">🥡</div><div style="flex:1"><b>Para llevar</b><small>${conTaper ? `Se suma el taper: +${S(tp)} por plato` : "Este producto no lleva taper"}</small></div><span class="ag-sw ${sel.llevar ? "on" : ""}"><i></i></span></section>` : ""}
       <section class="ag-sec"><div class="ag-t">📝 Nota para cocina</div>
@@ -7270,6 +7276,20 @@ function tarjetaPausa(o) {
 }
 /* refresca los minutos de espera cada 30 s (sin molestar si estás escribiendo o con una ventana abierta) */
 if (!KIOSK) setInterval(() => { if (["recojo", "delivery"].includes(VIEW) && document.querySelector(".pauBox") && !$("#modalRoot").innerHTML && !document.activeElement?.matches("input,textarea,select")) render(); }, 30000);
+
+/* nota al pasar el mouse por un plato: quién lo pidió, a qué hora y en qué estado está */
+function estadoItem(i, o) {
+  if (!i.enviado) return "⏳ Aún no se manda a cocina";
+  const ts = kdsLeer().filter(t => t.ordenId === o.id && t.tipo !== "anulacion" && (t.items || []).some(x => x.nombre === i.nombre));
+  if (ts.length && ts.every(t => t.estado === "listo")) return "✅ Ya está servido";
+  return "🔥 Está en cocina";
+}
+function tipItem(i, o) {
+  const por = String(i.por || "").replace(/[()]/g, "").trim(), caja = /^caj/i.test(por);
+  const nc = por.replace(/^Cajero\s+|^Caja\s*/i, "").split(" ")[0], quien = caja ? "🧾 Caja" + (nc ? " · " + nc : "") : por ? "👤 " + nomCorto(por).split(" ")[0] + (i.deMozo ? " · por app" : "") : i.deMozo ? "👤 Mozo · por app" : "";
+  return [quien, i.t ? "🕒 " + hora(i.t) : "", estadoItem(i, o)].filter(Boolean).join("\n");
+}
+if (!KIOSK) document.addEventListener("mouseover", e => { const it = e.target.closest?.(".it[data-tip]"); if (!it) return; const box = it.closest(".its") || document.body; it.classList.toggle("up", it.getBoundingClientRect().bottom + 95 > box.getBoundingClientRect().bottom); });
 
 /* =====================================================================
    ESCRITORIO — tablero como Restaurant.pe, pero con los pedidos reales de Supabase
@@ -7396,12 +7416,12 @@ function clickMesa(code) {
 }
 function abrirMesa(code, rsvId) {
   const mz = mozos(), r = DB.reservas.find(x => x.id === rsvId);
-  if (!CFG.app.pedirPersonas && mz.length <= 1) { const o = nuevaOrden("salon", { mesa: code, mozo: mz[0] || "", personas: r?.personas || 0 }); return abrirOrden(o.id); }
-  modal(`<h3>Abrir mesa ${code} <button onclick="cerrarModal()">${ico("x")}</button></h3><label>Mozo</label>
-    <div class="grid g2">${mz.map((n, i) => `<button class="bigb ${i === 0 ? "act" : ""}" style="font-size:15px;padding:14px" data-mz="${esc(n)}" onclick="$$('[data-mz]').forEach(b=>b.classList.remove('act'));this.classList.add('act')">${esc(n)}</button>`).join("")}</div>
+  /* la mesa abierta desde la caja queda a nombre de la caja: no se pregunta mozo (el mozo que pida por la app queda registrado solo) */
+  if (!CFG.app.pedirPersonas) { const o = nuevaOrden("salon", { mesa: code, mozo: "", personas: r?.personas || 0, cliente: r ? { nombre: r.nombre, tel: r.tel } : {} }); if (r) { r.llego = true; saveDB(); } return abrirOrden(o.id); }
+  modal(`<h3>Abrir mesa ${code} <button onclick="cerrarModal()">${ico("x")}</button></h3><div style="display:none">${mz.map((n, i) => `<button class="bigb ${i === 0 ? "act" : ""}" style="font-size:15px;padding:14px" data-mz="${esc(n)}" onclick="$$('[data-mz]').forEach(b=>b.classList.remove('act'));this.classList.add('act')">${esc(n)}</button>`).join("")}</div>
     ${CFG.app.pedirPersonas ? `<label>Cantidad de personas</label><div class="chips">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => `<button data-pers="${n}" class="${n === (r?.personas || 2) ? "act" : ""}" onclick="$$('[data-pers]').forEach(b=>b.classList.remove('act'));this.classList.add('act')">${n}</button>`).join("")}</div>` : ""}
     <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="abrM">Abrir mesa</button></div>`);
-  $("#abrM").onclick = () => { const o = nuevaOrden("salon", { mesa: code, mozo: $("[data-mz].act")?.dataset.mz || "", personas: Number($("[data-pers].act")?.dataset.pers || 0), cliente: r ? { nombre: r.nombre, tel: r.tel } : {} });
+  $("#abrM").onclick = () => { const o = nuevaOrden("salon", { mesa: code, mozo: "", personas: Number($("[data-pers].act")?.dataset.pers || 0), cliente: r ? { nombre: r.nombre, tel: r.tel } : {} });
     if (r) { r.llego = true; saveDB(); } cerrarModal(); abrirOrden(o.id); };
 }
 function abrirOrden(id) { ORDEN = DB.ordenes.find(o => o.id === id); if (!ORDEN) return; VIEW = "orden"; EDCAT = null; EDTAB = "cat"; BUSQ = ""; MODO_AGOTAR = false; render(); }
@@ -7514,28 +7534,25 @@ function vOrden(m) {
   const c0 = o.cliente || {}, cli = c0.nombre || c0.doc || c0.tel ? `${esc(c0.nombre || "")} ${c0.tel ? `<span class="muted">· ${esc(c0.tel)}</span>` : ""}${c0.doc ? ` <span class="muted">· ${esc(c0.doc)}</span>` : ""}${o.canal === "delivery" ? `<br><span class="muted">📍 ${esc(c0.dir || "falta dirección")}</span>` : ""}` : "Selecciona un cliente";
   const faltan = faltanDatos(o), chk = pend.length > 0 && !todas;
   const fila = ({ i, c }) => { const mia = c === o, pos = o.porPos && i.pos ? i.pos : 0;
-    return `<div class="it ${chk ? "ck" : ""}" ${mia ? `onclick="modalItem('${i.key}')"` : 'style="cursor:default;opacity:.85"'}>
+    const tip = tipItem(i, c);
+    return `<div class="it ${chk ? "ck" : ""}" ${tip ? `data-tip="${esc(tip)}"` : ""} ${mia ? `onclick="modalItem('${i.key}')"` : 'style="cursor:default;opacity:.85"'}>
       ${chk ? `<div onclick="event.stopPropagation()">${i.cantidad > (i.enviado || 0) ? `<input type="checkbox" ${i.hold ? "" : "checked"} onchange="ORDEN.items.find(x=>x.key==='${i.key}').hold=!this.checked;saveDB();render()" title="Enviar a cocina">` : ""}</div>` : ""}
       <div class="q" onclick="event.stopPropagation()">${mia ? `<button onclick="cant('${i.key}',1)">+</button><span>${i.cantidad}</span><button onclick="cant('${i.key}',-1)">−</button>` : `<span>${i.cantidad}</span>`}</div>
       <div><div class="nm">${todas ? `<span class="tag ar">C${c.cuenta || 1}</span> ` : ""}${pos ? `<span class="tag ar">P${pos}</span> ` : ""}${esc(i.nombre)}${i.enviado ? `<span class="tag env">✓${i.enviado < i.cantidad ? " " + i.enviado : ""}</span>` : ""}${i.cortesia ? '<span class="tag ct">CORTESÍA</span>' : ""}</div>
         ${i.extras ? `<span class="nt">${esc(i.extras)}</span>` : ""}${i.nota ? `<span class="nt" style="background:#fff3df;color:#b45309">${esc(i.nota)}</span>` : ""}
-        <div class="lv">${i.llevar ? "🥡 Para llevar" : "🍽️ Aquí"} · ${esc(areaDe(i.nombre, i.producto_id))}${o.porPos && i.por ? ` · ${esc(nomCorto(i.por).split(" ")[0])}` : ""}</div></div>
+        ${i.llevar ? '<div class="lv">🥡 Para llevar</div>' : ""}</div>
       <div class="pr">${i.desc ? `<s>${lineBase(i).toFixed(2)}</s>` : ""}S/ ${lineTot(i).toFixed(2)}</div></div>`; };
   let filas;
   if (o.porPos && !todas) { const g = {}; lista.forEach(x => (g[x.i.pos || 0] = g[x.i.pos || 0] || []).push(x));
     filas = Object.keys(g).sort((a, b) => a - b).map(p => `<div class="poshd">${+p ? "Posición " + p : "Sin posición"}</div>` + g[p].map(fila).join("")).join(""); }
-  else { /* rondas: cada grupo muestra una sola vez quién pidió y a qué hora */
-    const G = [], idx = {};
-    lista.forEach(x => { const t = x.i.t ? new Date(x.i.t) : null, k = (x.i.por || "") + "|" + (t ? Math.floor(t.getTime() / 60000) : "");
-      if (!(k in idx)) { idx[k] = G.length; G.push({ por: x.i.por, t, app: !!x.i.deMozo, L: [] }); } G[idx[k]].L.push(x); });
-    filas = G.map(g => (g.por || g.t ? `<div class="ronda"><span>${/^caj/i.test(g.por || "") ? "🧾 Caja · " + esc(String(g.por).replace(/^Cajero\s+|^Caja\s*/i, "").replace(/[()]/g, "") || "Caja") : "👤 " + esc(nomCorto(g.por || "—"))}${g.app ? ' <small>📱 app</small>' : ""}</span><span>${g.t ? hora(g.t) : ""}</span></div>` : "") + g.L.map(fila).join("")).join(""); }
+  else filas = lista.map(fila).join("");   /* quién pidió y a qué hora: se ve al pasar el mouse sobre el plato */
   m.innerHTML = `<div class="ped"><div class="cart">
      <div class="hd"><div style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1"><h2>${sal ? "🪑 " : ""}${esc(tit)}</h2>
          ${sal ? `<div class="muted" style="cursor:pointer;line-height:1.5" onclick="editarCabecera()">🧑‍🍳 <b>Mozo:</b> ${esc(o.mozo || "—")}<br>👥 <b>Cant. Personas:</b> ${o.personas || "—"}</div>` : ""}
          ${DB.caja.abierta && !DB.caja.cajero ? `<button class="pidechip" style="border-color:#f59e0b;background:#fffbeb;color:#92400e;cursor:pointer" onclick="asignarCajeroTurno()">⚠️ Elige el cajero responsable del turno</button>` : `<span class="pidechip" title="Se pone solo: el cajero que abrió la caja. Queda guardado en cada plato.">🔒 Pide: <b>${esc(nomCorto(quienPide(o)))}</b></span>`}</div>
          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${sal ? (ctas.length > 1 ? `<button class="btn sm o" onclick="dividirCuentas()">⑂ Editar cuentas</button>` : "") : `<button class="btn sm o" onclick="opcionesOrden()">⋮ Opciones</button>`}
            ${sal ? `<label class="ck" style="margin:0;font-size:12.5px;color:var(--sub)">${tg(o.porPos, "ORDEN.porPos=!ORDEN.porPos;saveDB();render()")} Por posición</label>` : ""}</div></div>
-       ${o.medio && MEDIOS[o.medio] ? `<div style="margin:4px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip b" style="cursor:pointer" onclick="cambiarMedio()">${MEDIOS[o.medio][1]} Pedido ${MEDIOS[o.medio][2]} ✎</span><span class="chip" style="cursor:pointer" onclick="editarCabecera()">✍️ ${esc(o.tomadoPor || "¿quién tomó?")} ✎</span></div>` : ""}
+       ${o.medio && MEDIOS[o.medio] ? `<div style="margin:4px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip b" style="cursor:pointer" onclick="cambiarMedio()">${MEDIOS[o.medio][1]} Pedido ${MEDIOS[o.medio][2]} ✎</span><span class="chip">${o.items.some(i => i.deMozo) && o.mozo ? "📱 " + esc(nomCorto(o.mozo)) + " (app)" : "🧾 " + esc(/^caj/i.test(o.tomadoPor || "") ? o.tomadoPor : cajeroActual())}</span></div>` : ""}
        ${!sal ? `<div class="muted" style="cursor:pointer" onclick="editarCabecera()">${o.canal === "delivery" ? `Envío <b>${S(o.delivery?.costo || 0)}</b>${o.delivery?.km ? ` (${Number(o.delivery.km).toFixed(1)} km)` : ""}${o.delivery?.motorizado ? " · 🛵 " + esc(o.delivery.motorizado) : ""}` : o.recojo?.hora ? `Recoge: <b>${hora(o.recojo.hora)}</b> (${o.recojo.tipo === "programado" ? "programado" : "lo antes posible"}) ✎` : `Caja: <b>${esc(CFG.caja)}</b>`} · ${mins(o.creado)} min${o.pedidoId ? " · " + esc(o.pedidoId) : ""}</div>` : ""}</div>
      ${sal && ctas.length > 1 ? `<div class="subcts"><div class="muted" style="font-size:12px;margin-bottom:6px">ⓘ <span style="color:var(--az2)">Selecciona la subcuenta que deseas pagar.</span> Los descuentos ahora son independientes.</div><div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="sct ${todas ? "act" : ""}" onclick="VERTODAS=true;render()"><b>TODAS</b><span>${ctas.reduce((a, c) => a + c.items.reduce((x, i) => x + i.cantidad, 0), 0)} ped.</span></button>
@@ -7550,11 +7567,11 @@ function vOrden(m) {
      ${o.items.length && sal && !todas ? `<div class="llev"><button onclick="todosLlevar(!ORDEN.items.every(i=>i.llevar))">🥡 ${o.items.every(i => i.llevar) ? "Marcar todos para comer aquí" : "Marcar todos para llevar"}</button></div>` : ""}
      ${o.items.some(i => i.taper) && !todas ? `<div class="subt" style="color:#b45309;font-weight:600;border-top:1px dashed var(--borde)"><span>🥡 Taper S/ ${precioTaper().toFixed(2)} incluido en ${o.items.filter(i => i.taper).reduce((a, i) => a + i.cantidad, 0)} plato(s)</span><span>${S(o.items.reduce((a, i) => a + (i.taper || 0) * i.cantidad, 0))}</span></div>` : ""}
      <div class="subt"><span>(${nPed} ped.) Subtotal${todas ? " · todas las cuentas" : ""}</span><span>${S(sub)}</span></div>
-     ${!todas && (o.canal === "recojo" || o.canal === "delivery") && pendientesEnvio(o).length ? `<button class="pausaB" onclick="ponerEnEspera()">⏸ Poner en espera <small>el cliente vuelve a llamar / no responde · atiende otros pedidos</small></button>` : ""}
+
      ${todas ? `<div class="ft c3"><button onclick="precuentaTodas()">${ico("print")}Precuenta</button><button onclick="despacho()">${ico("entregados")}Despacho</button><button class="pay" onclick="pagarTodas()">PAGAR<span style="font-size:13px;font-weight:600">${S(sub)}</span></button></div>`
      : esperandoCliente(o) ? `<div class="alert ${o.confirmacion === "enviada" && mins(o.confEnviada) >= 15 ? "err" : "info"}" style="margin:0;border-radius:0">${esAdicional(o) && o.confirmacion !== "enviada" ? `➕ <b>Platos adicionales.</b> Manda la cuenta actualizada por WhatsApp (o díselo por llamada). Cocina recibe solo lo nuevo cuando pulses <b>Aceptó</b>.` : o.confirmacion === "enviada" ? `💬 Cuenta ${esAdicional(o) ? "actualizada " : ""}enviada hace ${mins(o.confEnviada)} min. Cuando el cliente confirme, pulsa <b>Aceptó</b> y recién se manda a cocina.` : o.medio === "llamada" ? "📞 Dile el total por teléfono (o mándale la cuenta por WhatsApp). Si acepta, pulsa <b>Aceptó</b>." : "💬 Mándale la cuenta por WhatsApp. Cocina no recibe nada hasta que el cliente acepte."}</div>
-       <div class="ft c3"><button class="gray" style="color:var(--err)" onclick="noAcepto()">${ico("x")}${esAdicional(o) && o.items.some(i => i.enviado) ? "Quitar adicional" : "No aceptó"}</button><button style="color:#16a34a" onclick="enviarCuentaWA()" ${o.items.length ? "" : "disabled"}>${ico("send")}${o.confirmacion === "enviada" ? "Reenviar cuenta" : esAdicional(o) ? "Cuenta actualizada" : "Cuenta por WhatsApp"}</button><button class="pay" onclick="aceptoPedir()" ${o.items.length ? "" : "disabled"}>✓ Aceptó<span style="font-size:12px;font-weight:600">mandar a cocina</span></button></div>`
-     : nuevos ? `<div class="ft ${o.medio === "persona" ? "c3" : "c2"}"><button class="gray" onclick="cancelarOrden()">${ico("x")}Cancelar pedido</button><button class="${o.medio === "persona" ? "" : "pay"}" onclick="pedir()">${ico("send")}Pedir (${nuevos})</button>${o.medio === "persona" ? `<button class="pay" onclick="irPago('${o.id}')">PAGAR<span style="font-size:13px;font-weight:600">${S(sub)}</span></button>` : ""}</div>`
+       <div class="ft c4"><button class="pz" onclick="ponerEnEspera()" title="El cliente vuelve a llamar o no responde: guárdalo y atiende otros pedidos">⏸️<span>En espera</span></button><button class="gray" style="color:var(--err)" onclick="noAcepto()">${ico("x")}${esAdicional(o) && o.items.some(i => i.enviado) ? "Quitar adicional" : "No aceptó"}</button><button style="color:#16a34a" onclick="enviarCuentaWA()" ${o.items.length ? "" : "disabled"}>${ico("send")}${o.confirmacion === "enviada" ? "Reenviar cuenta" : esAdicional(o) ? "Cuenta actualizada" : "Cuenta por WhatsApp"}</button><button class="pay" onclick="aceptoPedir()" ${o.items.length ? "" : "disabled"}>✓ Aceptó<span style="font-size:12px;font-weight:600">mandar a cocina</span></button></div>`
+     : nuevos ? `<div class="ft ${(o.canal === "recojo" || o.canal === "delivery") ? (o.medio === "persona" ? "c4" : "c3") : o.medio === "persona" ? "c3" : "c2"}">${o.canal === "recojo" || o.canal === "delivery" ? `<button class="pz" onclick="ponerEnEspera()" title="El cliente vuelve a llamar o no responde: guárdalo y atiende otros pedidos">⏸️<span>En espera</span></button>` : ""}<button class="gray" onclick="cancelarOrden()">${ico("x")}Cancelar pedido</button><button class="${o.medio === "persona" ? "" : "pay"}" onclick="pedir()">${ico("send")}Pedir (${nuevos})</button>${o.medio === "persona" ? `<button class="pay" onclick="irPago('${o.id}')">PAGAR<span style="font-size:13px;font-weight:600">${S(sub)}</span></button>` : ""}</div>`
      : `<div class="ft c3"><button onclick="precuenta()" ${o.items.length ? "" : "disabled"}>${ico("print")}Precuenta</button><button onclick="despacho()" ${o.items.length ? "" : "disabled"}>${ico("entregados")}Despacho</button><button class="pay" onclick="irPago('${o.id}')" ${o.items.length ? "" : "disabled"}>PAGAR${parte ? ` ${parte.pag + 1}/${parte.n}` : ""}<span style="font-size:13px;font-weight:600">${S(parte ? montoParte(o) : sub)}</span></button></div>`}</div>
    <div class="carta"><div class="tabs">
       ${[["cat", "Categoría"], ["menu", "Menú"], ["bus", "Búsqueda"], ["fav", "Favoritos"]].map(([k, l]) => `<button class="${EDTAB === k ? "act" : ""}" onclick="EDTAB='${k}';EDCAT=null;render();${k === "bus" ? "setTimeout(()=>$('#bq')?.focus(),30)" : ""}">${l}</button>`).join("")}</div>
@@ -8124,7 +8141,6 @@ function modalDelivery(medio, edit) {
   NV.pint = () => { modal(`<h3>🛵 ${NV.edit ? "Datos del delivery" : "Nuevo delivery"} <button onclick="cerrarModal();NV=null">${ico("x")}</button></h3>
     <label>¿Por qué medio hizo el pedido?</label>${segMedio(NV.medio, "NVmed", ["whatsapp", "llamada", "persona"])}
     <label>Cliente</label>${cliCard(NV.cli)}
-    <label>¿Quién tomó el pedido?</label>${selTomador()}
     <label>📍 Ubicación — pega el enlace de Google Maps que mandó el cliente</label>
     <div class="row"><input id="nvMapa" placeholder="https://maps.app.goo.gl/…  ó  -9.5278, -77.5283" value="${esc(NV.mapa)}" onpaste="setTimeout(()=>NVmapa(this.value),30)"><button class="btn sm p" style="flex:0 0 auto;padding:10px 14px" onclick="NVmapa($('#nvMapa').value)">📍 Obtener dirección</button>${NV.mapa ? `<button class="btn sm" style="flex:0 0 auto;color:var(--err)" onclick="Object.assign(NV,{mapa:'',lat:null,lng:null,geo:'',lugar:'',mapaErr:''});NV.pint()">✕</button>` : ""}</div>
     <div id="nvMapBox">${mapaBox(NV)}</div>
@@ -8144,9 +8160,9 @@ function crearDelivery() {
   if (!NV.dir.trim() && !NV.lat) { $("#nvErr").textContent = "Falta la dirección o la ubicación de Google Maps."; return; }
   const mt = motorizados()[NV.moto], cli = { ...NV.cli, dir: NV.dir.trim() || NV.geo || "", ref: NV.ref.trim(), refCasa: NV.refCasa.trim(), mapa: NV.mapa, lat: NV.lat, lng: NV.lng, geo: NV.geo || NV.lugar || "" };
   if (NV.cli.dir !== cli.dir || NV.cli.ref !== cli.ref || NV.cli.mapa !== cli.mapa) guardarClienteSB(cli, true);
-  if (NV.edit) { const o = DB.ordenes.find(x => x.id === NV.edit); if (o) { o.cliente = cli; o.medio = NV.medio; if (NV.tom) o.tomadoPor = NV.tom; o.delivery = { ...o.delivery, km: NV.km ?? o.delivery?.km, costo: Number(NV.costo || 0), motorizado: mt?.name || o.delivery?.motorizado || "", motorizadoTel: mt?.phone || o.delivery?.motorizadoTel || "" }; if (o.pedidoId && o.items.some(i => i.enviado)) encolarPedido(o); saveDB(); }
+  if (NV.edit) { const o = DB.ordenes.find(x => x.id === NV.edit); if (o) { o.cliente = cli; o.medio = NV.medio; o.delivery = { ...o.delivery, km: NV.km ?? o.delivery?.km, costo: Number(NV.costo || 0), motorizado: mt?.name || o.delivery?.motorizado || "", motorizadoTel: mt?.phone || o.delivery?.motorizadoTel || "" }; if (o.pedidoId && o.items.some(i => i.enviado)) encolarPedido(o); saveDB(); }
     NV = null; cerrarModal(); return render(); }
-  const o = nuevaOrden("delivery", { cliente: cli, medio: NV.medio, tomadoPor: NV.tom || tomadores()[0], delivery: { costo: Number(NV.costo || 0), km: NV.km ?? null, motorizado: mt?.name || "", motorizadoTel: mt?.phone || "" }, estadoPed: "confirmado" });
+  const o = nuevaOrden("delivery", { cliente: cli, medio: NV.medio, tomadoPor: cajeroActual(), delivery: { costo: Number(NV.costo || 0), km: NV.km ?? null, motorizado: mt?.name || "", motorizadoTel: mt?.phone || "" }, estadoPed: "confirmado" });
   NV = null; cerrarModal(); abrirOrden(o.id);
 }
 function cambiarMedio() {
@@ -8203,9 +8219,10 @@ function noAcepto() {
   };
 }
 /* ---------- quién tomó el pedido ---------- */
+/* quien usa la caja: el cajero del turno (o "Caja") */
+function cajeroActual() { return DB.caja?.cajero ? "Cajero " + DB.caja.cajero : "Caja"; }
 function tomadores() {
-  const yo = SES?.user?.email ? "Cajero " + SES.user.email.split("@")[0] : "", L = [];
-  if (CFG.ultTomador) L.push(CFG.ultTomador);
+  const yo = SES?.user?.email ? "Cajero " + SES.user.email.split("@")[0] : "", L = [cajeroActual()];
   CAT.empleados.filter(e => e.activo !== false && /caj/i.test(e.cargo || "")).forEach(e => L.push("Cajero " + e.nombre));
   if (yo) L.push(yo); mozos().forEach(n => L.push("Mozo " + n));
   return [...new Set(L.filter(Boolean))].length ? [...new Set(L.filter(Boolean))] : ["Caja"];
@@ -8310,7 +8327,19 @@ function usarCliente(c) {
   render();
 }
 function formCliente(c0) {
-  const c = { nombre: "", doc: "", tel: "", dir: "", ref: "", email: "", cumple: "", ...c0 }; let tab = "b", td = c.doc.length === 11 ? "ruc" : c.doc ? "dni" : (VIEW === "pago" && PAGO?.tipo === "factura") ? "ruc" : "dni";
+  const c = { nombre: "", doc: "", tel: "", dir: "", ref: "", email: "", cumple: "", ...c0 }; let tab = "b", td = c.doc.length === 11 ? "ruc" : c.doc ? "dni" : (VIEW === "pago" && PAGO?.tipo === "factura") ? "ruc" : (VIEW === "pago" && PAGO?.tipo === "boleta") ? "dni" : "no";
+  /* delivery: la dirección se pone aquí mismo (enlace de Google Maps / coordenadas + lupa) y se calcula el envío por km */
+  const del = !!ORDEN && ORDEN.canal === "delivery" && VIEW !== "pago" && !(NV && !NV.formCli);   /* desde "Datos del delivery" no se repite */
+  if (del) { const oc = ORDEN.cliente || {}; NV = { canal: "delivery", formCli: true, medio: ORDEN.medio, cli: c, dir: c.dir || oc.dir || "", ref: c.ref || oc.ref || "", refCasa: c.refCasa || oc.refCasa || "", mapa: c.mapa || oc.mapa || "", lat: c.lat ?? oc.lat ?? null, lng: c.lng ?? oc.lng ?? null, geo: c.geo || oc.geo || "", costo: ORDEN.delivery?.costo ?? tarifaBase(), km: ORDEN.delivery?.km ?? null, costoManual: false, pint: () => {} };
+    if (NV.lat != null) { const t = tarifaDelivery(NV.lat, NV.lng); NV.tarifa = t; NV.km = t.km; }
+    cargarTienda().then(() => { if (NV?.formCli) { if (NV.lat != null) aplicarTarifaNV(); else if ($("#nvTarifa")) $("#nvTarifa").innerHTML = tarifaTxt(NV); } }); }
+  const bloqueDel = () => !del ? "" : `<div class="delBox"><div class="delT">🛵 Dirección de entrega</div>
+        <label>📍 Enlace de Google Maps o coordenadas</label>
+        <div class="row"><input id="nvMapa" placeholder="https://maps.app.goo.gl/…  ó  -9.5278, -77.5283" value="${esc(NV.mapa)}" onpaste="setTimeout(()=>NVmapa(this.value),30)" onkeydown="if(event.key==='Enter')NVmapa(this.value)"><button class="btn sm p lupa" style="flex:0 0 auto" title="Buscar la dirección" onclick="NVmapa($('#nvMapa').value)">🔍</button><a class="btn sm" style="flex:0 0 auto;text-decoration:none" target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent((NV.dir || "") + " Huaraz")}" title="Buscar en Google Maps">🗺️</a></div>
+        <div id="nvMapBox">${mapaBox(NV)}</div>
+        <label>Dirección (calle, número, lote, manzana) *</label><input id="nvDir" value="${esc(NV.dir)}" oninput="NV.dir=this.value" placeholder="Jr. Simón Bolívar 1015">
+        <div class="row"><div><label>Referencia del lugar</label><input id="nvRef" value="${esc(NV.ref)}" oninput="NV.ref=this.value" placeholder="Frente al parque…"></div><div><label>Referencia de la casa</label><input id="nvCasa" value="${esc(NV.refCasa)}" oninput="NV.refCasa=this.value" placeholder="Puerta negra, 2do piso…"></div></div>
+        <div class="row" style="align-items:flex-end"><div style="flex:0 0 140px"><label>Costo de envío (S/)</label><input id="nvCosto" type="number" step="0.1" value="${NV.costo}" oninput="NV.costo=+this.value||0;NV.costoManual=true;if($('#nvTarifa'))$('#nvTarifa').innerHTML=tarifaTxt(NV)"></div><div id="nvTarifa" class="alert info" style="flex:1;margin:0">${tarifaTxt(NV)}</div></div></div>`;
   const pint = () => {
     modal(`<div class="clhd"><h3 style="margin:0">${ico("clientes", 26)} ${c.id || c0.nombre ? "Editar cliente" : "Crear nuevo cliente"}</h3><button onclick="modalCliente(false)">${ico("x", 24)}</button></div>
       <div class="tabs" style="margin:6px 0"><button class="${tab === "b" ? "act" : ""}" onclick="CLT('b')">Básico</button><button class="${tab === "a" ? "act" : ""}" onclick="CLT('a')">Avanzado</button></div>
@@ -8320,8 +8349,8 @@ function formCliente(c0) {
         ${td !== "no" ? `<label>Número</label><div class="row"><input id="ccD" inputmode="numeric" maxlength="${td === "ruc" ? 11 : 8}" placeholder="${td === "ruc" ? "11 dígitos (10… o 20…)" : "8 dígitos"}" value="${esc(c.doc)}" oninput="this.value=this.value.replace(/\\D/g,'');if(this.value.length===${td === "ruc" ? 11 : 8})CLT('buscar')" onkeydown="if(event.key==='Enter')CLT('buscar')"><button class="btn sm lupa" style="flex:0 0 auto" title="Buscar en ${td === "ruc" ? "SUNAT" : "RENIEC"}" onclick="CLT('buscar')">🔍</button></div>` : ""}
         <div id="ccE" class="err"></div><div id="ccF">${c.sunat && c.sunat.numero === c.doc ? fichaDoc(c.sunat, "CLT('buscar',1)") : ""}</div>
         <label>${td === "ruc" ? "Razón social *" : "Nombre completo"}</label><input id="ccN" value="${esc(c.nombre)}">
-        ${td === "ruc" ? `<label>Dirección fiscal</label><input id="ccDir" value="${esc(c.dir)}">` : ""}</div>
-      <div style="display:${tab === "a" ? "block" : "none"}">${td === "ruc" ? "" : `<label>Dirección (de entrega)</label><input id="ccDir" value="${esc(c.dir)}">`}<label>Referencia</label><input id="ccR" value="${esc(c.ref)}">
+        ${td === "ruc" && !del ? `<label>Dirección fiscal</label><input id="ccDir" value="${esc(c.dir)}">` : ""}${bloqueDel()}</div>
+      <div style="display:${tab === "a" ? "block" : "none"}">${td === "ruc" || del ? "" : `<label>Dirección (de entrega)</label><input id="ccDir" value="${esc(c.dir)}">`}${del ? "" : `<label>Referencia</label><input id="ccR" value="${esc(c.ref)}">`}
         <label>Correo (para enviar comprobantes)</label><input id="ccM" type="email" value="${esc(c.email)}"><label>Cumpleaños</label><input id="ccB" type="date" value="${esc(c.cumple)}"></div>
       <div class="row" style="margin-top:14px"><button class="btn" onclick="modalCliente(false)">‹ Volver a la lista</button><button class="btn p" id="ccOk" onclick="CLT('ok')">Guardar y usar</button></div>`, "cl");
   };
@@ -8346,6 +8375,14 @@ function formCliente(c0) {
       if (c.sunat && c.sunat.numero !== c.doc) delete c.sunat;
       if (td === "dni" && c.doc && c.doc.length !== 8) return e.textContent = "El DNI debe tener 8 dígitos.";
       if (!c.nombre && !c.tel) return e.textContent = "Pon al menos el nombre o el celular.";
+      if (del) {   /* delivery: nombre, celular y dirección obligatorios */
+        NV.dir = ($("#nvDir")?.value || NV.dir || "").trim();
+        if (!c.nombre) return e.textContent = "Falta el nombre del cliente.";
+        if (telN(c.tel).length !== 9) return e.textContent = "Falta el celular (9 dígitos).";
+        if (!NV.dir && NV.lat == null) return e.textContent = "Falta la dirección: escríbela o pega el enlace de Google Maps y toca 🔍.";
+        Object.assign(c, { dir: NV.dir || NV.geo || NV.lugar || "", ref: (NV.ref || "").trim(), refCasa: (NV.refCasa || "").trim(), mapa: NV.mapa || "", lat: NV.lat, lng: NV.lng, geo: NV.geo || NV.lugar || "" });
+        ORDEN.delivery = { ...(ORDEN.delivery || {}), costo: Number(NV.costo || 0), km: NV.km ?? ORDEN.delivery?.km ?? null }; NV = null;
+      }
       c.nombre = c.nombre.toUpperCase(); c.tel = telN(c.tel) || "";
       $("#ccOk").disabled = true; await guardarClienteSB(c); usarCliente({ ...c });
     }
@@ -8667,7 +8704,7 @@ function elegirMedio(canal) {
 }
 function crearPedidoMedio(canal, medio) {
   cerrarModal();
-  const base = { medio, tomadoPor: tomadores()[0], cliente: {} };
+  const base = { medio, tomadoPor: cajeroActual(), cliente: {} };   /* lo hace la caja: queda a nombre de la caja, sin preguntar */
   const o = canal === "delivery" ? nuevaOrden("delivery", { ...base, delivery: { costo: tarifaBase(), km: null, motorizado: "", motorizadoTel: "" }, estadoPed: "confirmado" })
     : nuevaOrden("recojo", { ...base, recojo: { tipo: "instantaneo", hora: new Date(Date.now() + 15 * 60000).toISOString() } });
   if (canal === "delivery") cargarTienda().then(() => { if (!o.delivery.km) { o.delivery.costo = tarifaBase(); saveDB(); if (ORDEN === o && VIEW === "orden" && !$("#modalRoot").innerHTML) render(); } });
@@ -8676,6 +8713,8 @@ function crearPedidoMedio(canal, medio) {
 function faltanDatos(o) {
   if (o.canal !== "recojo" && o.canal !== "delivery") return "";
   const c = o.cliente || {}, f = [];
+  /* RECOJO en persona: nada obligatorio · RECOJO por WhatsApp/llamada: nombre y teléfono · DELIVERY (cualquier medio): nombre, teléfono y dirección */
+  if (o.canal === "recojo" && (o.medio || "persona") === "persona") return "";
   if (!c.nombre) f.push("nombre"); if (telN(c.tel).length !== 9) f.push("teléfono"); if (o.canal === "delivery" && !String(c.dir || "").trim() && c.lat == null) f.push("dirección");
   return f.join(", ");
 }
@@ -8683,7 +8722,7 @@ function elegirClientePedido() { CLI_CB = clienteElegido; modalCliente(false); }
 function clienteElegido(c) {
   const o = ORDEN; if (!o) return;
   o.cliente = { ...(o.canal === "delivery" ? {} : o.cliente), ...c }; saveDB();
-  if (o.canal === "delivery") return modalDelivery(null, o);            // dirección, mapa, referencias, envío
+  if (o.canal === "delivery" && faltanDatos(o)) return modalDelivery(null, o);   // falta dirección / mapa
   if (o.canal === "recojo" && faltanDatos(o)) { toast("Completa: " + faltanDatos(o)); CLI_CB = clienteElegido; return formCliente({ ...o.cliente }); }
   render();
 }
@@ -8699,7 +8738,6 @@ function editarRecojo() {
   const o = ORDEN, L = tomadores(), hh = o.recojo?.hora ? new Date(o.recojo.hora).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" }) : "";
   modal(`<h3>Datos del recojo <button onclick="cerrarModal()">${ico("x")}</button></h3>
     <label>¿Por qué medio hizo el pedido?</label>${segMedio(o.medio, "ERmed")}
-    <label>¿Quién tomó el pedido?</label><div class="chips">${[...new Set([o.tomadoPor, ...L].filter(Boolean))].map(t => `<button class="${t === o.tomadoPor ? "act" : ""}" data-tm="${esc(t)}" onclick="$$('[data-tm]').forEach(b=>b.classList.remove('act'));this.classList.add('act')">${esc(t)}</button>`).join("")}</div>
     <label>¿Cuándo recoge?</label><div class="chips">${[10, 15, 20, 30, 45].map(n => `<button data-mn="${n}" onclick="$$('[data-mn]').forEach(b=>b.classList.remove('act'));this.classList.add('act');$('#erH').value=''">${n} min</button>`).join("")}</div>
     <label>o a una hora exacta</label><input id="erH" type="time" value="${o.recojo?.tipo === "programado" ? hh : ""}">
     <div class="row" style="margin-top:16px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="erOk">Guardar</button></div>`);
@@ -10085,16 +10123,22 @@ function estadoParaMozos() {
     items: itemsPub(o), total: totalOrden(o), desde: o.creado, pagado: !!o.pagado, estado: o.estadoPed || "", costo: Number(o.delivery?.costo || 0) }));
   const esperas_ = esperas().map((o, k) => ({ orden: o.id, turno: k + 1, nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", personas: o.personas || 0, desde: o.creado, cotizado: o.cotizado || 0,
     prefs: o.prefs || [], mozo: quien(o), avisado: o.avisado || null, items: itemsPub(o), total: totalOrden(o) }));
-  const entregados = (DB.pedHist || []).filter(o => (o.canal === "recojo" || o.canal === "delivery") && Date.now() - new Date(o.entregadoAt || o.hitos?.entregado || o.creado) < 3 * 3600e3).slice(-30)
-    .map(o => ({ orden: o.id, canal: o.canal, nro: o.nro || o.num, mozo: quien(o), paso: "entregado", hitos: { ...(o.hitos || {}), entregado: o.entregadoAt || o.hitos?.entregado || "" }, cliente: { nombre: o.cliente?.nombre || "" }, items: itemsPub(o), total: totalOrden(o), desde: o.creado, pagado: !!o.pagado }));
+  const entregados = (DB.pedHist || []).filter(o => (o.canal === "recojo" || o.canal === "delivery") && Date.now() - new Date(o.entregado || o.entregadoAt || o.creado) < 3 * 3600e3).slice(-30)
+    /* el historial guarda los platos como texto ("2× Pollo, 1× Chaufa"): antes esto rompía la publicación y la app dejaba de actualizarse */
+    .map(o => { const its = Array.isArray(o.items) ? o.items.map(i => ({ q: i.cantidad ?? i.q, n: i.nombre ?? i.n })) : String(o.items || "").split(/,\s*(?![^(]*\))/).filter(Boolean).map(t => { const m = t.match(/^(\d+)×\s*(.*)$/); return m ? { q: +m[1], n: m[2] } : { q: 1, n: t }; });
+      return { orden: o.id, canal: o.canal, nro: o.nro || o.num, mozo: [...new Set([o.mozo, o.tomadoPor].filter(Boolean))].join(", "), paso: "entregado", hitos: { entregado: o.entregado || o.entregadoAt || "" },
+        cliente: { nombre: typeof o.cliente === "string" ? o.cliente : o.cliente?.nombre || "" }, items: its, total: Number(o.total || 0), desde: o.creado, pagado: !!o.pagado }; });
   const y = yapeCfg();
-  return { mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300),
+  /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
+  const guar = {}; (CAT.productos || []).forEach(p => { const gs = guarnicionesDe(p); if (gs.length) guar[p.id] = gs.map(g => ({ id: g.id, n: g.nombre, p: Number(g.precio) || 0, ob: g.tipo === "Obligatoria" ? 1 : 0 })); });
+  return { guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300),
     caja: !!DB.caja.abierta, cajero: DB.caja.cajero || "", taper: precioTaper(), tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi" };
 }
 async function publicarMozos(forzar) {
   if (KIOSK || !navigator.onLine || !MZT()) return;
-  const data = estadoParaMozos(), j = JSON.stringify(data);
+  let data; try { data = estadoParaMozos(); } catch (e) { MZ_ERR = "Error al preparar datos para la app: " + e.message; console.error(e); return; }
+  const j = JSON.stringify(data);
   if (!forzar && j === MZ_PUB && Date.now() - MZ_PUB_T < 60000) return;
   try { await rpcM("pos_publicar", { p_data: data }); MZ_PUB = j; MZ_PUB_T = Date.now(); MZ_ERR = ""; }
   catch (e) { MZ_ERR = /NO_AUTORIZADA/.test(e.message) ? "El código de caja para la app de mozos no es válido" : e.message; }
