@@ -10543,6 +10543,20 @@ if (!KIOSK) setTimeout(subirClientesLocales, 8000);
 /* dirección de la carta QR configurada en el Admin (para el QR "ver la carta" de la pantalla del cliente) */
 async function leerUrlCarta() { if (KIOSK || !MZT()) return; try { const c = await rpcM("mozo_config"); const u = c?.app?.qr?.url; if (u && u !== CFG.urlCarta) { CFG.urlCarta = u; saveCfg(); _dispLast = ""; pubCliente(estadoCliente()); } } catch (e) {} }
 if (!KIOSK) setTimeout(leerUrlCarta, 6000);
+/* certificado de QZ Tray: lo administra el ADMIN (Config → Gestión de impresión) y la caja lo descarga sola */
+async function qzDesdeAdmin(silencio) {
+  if (KIOSK || !MZT()) return false;
+  try {
+    const r = await rpcM("pos_qz"); if (!r || !r.cert || !r.key) return false;
+    if (r.cert === qzCert() && r.key === qzKey()) return true;
+    localStorage.setItem("otosan_qz_cert", r.cert); localStorage.setItem("otosan_qz_key", r.key); qzKeyObj = null; qzKeyFor = "";
+    try { if (qzOn()) await qz.websocket.disconnect(); } catch (e) {}
+    qzLastFail = 0; await qzConectar(true); renderQZ();
+    if (!silencio) toast("🔐 Certificado de QZ Tray recibido del Admin: la impresión directa queda lista");
+    return true;
+  } catch (e) { return false; }
+}
+if (!KIOSK) { setTimeout(() => qzDesdeAdmin(), 3500); setInterval(() => qzDesdeAdmin(true), 10 * 60000); }
 
 /* =====================================================================
    GESTIÓN DE IMPRESIÓN — Impresoras / Área donde se prepara / Comprobantes / Precuentas
@@ -10563,9 +10577,9 @@ function vImp(m) {
           <b style="font-size:12px;display:block;margin-top:6px">Precuentas</b><div>${pre ? '<span class="chip w">Precuenta</span>' : '<span class="muted">—</span>'}</div></div>
         <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm p" onclick="probarImp('${js(p.id)}')">Imprimir muestra</button><button class="btn sm o" onclick="editarImp('${js(p.id)}')">Conf. impresora</button><button class="btn sm" style="color:var(--err)" onclick="desvincular('${js(p.id)}')">Desvincular</button></div></div>`; }).join("")}
       <button class="ac" style="border:2px dashed var(--azb);color:var(--az2);font-weight:700;min-height:160px" onclick="editarImp()">+ Agregar impresora</button></div>
-      <div class="card" style="margin-top:14px"><h3>Certificado de QZ Tray (opcional)</h3><p class="muted">Si el POS se abre en la misma PC y dirección que el Admin, usa el mismo certificado. Si no, pega aquí digital-certificate.txt y private-key.pem para que QZ no pregunte “Allow” en cada impresión. ${qzCert() ? "✅ Certificado instalado." : ""}</p>
-        <div class="row"><div><label>Certificado</label><textarea id="qzC" rows="3">${esc(qzCert())}</textarea></div><div><label>Llave privada</label><textarea id="qzK" rows="3" placeholder="${qzKey() ? "(guardada)" : ""}"></textarea></div></div>
-        <button class="btn sm g" style="margin-top:8px" onclick="guardarQZ()">Guardar certificado</button></div>
+      <div class="card" style="margin-top:14px"><h3>🔐 Certificado de QZ Tray</h3><p class="muted">Lo administra el <b>Admin</b> (Config Tienda → Gestión de impresión → certificado). La caja lo descarga sola con su código de dispositivo; no hay que instalarlo aquí.</p>
+        <div class="alert ${qzCert() ? "ok" : "warn"}">${qzCert() ? "✅ Certificado recibido del Admin. Si QZ Tray pregunta, marca <b>Remember this decision</b> y pulsa <b>Allow</b> una sola vez." : "⏳ Aún no llega el certificado. Guárdalo en el Admin y ejecuta app_mozos_6.sql en Supabase."}</div>
+        <button class="btn sm" style="margin-top:8px" onclick="qzDesdeAdmin().then(ok=>{toast(ok?'🔐 Certificado al día':'No se pudo traer del Admin (revisa el código CAJA y app_mozos_6.sql)');render()})">🔄 Traer del Admin ahora</button></div>
       <div class="card" style="margin-top:14px"><h3>Últimas impresiones</h3><table><tr><th>Hora</th><th>Impresora</th><th>Qué</th><th>Estado</th></tr>${DB.printLog.slice(0, 15).map(l => `<tr><td>${hora(l.f)}</td><td>${esc(l.p)}</td><td>${esc(l.que)}</td><td>${l.ok ? '<span class="chip ok">OK</span>' : '<span class="chip e">Navegador</span>'} <span class="muted">${esc(String(l.err || "").slice(0, 60))}</span></td></tr>`).join("") || '<tr><td colspan="4" class="muted">Sin impresiones todavía.</td></tr>'}</table></div>`;
   } else if (VIEW === "imp_areas") {
     const act = CAT.productos.filter(p => p.activo !== false || agotado(p)), cnt = {}; act.forEach(p => { const a = areaDe(p.nombre, p.id); cnt[a] = (cnt[a] || 0) + 1; });
