@@ -302,6 +302,7 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .cfBox{background:#fff;border-radius:22px;padding:26px 26px 20px;width:min(460px,92vw);text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.35);border-top:6px solid #2563eb}.cfBox.pel{border-top-color:#dc2626}
 .cfIc{font-size:44px;line-height:1}.cfBox h3{margin:10px 0 6px;font-size:21px;line-height:1.3}.cfBox p{color:#475569;margin:0 0 6px;font-size:15px}
 .cfBt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.cfBt .btn{padding:14px;font-size:16px;font-weight:800}
+.bqBox{display:flex;align-items:center;gap:8px;margin:12px 0 8px;background:#fff;border:2px solid #dbeafe;border-radius:14px;padding:0 6px 0 14px;position:sticky;top:0;z-index:3}.bqBox:focus-within{border-color:#3b82f6;box-shadow:0 0 0 3px #bfdbfe}.bqBox input{border:0!important;box-shadow:none!important;flex:1;font-size:16px;padding:11px 0!important;background:transparent;outline:0}.bqBox button{border:0;background:#f1f5f9;border-radius:9px;width:30px;height:30px;cursor:pointer;font-weight:800;color:#64748b}.bqN{margin:2px 0 8px;grid-column:1/-1}
 .dsg{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:2px}.dsg>span:first-child{font-size:12px;color:#64748b;font-weight:600}.dsg .nt{margin:0}.yapeP{display:flex;align-items:center;gap:8px;background:#faf5ff;color:#5b1572;border:1px solid #e9d5ff;padding:5px 12px;cursor:pointer;position:relative;white-space:nowrap}.yapeP .yi{font-size:18px}.yapeP small{display:block;font-size:10.5px;font-weight:700;opacity:.8;line-height:1}.yapeP b{font-size:16px;line-height:1.1}.yapeP .yn{background:#742284;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:800}
 .yapeP.nuevo{animation:yPul 1.2s ease-in-out 4;box-shadow:0 0 0 3px #d8b4fe}@keyframes yPul{50%{transform:scale(1.06)}}
 .ydTop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ydTop>div{border:1px solid #e9d5ff;background:#faf5ff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.ydTop small{font-weight:800;color:#7e22ce;font-size:11px}.ydTop b{font-size:26px;color:#5b1572}.ydTop span{font-size:12px;color:#6b7280}.ydTop .ok{background:#f0fdf4;border-color:#bbf7d0}.ydTop .ok b{color:#166534}.ydTop .ok small{color:#166534}
@@ -7817,11 +7818,11 @@ function vOrden(m) {
      : nuevos ? `${(o.canal === "recojo" || o.canal === "delivery") && o.items.length ? `<button class="ctaCuenta" onclick="enviarCuentaYEspera()">💬 Enviar cuenta total al cliente<small>se abre WhatsApp · el pedido queda en espera mientras responde</small></button>` : ""}<div class="ft ${(o.canal === "recojo" || o.canal === "delivery") ? (o.medio === "persona" ? "c4" : "c3") : o.medio === "persona" ? "c3" : "c2"}">${o.canal === "recojo" || o.canal === "delivery" ? `<button class="pz" onclick="ponerEnEspera()" title="El cliente vuelve a llamar o no responde: guárdalo y atiende otros pedidos">⏸️<span>En espera</span></button>` : ""}<button class="gray" onclick="cancelarOrden()">${ico("x")}Cancelar pedido</button><button class="${o.medio === "persona" ? "" : "pay"}" onclick="pedir()">${ico("send")}Pedir (${nuevos})</button>${o.medio === "persona" ? `<button class="pay" onclick="irPago('${o.id}')">PAGAR<span style="font-size:13px;font-weight:600">${S(sub)}</span></button>` : ""}</div>`
      : `${(o.canal === "recojo" || o.canal === "delivery") && o.items.length && !o.pagado ? `<button class="ctaCuenta" onclick="enviarCuentaYEspera()">💬 Enviar cuenta total al cliente<small>${o.confEnviada ? "enviada a las " + hora(o.confEnviada) + " · reenviar" : "por WhatsApp, con el total a pagar"}</small></button>` : ""}<div class="ft c3"><button onclick="precuenta()" ${o.items.length ? "" : "disabled"}>${ico("print")}Precuenta</button><button onclick="despacho()" ${o.items.length ? "" : "disabled"}>${ico("entregados")}Despacho</button><button class="pay" onclick="irPago('${o.id}')" ${o.items.length ? "" : "disabled"}>PAGAR${parte ? ` ${parte.pag + 1}/${parte.n}` : ""}<span style="font-size:13px;font-weight:600">${S(parte ? montoParte(o) : sub)}</span></button></div>`}</div>
    <div class="carta"><div class="tabs">
-      ${[["cat", "Categoría"], ["menu", "Menú"], ["bus", "Búsqueda"], ["fav", "Favoritos"]].map(([k, l]) => `<button class="${EDTAB === k ? "act" : ""}" onclick="EDTAB='${k}';EDCAT=null;render();${k === "bus" ? "setTimeout(()=>$('#bq')?.focus(),30)" : ""}">${l}</button>`).join("")}</div>
+      ${[["cat", "Categoría"], ["menu", "Menú"], ["fav", "Favoritos"]].map(([k, l]) => `<button class="${EDTAB === k ? "act" : ""}" onclick="EDTAB='${k}';EDCAT=null;render()">${l}</button>`).join("")}</div>
      ${MODO_AGOTAR ? `<div class="alert err" style="margin:10px 0 0">Toca un plato para marcarlo <b>AGOTADO</b> (también se oculta en la web) o para volver a activarlo. <button class="btn sm" onclick="MODO_AGOTAR=false;render()">✓ Terminar</button></div>` : ""}
-     ${EDTAB === "bus" ? `<input id="bq" placeholder="🔍 Ingresa el nombre del producto (Enter agrega el primero)" value="${esc(BUSQ)}" oninput="BUSQ=this.value;pintarProds()" onkeydown="if(event.key==='Enter'){const b=$('#prods .row1');if(b)b.click()}" style="margin-top:12px">` : ""}
+     <div class="bqBox"><span>🔍</span><input id="bq" autocomplete="off" placeholder="${EDTAB === "fav" ? "Buscar en favoritos" : EDTAB === "cat" && EDCAT ? "Buscar en " + esc(EDCAT) : EDTAB === "menu" ? "Buscar en el menú" : "Buscar plato"}… ej: sopa esp · Enter agrega el primero" value="${esc(BUSQ)}" oninput="BUSQ=this.value;pintarProds();$('#bqX').style.display=this.value?'':'none'" onkeydown="if(event.key==='Enter'){const b=$('#prods .row1, #prods .pc:not(.cat)');if(b)b.click()}else if(event.key==='Escape'){BUSQ='';this.value='';pintarProds();$('#bqX').style.display='none'}"><button id="bqX" title="Borrar búsqueda" style="${BUSQ ? "" : "display:none"}" onclick="BUSQ='';$('#bq').value='';this.style.display='none';pintarProds();$('#bq').focus()">✕</button></div>
      ${EDTAB === "cat" && EDCAT ? `<div class="bc"><button onclick="EDCAT=null;render()">‹</button><h3>${esc(EDCAT)}</h3></div>` : ""}
-     <div class="prods ${EDTAB === "menu" || EDTAB === "bus" ? "list" : ""}" id="prods" ${EDTAB === "menu" || EDTAB === "bus" ? 'style="display:block"' : ""}></div></div></div>`;
+     <div class="prods ${EDTAB === "menu" ? "list" : ""}" id="prods" ${EDTAB === "menu" ? 'style="display:block"' : ""}></div></div></div>`;
   pintarProds(); $("#prods").scrollTop = sc; if ($(".its")) $(".its").scrollTop = scI;
 }
 const PH = `<div class="ph">${'<svg viewBox="0 0 24 24">' + I.ph + "</svg>"}</div>`;
@@ -7830,9 +7831,39 @@ function cardProd(p) {
   return `<div class="pc ${ag ? "off" : ""}" onclick="clickProd('${js(p.id)}')"><div class="im">${im ? `<img loading="lazy" src="${esc(cld(im))}" onerror="this.parentNode.innerHTML=PH">` : PH}</div>
     ${ag ? '<div class="agt">AGOTADO</div>' : ""}<b>${esc(p.nombre)}</b><span class="pr">S/ ${pPrecio(p).toFixed(2)}</span><button class="ag">${MODO_AGOTAR ? (ag ? "ACTIVAR" : "AGOTAR") : "AGREGAR"}</button></div>`;
 }
+/* búsqueda por pedazos de palabras, en cualquier orden y sin conectores: "sopa esp" → Sopa de Espárragos */
+function busPuntos(p, q) {
+  const all = plain(q).split(/\s+/).filter(Boolean), stop = ["de", "del", "la", "el", "con", "y", "a", "al", "en", "los", "las"];
+  let toks = all.filter(t => !stop.includes(t)); if (!toks.length) toks = all;
+  if (!toks.length) return 0;
+  const nom = plain(p.nombre), pal = nom.split(/[^a-z0-9½]+/).filter(Boolean), cat = plain(catNombre(p));
+  let pts = 0;
+  for (const t of toks) {
+    if (pal.some(w => w.startsWith(t))) pts += 3;
+    else if (nom.includes(t)) pts += 2;
+    else if (cat.includes(t)) pts += 1;
+    else return 0;
+  }
+  if (nom.startsWith(plain(q))) pts += 5;
+  return pts;
+}
+function filtrarBus(L, q) { return L.map(p => [p, busPuntos(p, q)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[0].nombre.localeCompare(b[0].nombre)).map(x => x[0]); }
 function pintarProds() {
   const box = $("#prods"); if (!box) return;
-  const activos = CAT.productos.filter(visible);
+  const activos = CAT.productos.filter(visible), q = String(BUSQ || "").trim();
+  const filaP = p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecio(p).toFixed(2)}</span></div>`;
+  if (q) {
+    const base = EDTAB === "fav" ? (() => { const cnt = {}; DB.ventas.forEach(v => v.items.forEach(i => { if (i.producto_id) cnt[i.producto_id] = (cnt[i.producto_id] || 0) + i.cantidad; })); return Object.keys(cnt).map(prodById).filter(p => p && visible(p)); })()
+      : EDTAB === "cat" && EDCAT ? activos.filter(p => plain(catNombre(p)) === plain(EDCAT)) : activos;
+    let r = filtrarBus(base, q), otros = false;
+    if (!r.length && base !== activos) { r = filtrarBus(activos, q); otros = r.length > 0; }
+    const lista = EDTAB === "menu";
+    box.classList.toggle("list", lista); box.style.display = lista ? "block" : "";
+    box.innerHTML = r.length ? `<div class="muted bqN">${otros ? "No está aquí; en toda la carta: " : ""}${r.length} resultado${r.length === 1 ? "" : "s"} para “${esc(q)}”</div>` + (lista ? r.slice(0, 80).map(filaP).join("") : r.slice(0, 60).map(cardProd).join(""))
+      : vacio("No hay coincidencias", "Prueba con parte del nombre, por ejemplo: sopa esp, pollo pi, tallarin fri.");
+    return;
+  }
+  box.classList.toggle("list", EDTAB === "menu"); box.style.display = EDTAB === "menu" ? "block" : "";
   if (EDTAB === "menu") {
     box.innerHTML = categoriasPOS().map(c => { const ps = activos.filter(p => plain(catNombre(p)) === plain(c)); if (!ps.length) return "";
       return `<h4 style="color:var(--az2);text-transform:uppercase">${esc(c)}</h4>${ps.map(p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecio(p).toFixed(2)}</span></div>`).join("")}`; }).join("") || vacio("No hay carta cargada");
@@ -11117,7 +11148,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (!/\bccOk\b|clQ|ccN|ccT/.test($("#modalRoot").innerHTML)) cerrarModal(); return; }
   if ($("#modalRoot").innerHTML) return;
   if (VIEW === "orden" && ORDEN) {
-    if (e.key === "F2") { e.preventDefault(); EDTAB = "bus"; render(); setTimeout(() => $("#bq")?.focus(), 20); }
+    if (e.key === "F2") { e.preventDefault(); if (!$("#bq")) render(); setTimeout(() => { $("#bq")?.focus(); $("#bq")?.select(); }, 20); }
     if (e.key === "F4") { e.preventDefault(); pedir(); }
     if (e.key === "F9") { e.preventDefault(); irPago(ORDEN.id); }
   } else if (VIEW === "pago" && e.key === "F9") { e.preventDefault(); if (!$("#finBtn")?.disabled) finalizarPago(); }
