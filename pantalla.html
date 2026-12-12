@@ -6472,7 +6472,13 @@ async function sync() {
       const j = DB.colaV[0];
       try {
         if (CFG.prueba) { /* modo prueba: no se toca Supabase */ }
-        else if (!SES) throw new Error("Inicia sesión en Ajustes → Conexión para guardar ventas");
+        else if (!SES && !(typeof MZT === "function" && MZT())) throw new Error("Conecta la caja (código CAJA) o inicia sesión para guardar las ventas en Supabase");
+        /* sin sesión: se guarda con el código de dispositivo CAJA (app_mozos_7.sql) */
+        else if (!SES && j.tipo === "pedido") await rpcM("pos_pedido_upsert", { p_data: j.data });
+        else if (!SES && j.tipo === "patch") await rpcM("pos_pedido_patch", { p_id: String(j.id), p_data: j.data });
+        else if (!SES && j.tipo === "descontar") { const r = await rpcM("pos_rec_descontar", { p_pedido: String(j.id) }); if (r?.faltantes?.length) toast("⚠️ Inventario: no alcanzó el stock de " + r.faltantes.map(f => f.nombre || f).join(", ")); }
+        else if (!SES && j.tipo === "agotado") await rpcM("pos_producto_activo", { p_id: String(j.id), p_activo: !j.valor });
+        else if (!SES && j.tipo === "anular") await rpcM("pos_pedido_patch", { p_id: String(j.id), p_data: { estado: "cancelado", status: "cancelado", motivo_anulacion: j.motivo } });
         else if (j.tipo === "pedido") await upsertPedido(j.data);
         else if (j.tipo === "patch") await patchPedido(j.id, j.data);
         else if (j.tipo === "descontar") { const r = await sb("/rest/v1/rpc/rec_descontar_pedido", { method: "POST", body: { p_pedido: String(j.id) } }); if (r?.faltantes?.length) toast("⚠️ Inventario: no alcanzó el stock de " + r.faltantes.map(x => x.nombre).join(", ")); }
@@ -6520,7 +6526,10 @@ function etiquetaOrden(o) {
 }
 function nuevaOrden(canal, datos = {}) {
   const hoyN = DB.ventas.filter(v => v.canal === canal && v.fecha.startsWith(hoy())).length;
-  const num = Math.max(hoyN, ...DB.ordenes.filter(o => o.canal === canal).map(o => o.num || 0), 0) + 1;
+  if (!DB.numSeq || DB.numSeq.f !== hoy()) DB.numSeq = { f: hoy() };   /* contador del día: R-001, D-001… nunca se repite */
+  const histN = (DB.pedHist || []).filter(h => h.canal === canal && String(h.creado || h.entregado || "").startsWith(hoy())).map(h => Number(h.num) || 0);
+  const num = Math.max(hoyN, DB.numSeq[canal] || 0, ...histN, ...DB.ordenes.filter(o => o.canal === canal).map(o => o.num || 0), 0) + 1;
+  DB.numSeq[canal] = num;
   const o = { id: "O-" + uid(), canal, num, items: [], creado: new Date().toISOString(), cliente: {}, ...datos };
   DB.ordenes.push(o); saveDB(); return o;
 }
@@ -10309,8 +10318,9 @@ function hitosOrden(o) {
   o.hitos = o.hitos || {}; const h = o.hitos, now = new Date().toISOString();
   h.recibido = h.recibido || o.creado;
   if (!h.cocina && o.items.some(i => i.enviado)) h.cocina = o.enviadoAt || now;
-  const listo = (typeof ordenLista === "function" && ordenLista(o.id)) || ["listo", "en_camino"].includes(o.estadoPed);
-  if (!h.listo && listo) h.listo = now;
+  const listo = o.listo || (typeof ordenLista === "function" && ordenLista(o.id)) || ["listo", "en_camino"].includes(o.estadoPed);
+  if (!h.listo && listo) h.listo = o.listoAt || now;
+  if (h.listo && !listo) delete h.listo;   // si en caja lo regresan a "En cocina"
   if (!h.camino && o.estadoPed === "en_camino") h.camino = now;
   const paso = o.estadoPed === "en_camino" ? "camino" : h.listo ? "listo" : h.cocina ? "cocina" : "recibido";
   return { paso, hitos: { ...h } };
