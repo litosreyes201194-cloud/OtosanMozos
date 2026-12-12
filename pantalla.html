@@ -9590,7 +9590,7 @@ function ajPantalla(el) {
    ===================================================================== */
 const YQR_DEF = { pagina: "", d1: "https://api.yape.com.pe/yape?phone={tel}&amount={monto}&message={ref}", d2: "yape://pay?phone={tel}&amount={monto}", ventana: 60, voz: true, avisos: true, vozNombre: "", vozVel: 1, vozTono: 1, qrEnlace: false, qrMonto: false };
 const yqr = () => ({ ...YQR_DEF, ...(CFG.yapeQR || {}) });
-let COBROS_Y = [], Y_ULT = null, Y_LISTA = [], Y_TIMER = null, Y_ERR = "";
+let Y_RPC = null, COBROS_Y = [], Y_ULT = null, Y_LISTA = [], Y_TIMER = null, Y_ERR = "";
 const refCorta = o => !o ? "Otosan" : o.canal === "espera" ? "SinMesa" + (o.nro || o.num || "") : o.canal === "salon" ? "Mesa" + String(o.mesa || "").replace(/^\D+0?/, "") : (o.canal === "delivery" ? "Delivery" : "Recojo") + (o.nro || o.num || "");
 function linkYape(monto, ref) {
   const y = yapeCfg(), c = yqr(), tel = String(y.numero).replace(/\D/g, ""), m = r2(monto), msg = String(ref || "").replace(/\s+/g, "");
@@ -9694,9 +9694,13 @@ function usarYapeLibre(cid, aid) { const c = COBROS_Y.find(x => x.id === cid), a
 async function revisarYape() {
   if (KIOSK || !navigator.onLine || !yqr().avisos) return;
   try {
-    const tok = !SES && typeof MZT === "function" && MZT();
-    if (Y_ULT === null) { if (tok) Y_ULT = (await rpcM("pos_yapes", { p_desde: new Date().toISOString(), p_desde_id: 0 }))?.ult || 0; else { const r = await sb("/rest/v1/yape_avisos?select=id&order=id.desc&limit=1"); Y_ULT = r?.[0]?.id || 0; } Y_ERR = ""; if (!COBROS_Y.length) return; }
-    const L = (tok ? (await rpcM("pos_yapes", { p_desde: new Date(Date.now() - 12 * 3600e3).toISOString(), p_desde_id: Y_ULT }))?.lista : await sb(`/rest/v1/yape_avisos?select=*&id=gt.${Y_ULT}&order=id.asc&limit=50`)) || []; Y_ERR = "";
+    /* con código CAJA se lee por la función segura; si aún no existe (falta app_mozos_9.sql) se usa la lectura de siempre */
+    const tok = !SES && typeof MZT === "function" && MZT() && Y_RPC !== false;
+    const viaRpc = async (desdeId) => { try { const r = await rpcM("pos_yapes", { p_desde: new Date(Date.now() - 12 * 3600e3).toISOString(), p_desde_id: desdeId }); Y_RPC = true; return r; } catch (e) { Y_RPC = false; return null; } };
+    if (Y_ULT === null) { const r = tok ? await viaRpc(2e12) : null; if (r) Y_ULT = Number(r.ult || 0); else { const x = await sb("/rest/v1/yape_avisos?select=id&order=id.desc&limit=1"); Y_ULT = x?.[0]?.id || 0; } Y_ERR = ""; if (!COBROS_Y.length) return; }
+    let L = null; if (tok) L = (await viaRpc(Y_ULT))?.lista;
+    if (!Array.isArray(L)) L = await sb(`/rest/v1/yape_avisos?select=*&id=gt.${Y_ULT}&order=id.asc&limit=50`);
+    L = L || []; Y_ERR = "";
     for (const a of L) { Y_ULT = Math.max(Y_ULT, a.id); procesarAviso(a); }
   } catch (e) { Y_ERR = /does not exist|42P01|404/.test(e.message) ? "Falta crear la tabla yape_avisos en Supabase." : "No se pudo leer los avisos de Yape: " + e.message; }
 }
@@ -10433,7 +10437,9 @@ async function cargarYapesCaja(forzar) {
   let r = null;
   if (!SES && typeof MZT === "function" && MZT()) { try { r = (await rpcM("pos_yapes", { p_desde: desdeCaja(), p_desde_id: 0 }))?.lista; } catch (e) {} }
   if (!Array.isArray(r)) { try { r = await sb(`/rest/v1/yape_avisos?select=id,created_at,monto,nombre,texto,usado,usado_en&created_at=gte.${encodeURIComponent(desdeCaja())}&order=id.asc&limit=1000`); } catch (e) {} }
-  if (Array.isArray(r)) { YAPES_CAJA = r; pintarYapePill(); if (VIEW === "caja_ap" && !$("#modalRoot").innerHTML) render(); if ($("#ydBody")) pintarYapesDia(); }
+  if (Array.isArray(r)) { YAPES_CAJA = r;
+    if (Y_ULT !== null && typeof procesarAviso === "function" && yqr().avisos) r.filter(a => +a.id > Y_ULT && Date.now() - new Date(a.created_at).getTime() < 10 * 60000).sort((a, b) => a.id - b.id).forEach(a => { Y_ULT = Math.max(Y_ULT, +a.id); procesarAviso(a); });
+    pintarYapePill(); if (VIEW === "caja_ap" && !$("#modalRoot").innerHTML) render(); if ($("#ydBody")) pintarYapesDia(); }
 }
 function cobrosYapeCaja(R) {
   return r2((R.lista || []).reduce((a, v) => a + (v.pagos || []).filter(p => /yape/i.test(p.metodo + " " + (p.detalle || ""))).reduce((x, p) => x + Number(p.monto || 0), 0), 0));
