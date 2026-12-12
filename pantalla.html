@@ -124,7 +124,11 @@ td{padding:9px 8px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
 .pc .ph{width:96px;height:86px;border-radius:8px;background:#eef0f4;display:flex;align-items:center;justify-content:center}.pc .ph svg{width:46px;stroke:#c4c9d3;fill:none;stroke-width:1.5}
 .pc b{font-size:13px;line-height:1.2;color:#1f2937;font-weight:600}.pc .pr{color:#374151;font-weight:700;font-size:13px}
 .pc .ag{background:var(--az);color:#fff;border-radius:20px;padding:6px 18px;font-weight:700;font-size:12px;margin-top:auto}
-.pc.cat{min-height:150px}.pc.off{opacity:.55;border-color:#f5b5b5;border-bottom-color:var(--err)}
+.pc.cat{min-height:200px;padding:10px 10px 12px;gap:4px;justify-content:flex-start}
+.pc.cat .im{height:110px;flex:0 0 110px}.pc.cat img{max-height:110px;border-radius:8px}.pc.cat .ph{width:100%;max-width:120px;height:100px}
+.pc.cat b{font-size:14px;font-weight:700;line-height:1.25;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;padding:0 2px}
+.pc.cat .muted{font-size:12.5px;margin-top:auto;background:#eff6ff;color:#1d4ed8;font-weight:700;border-radius:20px;padding:3px 10px}
+.prods{align-items:stretch;align-content:start;grid-auto-rows:max-content}.prods>.pc{min-width:0}.pc b{overflow-wrap:anywhere}.pc.off{opacity:.55;border-color:#f5b5b5;border-bottom-color:var(--err)}
 .pc .agt{position:absolute;top:44px;left:10px;right:10px;background:var(--err);color:#fff;font-weight:800;border-radius:8px;padding:4px;font-size:12px}
 .bc{display:flex;align-items:center;gap:10px;padding-top:12px}.bc h3{margin:0;color:var(--az2);text-transform:uppercase}.bc button{color:var(--az2);font-size:22px}
 .list .row1{display:flex;justify-content:space-between;padding:12px 6px;border-bottom:1px solid #f0f2f6;cursor:pointer;font-weight:600}.list .row1:hover{background:#f8fafc}.list .row1 span{color:var(--az2)}
@@ -6037,7 +6041,9 @@ function guarnicionesDe(p) {
   if (Array.isArray(asig) && asig.length) base = asig.map(x => typeof x === "object" ? all.find(g => String(g.id) === String(x.id) || norm(g.nombre) === norm(x.nombre)) || { id: x.id, nombre: x.nombre || x.name, precio: Number(x.precio) || 0, tipo: "Opcional" } : all.find(g => norm(g.id) === norm(x) || norm(g.nombre) === norm(x))).filter(Boolean);
   else if (!Array.isArray(asig)) base = all.filter(g => (g.plato_id != null && String(g.plato_id) === String(p.id)) || g.platos.some(x => String(x) === String(p.id) || norm(x) === norm(p.nombre)));
   porCat.forEach(g => { if (!base.some(x => String(x.id) === String(g.id))) base.push(g); });
-  return base;
+  /* el orden que el Admin les dio (▲▼ en Guarniciones) */
+  const ord = g => { const o = (CAT.guarniciones || []).find(x => String(x.id ?? x.nombre) === String(g.id)); return o && o.orden != null && o.orden !== "" ? Number(o.orden) : 999; };
+  return base.map((g, i) => [g, i]).sort((a, b) => ord(a[0]) - ord(b[0]) || a[1] - b[1]).map(x => x[0]);
 }
 
 /* ---------------- ÁREAS e IMPRESORAS (las del Admin) ---------------- */
@@ -7865,7 +7871,7 @@ function pintarProds() {
   }
   box.classList.toggle("list", EDTAB === "menu"); box.style.display = EDTAB === "menu" ? "block" : "";
   if (EDTAB === "menu") {
-    box.innerHTML = categoriasPOS().map(c => { const ps = activos.filter(p => plain(catNombre(p)) === plain(c)); if (!ps.length) return "";
+    box.innerHTML = categoriasPOS().map(c => { const ps = activos.filter(p => plain(catNombre(p)) === plain(c)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)); if (!ps.length) return "";
       return `<h4 style="color:var(--az2);text-transform:uppercase">${esc(c)}</h4>${ps.map(p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecio(p).toFixed(2)}</span></div>`).join("")}`; }).join("") || vacio("No hay carta cargada");
     return;
   }
@@ -7877,7 +7883,7 @@ function pintarProds() {
   if (EDCAT) { box.innerHTML = activos.filter(p => plain(catNombre(p)) === plain(EDCAT)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map(cardProd).join("") || vacio("Sin productos"); return; }
   box.innerHTML = categoriasPOS().map(c => { const ps = activos.filter(p => plain(catNombre(p)) === plain(c)); if (!ps.length) return "";
     const cat = CAT.categorias.find(x => plain(x.nombre) === plain(c)), cim = CFG.app.mostrarImagenes ? (cat?.imagen || cat?.imagen_url || pImg(ps.find(pImg) || {})) : "";
-    return `<div class="pc cat" onclick="EDCAT='${js(c)}';render()"><div class="im">${cim ? `<img loading="lazy" src="${esc(cld(cim))}" onerror="this.parentNode.innerHTML=PH">` : PH}</div><b>${esc(c)}</b><span class="muted">${ps.length} productos</span></div>`; }).join("")
+    return `<div class="pc cat" title="${esc(c)}" onclick="EDCAT='${js(c)}';render()"><div class="im">${cim ? `<img loading="lazy" src="${esc(cld(cim))}" onerror="this.parentNode.innerHTML=PH">` : PH}</div><b>${esc(c)}</b><span class="muted">${ps.length} productos</span></div>`; }).join("")
     || vacio("No hay carta cargada", "Revisa internet o ve a Ajustes → Conexión → Actualizar.");
 }
 function clickProd(id) {
