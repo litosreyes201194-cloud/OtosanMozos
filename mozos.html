@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0B0B0C">
 <title>Otosan Mozos</title>
 <style>
-:root{--bg:#0B0B0C;--c1:#16161A;--c2:#202027;--c3:#2C2C35;--tx:#F5F5F7;--mu:#A1A1AA;--rojo:#E11D2E;--rojo2:#B91C1C;--am:#FACC15;--ve:#22C55E;--az:#38BDF8;--r:16px}
+:root{--bg:#0E1117;--c1:#161A22;--c2:#1E232D;--c3:#2A303C;--tx:#ECEFF4;--mu:#8B93A3;--rojo:#E5484D;--rojo2:#C53035;--am:#F2B544;--ve:#2FBF71;--az:#5BA8F5;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;height:100%;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
@@ -88,6 +88,30 @@ h2{margin:6px 0 10px;font-size:22px}h4{margin:16px 0 6px;color:var(--mu);font-si
 .llv{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--c2);border:2px dashed var(--c3);border-radius:14px;padding:12px 14px;margin-top:12px;text-align:left}.llv small{display:block;color:var(--mu)}
 .llv i{width:46px;height:26px;border-radius:20px;background:var(--c3);position:relative}.llv i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
 .llv.on{border:2px solid var(--am);background:#3f3a0a}.llv.on i{background:var(--am)}.llv.on i::after{left:23px}
+.cb{padding-bottom:110px}.cbT{background:linear-gradient(150deg,#1f1f27,#121216);border:1px solid var(--c3);border-radius:20px;padding:18px 20px;margin-bottom:14px}
+.cbL{color:var(--mu);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:1px}.cbM{font-size:46px;font-weight:900;color:var(--am);line-height:1.1;margin:2px 0 10px}
+.cbR{display:flex;justify-content:space-between;color:var(--mu);font-weight:600;padding:3px 0;border-top:1px dashed var(--c3)}.cbR b{color:var(--tx)}.cbR.pr b{color:#f472b6}
+.cbS{background:var(--c1);border:1px solid var(--c3);border-radius:18px;padding:14px;margin-bottom:12px}.cbH{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.cbH span{font-weight:900;font-size:17px}.cbH small{color:var(--mu);font-size:12.5px;font-weight:600}
+.ppG{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ppG button{background:var(--c2);border:2px solid var(--c3);border-radius:14px;padding:10px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}.ppG button b{font-size:17px}.ppG button small{font-size:11px;color:var(--mu);font-weight:700}
+.ppG button.on{border-color:#f472b6;background:#3b0f2a}.ppG button.on small{color:#f9a8d4}
+.cliB{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;background:var(--c2);border:2px dashed var(--c3);border-radius:14px;padding:12px 14px;text-align:left}.cliB>span{font-size:22px}.cliB>span:last-child{margin-left:auto;color:var(--mu)}.cliB small{display:block;color:var(--mu);font-weight:600;font-size:12.5px}
+.cliC{display:flex;align-items:center;gap:10px;margin-top:10px;background:#0f2a1a;border:2px solid #166534;border-radius:14px;padding:10px 12px}.cliC .av{width:38px;height:38px;border-radius:50%;background:var(--ve);color:#000;font-weight:900;display:grid;place-items:center;font-size:18px}.cliC small{display:block;color:var(--mu);font-weight:600}.cliC b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cliC .b0{color:var(--az);font-weight:800;padding:6px}
+.man{margin-top:8px}.man summary{color:var(--mu);font-weight:700;padding:6px 2px;cursor:pointer}.man input{margin-top:8px}
+.pbar{height:8px;background:var(--c3);border-radius:99px;overflow:hidden;margin-bottom:10px}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ve),#86efac);border-radius:99px;transition:width .3s}
+.pgI{display:flex;align-items:center;gap:10px;background:var(--c2);border-radius:12px;padding:10px 12px;margin-bottom:6px}.pgI .ic{font-size:22px}.pgI small{display:block;color:var(--mu)}.pgI .b0{color:var(--mu);padding:4px 6px}
+.faltaC{text-align:center;color:#fca5a5;font-weight:700;margin:4px 0 10px}.faltaC b{font-size:20px;color:#fff}
+.mtG{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mtG button{background:var(--c2);border:2px solid var(--c3);border-radius:16px;padding:14px 4px;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:4px}.mtG button span{font-size:28px}.mtG button.yy{border-color:#7c3aed;background:#2a1450}
+.okC{background:#0f2a1a;border:2px solid #166534;color:#86efac;border-radius:14px;padding:14px;text-align:center;font-weight:900;font-size:19px}.okC span{display:block;color:var(--tx);font-size:16px;margin-top:4px}.okC span b{color:var(--am);font-size:24px}
+.yM{text-align:center;background:#2a1450;border:2px solid #7c3aed;border-radius:16px;padding:10px;margin:8px 0}.yM small{display:block;color:#c4b5fd;font-weight:700}.yM b{font-size:34px;color:#fff}.yM span{display:block;color:#fde68a;font-size:13px;font-weight:700}
+.ymG{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ymG button{background:var(--c2);border:2px solid var(--c3);border-radius:12px;padding:10px 4px;font-weight:800;display:flex;flex-direction:column;align-items:center}.ymG button small{color:var(--mu);font-size:12px}.ymG button.on{border-color:#a78bfa;background:#2a1450}
+.dImg{position:relative}.dQo{position:absolute;right:10px;bottom:10px;background:rgba(14,17,23,.88);backdrop-filter:blur(6px);border:1px solid var(--c3);border-radius:14px;padding:4px}.dQo button{background:var(--rojo)!important;color:#fff}
+.dFt{position:sticky;bottom:-16px;margin:16px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(21,25,34,.97);backdrop-filter:blur(8px);border-top:1px solid var(--c3);display:flex;gap:10px;align-items:center;z-index:2}.dFt>.btn:first-child{min-width:48px;padding:0}.dFt .btn.r{white-space:nowrap;font-size:16px;padding:14px 10px}.dFt .btn.r b{margin-left:4px}.dFt .qty button{width:40px;height:40px}
+.gRow{display:flex;justify-content:space-between;align-items:center;background:var(--c2);border:1px solid var(--c3);border-radius:14px;padding:8px 8px 8px 14px}.gRow.on{border-color:var(--rojo);background:#2c1c20}.gN{font-weight:700;font-size:16px}.gN small{display:block;color:var(--am);font-weight:800;font-size:13px}.gN small.fr{color:var(--ve)}
+.qty.sm button{width:38px;height:38px;font-size:20px}
+.gOps{display:grid;gap:8px}.gOps button{display:flex;justify-content:space-between;align-items:center;background:var(--c2);border:2px solid var(--c3);border-radius:14px;padding:13px 14px;font-weight:700;font-size:16px;text-align:left}.gOps button small{color:var(--am);font-weight:800}.gOps button small.fr{color:var(--ve)}.gOps button.on{border-color:var(--am);background:#3f3a0a}
+.reqT,.optT{font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}.reqT{background:#7f1d1d;color:#fecaca}.optT{background:var(--c3);color:var(--mu)}
+.fsB{margin-top:6px}.fsB .yp{margin-top:6px}
+.bcV{color:#f87171;font-weight:700;font-size:14px;min-height:20px;margin:6px 2px}.bcV .okd{color:var(--ve)}
 .qrY{display:block;width:78%;max-width:300px;margin:6px auto;border-radius:16px;background:#fff;padding:8px}
 .yp{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--c2);border:2px solid var(--c3);border-radius:14px;padding:12px 14px;margin:6px 0;text-align:left;font-weight:800}.yp small{display:block;color:var(--mu);font-weight:600}
 .yp.ex{border-color:var(--ve)}.yp.nv{background:#2e1065}.yp span:last-child{background:#742284;border-radius:10px;padding:8px 12px}
@@ -100,6 +124,36 @@ h2{margin:6px 0 10px;font-size:22px}h4{margin:16px 0 6px;color:var(--mu);font-si
 #llam.caja{background:#b91c1c}#llam.mesa{background:#5b21b6}.qrb{border-color:#a78bfa}.qri{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:var(--c2);border-radius:12px;padding:12px;margin-top:8px;text-align:left;font-weight:700}.qri small{display:block;color:var(--mu);font-weight:600}#llam.cocina{background:#a16207}@keyframes fl{50%{filter:brightness(1.25)}}
 #llam .llb{width:100%;max-width:440px;text-align:center}#llam h1{font-size:30px;margin:8px 0}#llam .lli{font-size:80px}#llam .llm{font-size:24px;font-weight:900;background:#0004;border-radius:14px;padding:12px}#llam .llx{font-size:44px;font-weight:900;margin:6px 0}#llam .mu{color:#fffc}
 main{padding-bottom:150px}
+
+/* ===== diseño 2026: grafito + rojo Otosan ===== */
+body{font-feature-settings:"tnum" 1;letter-spacing:.1px}
+.top{background:rgba(14,17,23,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--c3);box-shadow:0 1px 0 #ffffff08}
+.top h1{font-weight:800;letter-spacing:-.2px}.top .b{background:var(--c2);border:1px solid var(--c3)}
+.dot{background:var(--c2);border:1px solid var(--c3);font-weight:700}.dot i{width:9px;height:9px}
+.btn{font-weight:750;border:1px solid var(--c3)}.btn.r{background:linear-gradient(180deg,#EC5B5F,#D63B40);border-color:#E5484D;box-shadow:0 8px 18px -8px #e5484d99}
+.btn.v{background:linear-gradient(180deg,#3DD68C,#25A862);border-color:#2FBF71;color:#06241a;box-shadow:0 8px 18px -8px #2fbf7199}.btn.a{background:#F2B544;border-color:#F2B544;color:#211705}
+.card{background:var(--c1);border-color:var(--c3)}
+.tabs button{background:var(--c1);border:1px solid var(--c3);color:var(--mu);font-weight:700}.tabs button.on{background:#ECEFF4;color:#0E1117;border-color:#ECEFF4}
+.seg3 button{border:1px solid var(--c3)!important}.seg3 button.on{background:#ECEFF4!important;color:#0E1117!important;border-color:#ECEFF4!important}
+.mesas{gap:10px}.mesa{background:var(--c1)!important;border:1px solid var(--c3)!important;color:var(--tx)!important;border-radius:16px;overflow:hidden;box-shadow:0 6px 16px -10px #000}
+.mesa::before{content:"";position:absolute;left:0;right:0;top:0;height:4px}.mesa h3{font-size:23px;letter-spacing:-.3px}.mesa small{color:var(--mu);opacity:1;font-weight:600}
+.mesa.libre::before{background:var(--ve)}.mesa.libre h3{color:#7EE2AE}
+.mesa.ocu::before{background:var(--rojo)}.mesa.ocu{background:linear-gradient(170deg,#2A1B1E,var(--c1) 70%)!important;border-color:#43262A!important}
+.mesa.cta::before{background:var(--am)}.mesa.cta{background:linear-gradient(170deg,#2B2415,var(--c1) 70%)!important;border-color:#4A3D20!important}.mesa.cta small:last-child{color:var(--am)}
+.mesa .tag{background:var(--am);color:#211705}
+.pl{background:var(--c1);border-color:var(--c3);box-shadow:0 6px 16px -12px #000}.pl .p{color:var(--tx)}.pl .mas{background:var(--rojo);border-radius:12px;box-shadow:0 6px 14px -4px #e5484d88}.pl .q{background:var(--rojo);color:#fff}
+.it{background:var(--c1);border-color:var(--c3)}.it .d small{color:#F5C77A}.it.dlv{border-style:dashed}.totN{display:flex;justify-content:space-between;align-items:baseline;padding:12px 4px;margin-top:4px;border-top:1px solid var(--c3);font-weight:700;color:var(--mu)}.totN b{color:var(--tx);font-size:21px}
+.nav,.bar{background:rgba(14,17,23,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--c3)}
+.nav button{font-weight:700}.nav button.on{color:#fff}.nav button.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 4px 4px;background:var(--rojo)}
+.chips button{border-width:1px;font-weight:650}.chips button.on{border-color:var(--rojo);background:#3A1F22;color:#fff}
+input:focus,textarea:focus{border-color:var(--rojo);box-shadow:0 0 0 3px #e5484d2e}
+.sheet{background:#05070bcc;backdrop-filter:blur(3px)}.sheet>div{background:#151922;border-top:1px solid var(--c3)}.sheet>div::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#394050;margin:-4px auto 12px}
+h4{color:var(--mu);letter-spacing:.08em}
+.pin i.on{background:var(--rojo);border-color:var(--rojo)}.pad button{border:1px solid var(--c3)}.pad button:active{background:var(--rojo)}
+.mozos button{border-width:1px}.mozos button b{background:linear-gradient(135deg,#EC5B5F,#B4282D);box-shadow:0 6px 14px -6px #e5484d}
+.gOps button{border-width:1px}.gOps button.on{border-color:var(--rojo);background:#3A1F22}.ppG button{border-width:1px}.mtG button{border-width:1px}
+.toast{background:#ECEFF4;color:#0E1117}.pend{background:var(--am);color:#211705}
+.dirC{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:12px;border:2px solid var(--bd,#2a2f3a);background:transparent;color:inherit;font:inherit;cursor:pointer}.dirC b{font-size:15px}.dirC small{opacity:.75;font-size:12.5px}.dirC.on{border-color:#ef4444;background:rgba(239,68,68,.12)}
 </style>
 </head>
 <body>
@@ -110,7 +164,7 @@ main{padding-bottom:150px}
    OTOSAN — APP DE MOZOS (Fase 1)
    Carta + mesas desde la nube · pedidos sin internet · impresión directa por WiFi
    ===================================================================== */
-const VERSION = "1.4.0";
+const VERSION = "1.9.2";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const js = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]/g, " ");
@@ -210,21 +264,70 @@ function escpos(lineas, cols = 42) {
     const tam = { 0: "\x00", 1: "\x01", 2: "\x11", 3: "\x22" }[l.x || 0];
     s += ESC + "a" + (l.a === "c" ? "\x01" : "\x00") + ESC + "E" + (l.b || l.x ? "\x01" : "\x00") + GS + "!" + tam;
     const n = Math.floor(cols / ({ 0: 1, 1: 1, 2: 2, 3: 3 }[l.x || 0]));
+    if (l.q != null) { s += wrap(l.s, n - 5).map((x, k) => (k ? "     " : String(l.q).padStart(3, " ") + "  ") + x + "\n").join(""); continue; }   /* fila Cant. | Producto */
     s += wrap(l.s, n).map(x => x + "\n").join("");
   }
   return s + ESC + "E\x00" + GS + "!\x00\n\n\n\n" + GS + "V\x41\x03";
 }
+/* "2x Wantán Frito (4 und) (+S/ 10.00)" → [{q:2·cant, n:"Wantán Frito (4 und)"}] sin precio */
+function guarLineas(i) { return String(i.extras || "").split(/,\s*(?![^(]*\))/).map(t => t.trim()).filter(Boolean).map(t => { t = t.replace(/\s*\(\+\s*S\/[^)]*\)/g, "").trim(); const m = t.match(/^(\d+)\s*x\s+(.*)$/i); return { q: (m ? +m[1] : 1) * (Number(i.cantidad) || 1), n: m ? m[2] : t }; }); }
+/* ===== Comanda como IMAGEN (igual en la caja y en los celulares) =====
+   Así se usa todo el ancho del papel y cada parte tiene su tamaño: platos grandes, acompañamientos 2 pt menos, notas 3 pt menos.
+   rows: {t:'hr'} | {t:'txt', s, px, b, a:'c', ind} | {t:'it', q, s, px, b} · 203 dpi: 1 pt ≈ 2.8 puntos */
+function rasterTicket(rows, W) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), M = 8, FONT = '"Roboto","Segoe UI","Helvetica Neue",Arial,sans-serif';
+  const fnt = (px, b) => `${b ? "bold" : "600"} ${px}px ${FONT}`, lay = []; let y = M;
+  const wrapW = (s, px, b, w) => { g.font = fnt(px, b); const out = []; let cur = "";
+    for (let w1 of String(s ?? "").split(/\s+/).filter(Boolean)) { const t = cur ? cur + " " + w1 : w1;
+      if (g.measureText(t).width <= w) { cur = t; continue; } if (cur) out.push(cur);
+      while (g.measureText(w1).width > w && w1.length > 1) { let k = w1.length; while (k > 1 && g.measureText(w1.slice(0, k)).width > w) k--; out.push(w1.slice(0, k)); w1 = w1.slice(k); }
+      cur = w1; }
+    if (cur) out.push(cur); return out.length ? out : [""]; };
+  for (const r of rows) {
+    if (r.t === "hr") { lay.push({ hr: 1, y: y + 7 }); y += 18; continue; }
+    const px = r.px || 24, lh = Math.round(px * 1.2), gap = r.gap ?? Math.round(px * 0.28);
+    if (r.t === "it") { g.font = fnt(PX.plato, true); const qw = Math.round(g.measureText("00").width + PX.plato * 0.9);   /* misma columna para platos y acompañamientos */
+      const ls = wrapW(r.s, px, r.b, W - 2 * M - qw - (r.ind || 0)); lay.push({ q: r.q, x: M + (r.ind || 0), qw, ls, px, b: r.b, y, lh }); y += ls.length * lh + gap; continue; }
+    const ls = wrapW(r.s, px, r.b, W - 2 * M - (r.ind || 0)); lay.push({ ls, px, b: r.b, a: r.a, y, lh, x: M + (r.ind || 0) }); y += ls.length * lh + gap;
+  }
+  c.width = W; c.height = Math.ceil(y + M); g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height); g.fillStyle = "#000"; g.textBaseline = "top";
+  for (const L of lay) {
+    if (L.hr) { for (let x = M; x < W - M; x += 14) g.fillRect(x, L.y, 8, 2); continue; }
+    g.font = fnt(L.px, L.b);
+    if (L.q != null) { g.textAlign = "right"; if (L.q !== "") g.fillText(String(L.q), L.x + L.qw - Math.round(PX.plato * 0.55), L.y); g.textAlign = "left"; L.ls.forEach((s, k) => g.fillText(s, L.x + L.qw, L.y + k * L.lh)); }
+    else { g.textAlign = L.a === "c" ? "center" : "left"; L.ls.forEach((s, k) => g.fillText(s, L.a === "c" ? W / 2 : L.x, L.y + k * L.lh)); }
+  }
+  return c;
+}
+/* imagen → ESC/POS (GS v 0 en franjas), devuelve bytes como string binario */
+function canvasEscpos(c) {
+  const g = c.getContext("2d"), W = c.width, H = c.height, bw = W >> 3, d = g.getImageData(0, 0, W, H).data; let out = "\x1B@";
+  for (let y0 = 0; y0 < H; y0 += 200) { const h = Math.min(200, H - y0); out += "\x1Dv0\x00" + String.fromCharCode(bw & 255, bw >> 8, h & 255, h >> 8);
+    for (let y = y0; y < y0 + h; y++) for (let xb = 0; xb < bw; xb++) { let b = 0; for (let k = 0; k < 8; k++) { const i = (y * W + xb * 8 + k) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 160) b |= 128 >> k; } out += String.fromCharCode(b); } }
+  return out + "\n\n\n\n\x1DV\x41\x03";
+}
+const PX = { logo: 22, area: 42, banner: 40, mesa: 60, cli: 36, info: 25, cab: 24, plato: 36, guar: 30, nota: 27 };
+
 function ticketComanda(c, area, items, respaldoDe) {
-  const L = [];
-  if (respaldoDe) L.push({ s: "*** RESPALDO ***", a: "c", x: 2 }, { s: "LLEVAR A: " + respaldoDe.toUpperCase(), a: "c", x: 1 }, { hr: 1 });
-  L.push({ s: "OTOSAN", a: "c", b: 1 }, { s: String(area).toUpperCase(), a: "c", x: 2 }, ...(c.canal === "salon" || !c.canal ? [{ s: "MESA " + c.mesa, a: "c", x: 3 }] : [{ s: { recojo: "*** LLEVAR ***", delivery: "*** DELIVERY ***", espera: "SIN MESA (ESPERA)" }[c.canal] || c.canal, a: "c", x: 2 }, { s: String(c.titulo || "").toUpperCase(), a: "c", x: 2 }]),
-    { hr: 1 }, { s: "Hora: " + hora(c.creado) + "   Mozo: " + c.mozo, b: 1 });
-  if (c.personas) L.push({ s: "Personas: " + c.personas, b: 1 });
-  L.push({ s: "Cód: " + c.id.slice(-6).toUpperCase() }, { hr: 1 });
-  items.forEach(i => { L.push({ s: i.cantidad + "x " + i.nombre, x: 1 }); if (i.llevar) L.push({ s: "   *** PARA LLEVAR ***", b: 1 }); if (i.extras) L.push({ s: "   > " + i.extras, b: 1 }); if (i.nota) L.push({ s: "   *** " + i.nota.toUpperCase() + " ***", b: 1 }); });
+  const L = [], nota = t => "Nota: " + String(t).trim().replace(/^./, m => m.toUpperCase());
+  if (respaldoDe) L.push({ s: "*** RESPALDO ***", a: "c", x: 2, px: PX.banner }, { s: "LLEVAR A: " + respaldoDe.toUpperCase(), a: "c", x: 1, px: PX.cli }, { hr: 1 });
+  const cod = (String(c.titulo || "").match(/\b[DR]-\d{3}\b/) || [])[0] || "", nom = String(c.titulo || "").replace(/^[^·]*·\s*/, "").replace(/^.*·\s*/, "");
+  L.push({ s: "OTOSAN", a: "c", b: 1, px: PX.logo }, { s: String(area).toUpperCase(), a: "c", x: 2, px: PX.area },
+    ...(c.canal === "salon" || !c.canal ? [{ s: "MESA " + c.mesa, a: "c", x: 3, px: PX.mesa }]
+      : [{ s: { recojo: "*** LLEVAR ***", delivery: "*** DELIVERY ***", espera: "SIN MESA (ESPERA)" }[c.canal] || c.canal, a: "c", x: 2, px: PX.banner }, ...(cod ? [{ s: cod, a: "c", x: 3, px: PX.mesa }] : []), { s: String(nom || "Cliente").toUpperCase(), a: "c", x: 2, px: PX.cli }]),
+    { hr: 1 }, { s: "Hora: " + hora(c.creado) + "   Mozo: " + c.mozo, b: 1, px: PX.info });
+  if (c.personas) L.push({ s: "Personas: " + c.personas, b: 1, px: PX.info });
+  L.push({ s: "Cód: " + c.id.slice(-6).toUpperCase(), px: PX.cab }, { hr: 1 }, { q: "Cant.", s: "Producto", b: 1, px: PX.cab }, { hr: 1 });
+  /* platos grandes · acompañamientos 2 pt menos · notas 3 pt menos, debajo de su plato */
+  items.forEach(i => { L.push({ q: i.cantidad, s: String(i.nombre).toUpperCase(), x: 1, b: 1, px: PX.plato });
+    if (i.nota) L.push({ q: "", s: nota(i.nota), b: 1, px: PX.nota }); if (i.llevar) L.push({ q: "", s: "Para llevar", b: 1, px: PX.nota });   /* alineada con el nombre del plato */
+    guarLineas(i).forEach(g => L.push({ q: g.q, s: g.n.toUpperCase(), x: 1, b: 1, px: PX.guar })); });
   L.push({ hr: 1 });
   return L;
 }
+const filasL = L => L.map(l => l.hr ? { t: "hr" } : l.q != null ? { t: "it", q: l.q, s: l.s, px: l.px || PX.plato, b: true } : { t: "txt", s: l.ind ? String(l.s).trim() : l.s, px: l.px || PX.info, b: l.b !== 0 && l.b !== false, a: l.a, ind: l.ind });
+/* bytes de la comanda: como imagen (todo el ancho del papel); si el celular no puede dibujarla, en texto */
+function bytesComanda(L, cols) { try { return btoa(canvasEscpos(rasterTicket(filasL(L), cols <= 34 ? 384 : 576))); } catch (e) { return b64(escpos(L, cols)); } }
 const CBS = {};
 window.__nativeCb = (id, ok, err) => { const f = CBS[id]; delete CBS[id]; if (f) f({ ok: !!ok, err: err || "" }); };
 function imprimirRed(p, b64data) {
@@ -260,11 +363,12 @@ async function imprimirComanda(c) {
     if (!NAT) { res.push({ area, ok: false, msg: "La imprime la caja (abre la app instalada para imprimir directo)" }); continue; }
     if (!esRed(p)) { res.push({ area, ok: false, msg: p ? `${p.nombre} está conectada a la PC: la imprime la caja` : "Área sin impresora: la imprime la caja" }); continue; }
     const cols = parseInt(p.chars_comanda, 10) || 42; let r = { ok: false };
-    for (let k = 0; k < reintentos && !r.ok; k++) r = await imprimirRed(p, b64(escpos(ticketComanda(c, area, grupos[area]), cols)));
+    const datos = bytesComanda(ticketComanda(c, area, grupos[area]), cols);
+    for (let k = 0; k < reintentos && !r.ok; k++) r = await imprimirRed(p, datos);
     if (r.ok) { res.push({ area, ok: true, msg: "Impreso en " + p.nombre }); continue; }
     const rp = impRespaldo();
     if (esRed(rp) && String(rp.id) !== String(p.id)) {
-      const r2_ = await imprimirRed(rp, b64(escpos(ticketComanda(c, area, grupos[area], area), parseInt(rp.chars_comanda, 10) || 42)));
+      const r2_ = await imprimirRed(rp, bytesComanda(ticketComanda(c, area, grupos[area], area), parseInt(rp.chars_comanda, 10) || 42));
       if (r2_.ok) { res.push({ area, ok: true, respaldo: true, msg: `${p.nombre} SIN CONEXIÓN, IMPRESO EN ${rp.nombre}` }); toast(`⚠️ ${p.nombre} SIN CONEXIÓN, IMPRIMIENDO EN ${rp.nombre}`, "w", 6000); vibrar(400); continue; }
     }
     res.push({ area, ok: false, msg: `${p.nombre} sin conexión (${r.err || "no responde"}): la imprime la caja` });
@@ -363,7 +467,10 @@ function menu() {
     ${NAT && NAT.pedirSegundoPlano ? `<button class="btn" onclick="NAT.pedirSegundoPlano()">🔋 Permitir que suene con la pantalla apagada</button>` : ""}
     <button class="btn r" onclick="salir()">🚪 Cambiar de mozo</button><button class="btn" onclick="cerrarHoja()">Cerrar</button></div>`);
 }
-function salir() { if (Object.values(CART).some(c => c.items?.length) && !confirm("Hay pedidos sin enviar en alguna mesa. Se guardan en este celular. ¿Salir?")) return; SES = null; LS.set("mz_ses", null); try { NAT && NAT.detenerAvisos && NAT.detenerAvisos(); } catch {} cerrarHoja(); render(); }
+function salir(ok) {
+  if (!ok && Object.values(CART).some(c => c.items?.length)) return hoja(`<h2>🚪 Cambiar de mozo</h2><p>Hay pedidos <b>sin enviar</b> en este celular. Se quedan guardados y los verás al volver a entrar.</p>
+    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" style="flex:1" onclick="cerrarHoja()">Cancelar</button><button class="btn r" style="flex:1.3" onclick="salir(true)">Sí, salir</button></div>`);
+  SES = null; LS.set("mz_ses", null); try { NAT && NAT.detenerAvisos && NAT.detenerAvisos(); } catch {} cerrarHoja(); render(); }
 function limpiarCache() { try { NAT && NAT.limpiarCache(); } catch {} toast("🧹 Caché de fotos limpia. La carta y los pedidos se conservan."); cerrarHoja(); }
 function verEnvios() {
   const L = HIST.filter(h => new Date(h.creado).toDateString() === new Date().toDateString());
@@ -411,7 +518,7 @@ function vPedido() {
   $("#app").innerHTML = barraTop(D.canal === "salon" ? `Mesa ${esc(MESA)} <span class="mu" style="font-size:15px">· 👥 ${D.personas || c.personas || "?"}</span>` : esc(D.titulo), "volver()").replace('<span id="topEst">', D.orden ? `<button class="b" onclick="opcionesMesa()">⋮</button><span id="topEst">` : '<span id="topEst">') +
     `<main><div class="tabs" style="margin-bottom:6px"><button class="${TAB === "carta" ? "on" : ""}" onclick="TAB='carta';vPedido()">🍜 Carta</button><button class="${TAB === "pedido" ? "on" : ""}" onclick="TAB='pedido';vPedido()">🧾 Pedido${n ? " (" + n + ")" : ""}</button></div><div id="cuerpo"></div></main>
     <div class="bar">${cobrable ? `${D.canal === "salon" ? `<button class="btn a" onclick="pedirPrecuenta()">🧾 Precuenta</button>` : ""}<button class="btn v" onclick="abrirCobro()">💰 Cobrar ${S(D.total)}</button>`
-      : `<button class="btn r" id="bEnv" onclick="enviar()" ${n ? "" : "disabled"}>📤 ENVIAR ${n ? "(" + n + ") · " + S(c.items.reduce((a, i) => a + i.precio * i.cantidad, 0)) : ""}</button>`}</div>`;
+      : `<button class="btn r" id="bEnv" onclick="enviar()" ${n ? "" : "disabled"}>📤 ENVIAR ${n ? "(" + n + ") · " + S(c.items.reduce((a, i) => a + i.precio * i.cantidad, 0) + (c.canal === "delivery" && String(MESA).startsWith("N:") ? Number(c.extra?.costo ?? EST.data.tarifa ?? 0) : 0)) : ""}</button>`}</div>`;
   pintarTop(); TAB === "carta" ? pintarCarta() : pintarPedido();
 }
 function volver() { const D = MESA ? destInfo(MESA) : { canal: "salon" }; if (CART[MESA] && !CART[MESA].items.length && (!D.ocupada || String(MESA).startsWith("O:"))) delete CART[MESA]; VIEW = vistaDe(D.canal); MESA = null; saveCart(); render(); }
@@ -441,10 +548,12 @@ function pintarCarta() {
     ${CAT.productos.length ? "" : `<div class="card">La carta aún no se descargó. ${ONLINE ? "Cargando…" : "Conéctate a internet una vez para descargarla."}</div>`}
     <div class="grid">${lista.slice(0, lim).map(p => { const ok = disponible(p), q2 = cart.filter(i => String(i.producto_id) === String(p.id)).reduce((a, i) => a + i.cantidad, 0), im = imgP(p);
       return `<div class="pl ${ok ? "" : "ag"}" onclick="${ok ? `detalle('${js(p.id)}')` : "toast('Agotado','w')"}">${q2 ? `<span class="q">${q2}</span>` : ""}<div class="im">${im ? `<img loading="lazy" src="${esc(cld(im, 300))}" alt="" onerror="this.remove()">` : "🍜"}</div>
-        <div class="tx"><div class="n">${esc(p.nombre)}</div><div class="p">${S(p.precio)}</div></div>${ok ? `<button class="mas" onclick="event.stopPropagation();agregar('${js(p.id)}',1,'','',0)">+</button>` : ""}</div>`; }).join("")}</div>
+        <div class="tx"><div class="n">${esc(p.nombre)}</div><div class="p">${S(p.precio)}</div></div>${ok ? `<button class="mas" onclick="event.stopPropagation();masRapido('${js(p.id)}')">+</button>` : ""}</div>`; }).join("")}</div>
     ${lista.length > lim ? `<button class="mas20" onclick="VERMAS['${js(q || CATSEL)}']=${lim + 20};pintarCarta()">Ver ${Math.min(20, lista.length - lim)} platos más (${lista.length - lim})</button>` : ""}`;
 }
 function guarnicionesDe(p) {
+  const pub = p && EST.data.guar && EST.data.guar[p.id];
+  if (pub) return pub.map(g => ({ id: String(g.id), nombre: g.n, precio: Number(g.p) || 0, ob: !!g.ob }));
   const all = (CAT.guarniciones || []).filter(g => g && g.activa !== false).map((g, i) => ({ id: g.id || g.nombre || "g" + i, nombre: g.nombre || "Guarnición", precio: Number(g.precio) || 0, categoria: g.categoria || "", plato_id: g.plato_id || g.producto_id || null, platos: Array.isArray(g.platos) ? g.platos : Array.isArray(g.productos) ? g.productos : [] }));
   if (!p || !all.length) return [];
   let asig = p.guarniciones || p.extras || p.opciones || null;
@@ -458,23 +567,37 @@ function guarnicionesDe(p) {
 const NOTAS = () => (Array.isArray(EST.data.notas) && EST.data.notas.length ? EST.data.notas : ["Sin cebolla", "Sin ají", "Poco picante", "Picante", "Para llevar", "Sin sal", "Bien cocido", "Término 3/4", "Extra salsa", "Sin verduras"]);
 let DET = null;
 function detalle(id) {
-  const p = prodById(id); if (!p) return; DET = { id, q: 1, g: [], n: [] };
+  const p = prodById(id); if (!p) return; DET = { id, q: 1, g: [], n: [], gq: {} };
   const gs = guarnicionesDe(p), im = imgP(p);
-  hoja(`${im ? `<img class="big" src="${esc(cld(im, 700))}" alt="" onerror="this.remove()">` : ""}<h2 style="margin-top:12px">${esc(p.nombre)}</h2><div style="color:var(--am);font-weight:900;font-size:22px">${S(p.precio)}</div>
+  hoja(`<div class="dImg">${im ? `<img class="big" src="${esc(cld(im, 700))}" alt="" onerror="this.remove()">` : `<div class="big" style="display:grid;place-items:center;font-size:60px">🍜</div>`}
+    <div class="qty dQo"><button onclick="detQ(-1)">−</button><span class="dQn">1</span><button onclick="detQ(1)">+</button></div></div><h2 style="margin-top:12px">${esc(p.nombre)}</h2><div style="color:var(--am);font-weight:900;font-size:22px">${S(p.precio)}</div>
     ${p.descripcion ? `<p class="mu">${esc(p.descripcion)}</p>` : ""}${[p.ingredientes && "🥢 " + p.ingredientes, p.alergenos && "⚠️ Alérgenos: " + p.alergenos, p.tiempo_preparacion && "⏱️ " + p.tiempo_preparacion + " min", p.picante && "🌶️ " + p.picante].filter(Boolean).map(x => `<p class="sm">${esc(x)}</p>`).join("")}
-    ${gs.length ? `<h4>Acompañamientos</h4><div class="chips">${gs.map(g => `<button data-g="${esc(g.id)}" onclick="togDet('g','${js(g.id)}',this)">${esc(g.nombre)}${g.precio ? " +" + S(g.precio) : ""}</button>`).join("")}</div>` : ""}
+    ${gs.some(g => g.ob) ? `<h4>🍚 Elige el acompañamiento <span class="reqT">Obligatorio</span></h4><div class="gOps" id="gOb">${gs.filter(g => g.ob).map(g => `<button data-g="${esc(g.id)}" onclick="DET.ob='${js(g.id)}';$$('#gOb button').forEach(b=>b.classList.toggle('on',b===this));detTot()"><span>${esc(g.nombre)}</span><small class="${g.precio ? "" : "fr"}">${g.precio ? "+" + S(g.precio) : "Incluido"}</small></button>`).join("")}</div>` : ""}
+    ${gs.some(g => !g.ob) ? `<h4>🍚 Acompañamientos <span class="optT">Opcional</span></h4><div class="gOps">${gs.filter(g => !g.ob).map(g => `<div class="gRow" id="gr_${esc(g.id)}"><span class="gN">${esc(g.nombre)}<small class="${g.precio ? "" : "fr"}">${g.precio ? "+" + S(g.precio) + " c/u" : "Gratis"}</small></span><div class="qty sm"><button onclick="detG('${js(g.id)}',-1)">−</button><span>0</span><button onclick="detG('${js(g.id)}',1)">+</button></div></div>`).join("")}</div>` : ""}
     <h4>Notas para cocina</h4><div class="chips">${NOTAS().map(n => `<button onclick="togDet('n','${js(n)}',this)">${esc(n)}</button>`).join("")}</div>
     <input id="dNota" placeholder="Otra nota (ej. sin cebolla, 3/4)" style="margin-top:4px">
     ${(CART[MESA]?.canal || "salon") === "salon" ? `<button class="llv" id="dLl" onclick="DET.ll=!DET.ll;this.classList.toggle('on',DET.ll)"><span>🥡 <b>Para llevar</b><small>${EST.data.taper ? "La caja suma el taper (+" + S(EST.data.taper) + ")" : "Va en envase para llevar"}</small></span><i></i></button>` : ""}
-    <div style="display:flex;align-items:center;gap:14px;margin:16px 0"><div class="qty"><button onclick="DET.q=Math.max(1,DET.q-1);$('#dQ').textContent=DET.q">−</button><span id="dQ">1</span><button onclick="DET.q++;$('#dQ').textContent=DET.q">+</button></div>
-    <button class="btn r" style="flex:1" onclick="agregarDet()">Agregar</button></div><button class="btn w" onclick="cerrarHoja()">Cerrar</button>`);
+    <div class="dFt"><button class="btn" onclick="cerrarHoja()">✕</button><div class="qty"><button onclick="detQ(-1)">−</button><span class="dQn">1</span><button onclick="detQ(1)">+</button></div>
+    <button class="btn r" style="flex:1" onclick="agregarDet()">Agregar <b id="dTot">${S(p.precio)}</b></button></div>`);
+  detTot();
 }
+function detQ(d) { DET.q = Math.max(1, DET.q + d); $$(".dQn").forEach(e => e.textContent = DET.q); detTot(); vibrar(15); }
+function detG(id, d) { id = String(id); DET.gq[id] = Math.max(0, (DET.gq[id] || 0) + d); const r = document.getElementById("gr_" + id); if (r) { r.querySelector(".qty span").textContent = DET.gq[id]; r.classList.toggle("on", DET.gq[id] > 0); } detTot(); vibrar(15); }
+function detSel() {   /* acompañamientos elegidos con su cantidad y precio */
+  const p = prodById(DET.id), all = guarnicionesDe(p);
+  return [...all.filter(g => g.ob && String(g.id) === String(DET.ob)).map(g => ({ ...g, n: 1 })), ...all.filter(g => !g.ob && (DET.gq[String(g.id)] || 0) > 0).map(g => ({ ...g, n: DET.gq[String(g.id)] }))];
+}
+function detTot() { const p = prodById(DET.id); if (!p) return; const ex = detSel().reduce((a, g) => a + g.precio * g.n, 0), e = $("#dTot"); if (e) e.textContent = S((Number(p.precio) + ex) * DET.q); }
 function togDet(k, v, b) { const L = DET[k], i = L.indexOf(v); i >= 0 ? L.splice(i, 1) : L.push(v); b.classList.toggle("on"); }
 function agregarDet() {
-  const p = prodById(DET.id), gs = guarnicionesDe(p).filter(g => DET.g.includes(String(g.id)));
+  const p = prodById(DET.id), all = guarnicionesDe(p);
+  if (all.some(g => g.ob) && !DET.ob) { toast("Elige el acompañamiento (obligatorio)", "e"); vibrar(200); return $("#gOb")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  const gs = detSel();
   const nota = [...DET.n, $("#dNota").value.trim()].filter(Boolean).join(", ");
-  agregar(DET.id, DET.q, gs.map(g => g.nombre).join(", "), nota, gs.reduce((a, g) => a + g.precio, 0), !!DET.ll); cerrarHoja();
+  /* mismo formato que la caja: "2x Wantán Frito (4 und) (+S/ 10.00)" así la pantalla del cliente y la cocina lo entienden */
+  agregar(DET.id, DET.q, gs.map(g => (g.n > 1 ? g.n + "x " : "") + g.nombre + (g.precio ? ` (+S/ ${(g.precio * g.n).toFixed(2)})` : "")).join(", "), nota, gs.reduce((a, g) => a + g.precio * g.n, 0), !!DET.ll); cerrarHoja();
 }
+function masRapido(id) { const p = prodById(id); if (p && guarnicionesDe(p).length) return detalle(id); agregar(id, 1, "", "", 0); }
 function agregar(id, q, extras, nota, extraPrecio, llevar) {
   const p = prodById(id); if (!p || !disponible(p)) return toast("Ese plato está agotado", "e");
   const L = CART[MESA].items, precio = r2(Number(p.precio || 0) + Number(extraPrecio || 0));
@@ -486,12 +609,15 @@ function agregar(id, q, extras, nota, extraPrecio, llevar) {
   if (TAB === "carta" && !$(".sheet")) { const y = scrollY; pintarCarta(); scrollTo(0, y); }
 }
 function pintarPedido() {
-  const el = $("#cuerpo"), L = CART[MESA].items, i = destInfo(MESA);
-  el.innerHTML = `${L.length ? `<h4>Nuevo (sin enviar)</h4>${L.map(x => `<div class="it"><div class="d" onclick="itemSheet('${x.key}')"><b>${esc(x.nombre)}</b>${x.extras ? `<small>+ ${esc(x.extras)}</small><br>` : ""}${x.llevar ? `<small style="color:var(--az)">🥡 PARA LLEVAR</small><br>` : ""}${x.nota ? `<small>*** ${esc(x.nota)} ***</small><br>` : ""}<span class="mu sm">${S(x.precio)} · ${esc(x.area)}</span>
+  const el = $("#cuerpo"), L = CART[MESA].items, i = destInfo(MESA), cc = CART[MESA], envN = cc.canal === "delivery" && L.length && String(MESA).startsWith("N:") ? Number(cc.extra?.costo ?? EST.data.tarifa ?? 0) : 0;
+  el.innerHTML = `${L.length ? `<h4>Nuevo (sin enviar)</h4>${L.map(x => `<div class="it"><div class="d" onclick="itemSheet('${x.key}')"><b>${esc(x.nombre)}</b>${x.extras ? `<small>+ ${esc(x.extras)}</small><br>` : ""}${x.llevar ? `<small style="color:var(--az)">🥡 PARA LLEVAR</small><br>` : ""}${x.nota ? `<small>*** ${esc(x.nota)} ***</small><br>` : ""}<span class="mu sm">${S(x.precio)} c/u</span>
       <div><button class="sm" style="background:none;color:var(--az);padding:6px 0">✏️ Editar</button></div></div>
-      <div class="qty"><button onclick="cant('${x.key}',-1)">−</button><span>${x.cantidad}</span><button onclick="cant('${x.key}',1)">+</button></div></div>`).join("")}` : `<div class="card mu c">Toca <b>Carta</b> y agrega platos.</div>`}
-    ${i.items.length ? `<h4>Ya enviado a cocina${i.mozo ? " · " + esc(i.mozo) : ""}</h4>${i.items.map(x => `<div class="it env" ${x.k && !x.camino ? `onclick="itemSheet('${x.k}','${x.o}')"` : ""}><div class="d"><b>${x.q}× ${esc(x.n)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ""}${x.por ? `<small class="mu" style="color:var(--mu)">👤 ${esc(String(x.por).split(" ")[0])}</small>` : ""}${x.camino ? '<span class="warn sm"> ⏳ en camino a caja</span>' : ""}</div>${x.k && !x.camino ? `<span class="mu">${x.cort ? "🎁" : S(x.tot ?? x.p * x.q)} ›</span>` : ""}</div>`).join("")}<p style="text-align:right;font-weight:900">Total: ${S(i.total)}</p>${i.precuenta ? '<p class="warn c">🧾 Ya se sacó la precuenta</p>' : ""}${i.camino ? '<p class="warn c sm">Para cobrar, espera unos segundos a que la caja reciba el último envío.</p>' : ""}` : ""}`;
+      <div class="qty"><button onclick="cant('${x.key}',-1)">−</button><span>${x.cantidad}</span><button onclick="cant('${x.key}',1)">+</button></div></div>`).join("")}
+    ${envN ? `<div class="it dlv" onclick="cambiarEnvio()"><div class="d"><b>🛵 Servicio de delivery</b><span class="mu sm">Toca para cambiar el costo</span></div><b>${S(envN)}</b></div>` : ""}
+    <div class="totN"><span>Total del pedido nuevo</span><b>${S(L.reduce((a, x) => a + x.precio * x.cantidad, 0) + envN)}</b></div>` : `<div class="card mu c">Toca <b>Carta</b> y agrega platos.</div>`}
+    ${i.items.length ? `<h4>Ya enviado a cocina${i.mozo ? " · " + esc(i.mozo) : ""}</h4>${i.items.map(x => `<div class="it env" ${x.k && !x.camino ? `onclick="itemSheet('${x.k}','${x.o}')"` : ""}><div class="d"><b>${x.q}× ${esc(x.n)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ""}${x.por ? `<small class="mu" style="color:var(--mu)">👤 ${esc(String(x.por).split(" ")[0])}</small>` : ""}${x.camino ? '<span class="warn sm"> ⏳ en camino a caja</span>' : ""}</div>${x.k && !x.camino ? `<span class="mu">${x.cort ? "🎁" : S(x.tot ?? x.p * x.q)} ›</span>` : ""}</div>`).join("")}${i.envio ? `<div class="it env dlv"><div class="d"><b>🛵 Servicio de delivery</b></div><b>${S(i.envio)}</b></div>` : ""}<div class="totN"><span>Total</span><b>${S(i.total)}</b></div>${i.precuenta ? '<p class="warn c">🧾 Ya se sacó la precuenta</p>' : ""}${i.camino ? '<p class="warn c sm">Para cobrar, espera unos segundos a que la caja reciba el último envío.</p>' : ""}` : ""}`;
 }
+function cambiarEnvio() { const c = CART[MESA]; hoja(`<h2>🛵 Costo del delivery</h2><input id="eC" inputmode="decimal" value="${Number(c.extra?.costo ?? EST.data.tarifa ?? 0).toFixed(2)}" style="font-size:26px;text-align:center"><div class="chips">${[3, 4, 5, 6, 7, 8, 10].map(v => `<button onclick="$('#eC').value='${v}.00'">${S(v)}</button>`).join("")}</div><button class="btn r w" onclick="CART[MESA].extra={...(CART[MESA].extra||{}),costo:r2(+$('#eC').value||0)};saveCart();cerrarHoja();vPedido()">Guardar</button>`); }
 function cant(k, d) { const L = CART[MESA].items, x = L.find(i => i.key === k); if (!x) return; x.cantidad += d; if (x.cantidad <= 0) L.splice(L.indexOf(x), 1); saveCart(); vPedido(); }
 function editarNota(k) {
   const x = CART[MESA].items.find(i => i.key === k); if (!x) return;
@@ -503,6 +629,10 @@ function guardarNota(k) { const x = CART[MESA].items.find(i => i.key === k); if 
 /* ---------- ENVIAR: imprime directo y guarda en la cola (con o sin internet) ---------- */
 async function enviar() {
   if (ENVIANDO) return; const c0 = CART[MESA]; if (!c0 || !c0.items.length) return;
+  /* recojo / delivery: al final se piden los datos del cliente que falten */
+  if (String(MESA).startsWith("N:") && (c0.canal === "recojo" || c0.canal === "delivery") && (faltaCli(c0.canal, c0.extra?.medio, c0.cliente) || !c0.datosVistos)) {
+    c0.datosVistos = true; saveCart(); return formCliente(c0.canal, c0.extra?.medio || "persona", MESA);
+  }
   ENVIANDO = true; const b = $("#bEnv"); if (b) { b.disabled = true; b.textContent = "Enviando…"; }
   const D = destInfo(MESA), canal = D.canal, dest = MESA;
   const com = { id: "C-" + (CFG.disp || "cel").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) + "-" + uid(), creado: new Date().toISOString(), canal, mesa: canal === "salon" ? MESA : null, personas: c0.personas || null,
@@ -514,14 +644,15 @@ async function enviar() {
   const cajaViva = ONLINE && EST.updated_at && Date.now() - new Date(EST.updated_at) < 150000;
   const areasC = [...new Set(com.items.map(i => i.area))];
   let res = [];
-  if (cajaViva) { com.impresas = []; com.pendientes = areasC; res = areasC.map(a => ({ area: a, ok: true, caja: true, msg: "La imprime la caja con su N° de orden" })); }
-  else { try { res = await imprimirComanda(com); } catch (e) { res = [{ area: "—", ok: false, msg: e.message }]; } }
+  /* el celular imprime DIRECTO en cocina (mesa, recojo y delivery); si un área no sale, la imprime la caja */
+  try { res = await imprimirComanda(com); } catch (e) { res = [{ area: "—", ok: false, msg: e.message }]; com.impresas = []; com.pendientes = areasC; }
+  if (cajaViva) res = res.map(r => r.ok ? r : { ...r, ok: true, caja: true, msg: "No salió en el celular: la imprime la caja" });
   const k = OUT.findIndex(x => x.id === com.id); if (k >= 0) { OUT[k].impresas = com.impresas; OUT[k].pendientes = com.pendientes; saveOut(); }
   HIST.unshift({ id: com.id, creado: com.creado, mesa: canal === "salon" ? MESA : D.titulo, items: com.items, res }); HIST = HIST.slice(0, 80); LS.set("mz_hist", HIST);
   await subirCola();
   ENVIANDO = false; vibrar(120);
   let enCola = OUT.some(x => x.id === com.id);
-  if (enCola && cajaViva) {   /* no llegó a la nube: imprimir directo desde el celular para no frenar la cocina */
+  if (enCola && cajaViva && (com.pendientes || []).length) {   /* no llegó a la nube y faltan áreas: reintentar desde el celular */
     try { res = await imprimirComanda(com); } catch (e) {}
     const k2 = OUT.findIndex(x => x.id === com.id); if (k2 >= 0) { OUT[k2].impresas = com.impresas; OUT[k2].pendientes = com.pendientes; saveOut(); }
   }
@@ -540,7 +671,8 @@ let EVS = LS.get("mz_evs", {});           // acciones enviadas a caja: id → {t
 const vistaDe = canal => ({ recojo: "llevar", delivery: "delivery", espera: "espera" }[canal] || "mesas");
 const tituloCli = (canal, nom) => ({ recojo: "🥡 Llevar", delivery: "🛵 Delivery", espera: "⏳ Espera" }[canal] || "") + " · " + (nom || "Cliente");
 function navInf() {
-  const nL = (EST.data.llevar || []).filter(o => o.canal === "recojo").length, nD = (EST.data.llevar || []).filter(o => o.canal === "delivery").length, nE = (EST.data.esperas || []).length;
+  /* cada mozo ve solo los suyos (los de caja y otros mozos no cuentan) */
+  const mios = (EST.data.llevar || []).filter(o => esMio(o.mozo)), nL = mios.filter(o => o.canal === "recojo").length, nD = mios.filter(o => o.canal === "delivery").length, nE = (EST.data.esperas || []).filter(e => esMio(e.mozo)).length;
   const b = (v, ico, t, n) => `<button class="${VIEW === v ? "on" : ""}" onclick="VIEW='${v}';MESA=null;render();scrollTo(0,0)"><span>${ico}</span>${t}${n ? `<i>${n}</i>` : ""}</button>`;
   return `<nav class="nav">${b("mesas", "🪑", "Mesas")}${b("llevar", "🥡", "Llevar", nL)}${b("delivery", "🛵", "Delivery", nD)}${b("espera", "⏳", "Espera", nE)}</nav>`;
 }
@@ -552,7 +684,7 @@ function destInfo(k) {
     const camino = [...NUBE.filter(c => c.orden === id), ...OUT.filter(c => c.orden === id && !NUBE.some(n => n.id === c.id))];
     const items = [...(x.items || []).map(i => ({ ...i, o: id })), ...camino.flatMap(c => (c.items || []).map(i => ({ n: i.nombre, q: i.cantidad, nota: [i.extras, i.nota].filter(Boolean).join(" · "), camino: true })))];
     const nom = o ? o.cliente?.nombre : e ? e.nombre : CART[k]?.cliente?.nombre;
-    return { canal, orden: id, cuentas: [{ orden: id, cuenta: 1, total: Number(x.total || 0), propina: Number(x.propina || 0) }], paso: x.paso, titulo: tituloCli(canal, nom), ocupada: true, items, total: r2(Number(x.total || 0) + camino.reduce((a, c) => a + (c.items || []).reduce((s, i) => s + i.precio * i.cantidad, 0), 0)),
+    return { canal, envio: canal === "delivery" ? Number(x.costo || 0) : 0, orden: id, cuentas: [{ orden: id, cuenta: 1, total: Number(x.total || 0), propina: Number(x.propina || 0) }], paso: x.paso, titulo: (x.cod ? x.cod + " · " : "") + tituloCli(canal, nom), ocupada: true, items, total: r2(Number(x.total || 0) + camino.reduce((a, c) => a + (c.items || []).reduce((s, i) => s + i.precio * i.cantidad, 0), 0)),
       camino: camino.length, mozo: x.mozo || "", pagado: !!x.pagado, personas: x.personas || 0, existe: !!(o || e) };
   }
   if (k.startsWith("N:")) { const c = CART[k] || {}; return { canal: c.canal, titulo: tituloCli(c.canal, c.cliente?.nombre), items: [], total: 0, nuevo: true }; }
@@ -565,39 +697,105 @@ const enCamino = canal => [...NUBE.filter(c => c.canal === canal && !c.orden && 
 /* ---------- PARA LLEVAR y DELIVERY ---------- */
 function vLlevar(tipo) {
   const canal = tipo === "llevar" ? "recojo" : "delivery", L = (EST.data.llevar || []).filter(o => o.canal === canal && esMio(o.mozo)).sort((a, b) => new Date(b.desde) - new Date(a.desde)), C = enCamino(canal).filter(c => esMio(c.mozo));
-  const E = (EST.data.entregados || []).filter(o => o.canal === canal && esMio(o.mozo)).reverse();
+  const E = (EST.data.entregados || []).filter(o => o.canal === canal && esMio(o.mozo) && Date.now() - new Date(o.hitos?.entregado || o.desde || 0) < 5 * 3600e3).reverse();   /* 1 turno */
   const borr = Object.keys(CART).filter(k => k.startsWith("N:") && CART[k].canal === canal && CART[k].items.length);
   $("#app").innerHTML = barraTop(canal === "recojo" ? "🥡 Para llevar" : "🛵 Delivery") + `<main>
     <button class="btn r w" style="font-size:19px" onclick="formCliente('${canal}')">+ Nuevo ${canal === "recojo" ? "pedido para llevar" : "delivery"}</button>
     ${borr.map(k => `<div class="card" style="border-color:var(--am)" onclick="abrirDest('${k}','${canal}')">📝 Sin enviar: <b>${esc(CART[k].cliente?.nombre || "")}</b> · ${CART[k].items.length} plato(s) →</div>`).join("")}
     ${C.map(c => `<div class="card pc"><div class="ph"><b>${esc(c.cliente?.nombre || "Cliente")}</b><span class="warn sm">⏳ llegando a caja</span></div><div class="sm mu">${esc(c.mozo || "")} · ${(c.items || []).map(i => i.cantidad + "× " + esc(i.nombre)).join(", ")}</div></div>`).join("")}
-    ${L.length ? L.map(o => `<div class="card pc" onclick="abrirDest('O:${o.orden}','${canal}')"><div class="ph"><b>N°${esc(o.nro || "")} · ${esc(o.cliente.nombre)}</b><span class="${o.pagado ? "ok" : "warn"} sm">${o.pagado ? "✓ Pagado" : "Por cobrar"}</span></div>
+    ${L.length ? L.map(o => `<div class="card pc" onclick="abrirDest('O:${o.orden}','${canal}')"><div class="ph"><b>${esc(o.cod || "N°" + (o.nro || ""))} · ${esc(o.cliente.nombre || "Cliente")}</b><span class="${o.pagado ? "ok" : "warn"} sm">${o.pagado ? "✓ Pagado" : "Por cobrar"}</span></div>
       ${canal === "delivery" ? `<div class="sm">📍 ${esc(o.cliente.dir || "")}${o.cliente.ref ? " · " + esc(o.cliente.ref) : ""}</div>` : ""}<div class="sm mu">${o.cliente.tel ? "📞 " + esc(o.cliente.tel) + " · " : ""}${esc((o.mozo || "").split(",")[0])} · 🕒 ${mins(o.desde)} min</div>
       <div class="sm">${o.items.map(i => i.q + "× " + esc(i.n)).join(", ")}</div>${avance(o)}<div class="pt">${S(o.total)}</div></div>`).join("") : C.length ? "" : `<div class="card mu c">No tienes pedidos ${canal === "recojo" ? "para llevar" : "de delivery"} abiertos.</div>`}
-    ${E.length ? `<h4>Entregados (últimas 3 horas)</h4>${E.map(o => `<div class="card pc" style="opacity:.75"><div class="ph"><b>N°${esc(o.nro || "")} · ${esc(o.cliente.nombre)}</b><span class="ok sm">✓ Entregado ${o.hitos?.entregado ? hora(o.hitos.entregado) : ""}</span></div><div class="sm mu">${o.items.map(i => i.q + "× " + esc(i.n)).join(", ")} · ${S(o.total)}</div></div>`).join("")}` : ""}
+    ${E.length ? `<h4>Entregados (últimas 5 horas)</h4>${E.map(o => `<div class="card pc" style="opacity:.75"><div class="ph"><b>${esc(o.cod || "N°" + (o.nro || ""))} · ${esc(o.cliente.nombre || "Cliente")}</b><span class="ok sm">✓ Entregado ${o.hitos?.entregado ? hora(o.hitos.entregado) : ""}</span></div><div class="sm mu">${o.items.map(i => i.q + "× " + esc(i.n)).join(", ")} · ${S(o.total)}</div></div>`).join("")}` : ""}
   </main>` + navInf();
   pintarTop();
 }
-function formCliente(canal) {
+const MEDIOS_M = { whatsapp: ["💬", "WhatsApp"], llamada: ["📞", "Llamada"], persona: ["🧍", "En persona"] };
+let MEDIO_SEL = "";
+/* datos obligatorios del cliente (igual que en caja):
+   RECOJO en persona: nada · RECOJO WhatsApp/llamada: nombre y celular · DELIVERY: nombre, celular y dirección */
+function faltaCli(canal, medio, c) {
+  c = c || {}; const f = [];
+  if (canal === "recojo" && (medio || "persona") === "persona") return "";
+  if (canal !== "recojo" && canal !== "delivery") return "";
+  if (!c.nombre) f.push("nombre"); if (String(c.tel || "").replace(/\D/g, "").length !== 9) f.push("celular"); if (canal === "delivery" && !String(c.dir || "").trim()) f.push("dirección");
+  return f.join(", ");
+}
+/* busca en la base de clientes por celular o nombre y rellena los datos (no se crean clientes repetidos) */
+let CLIS = null, CLIS_T = 0;
+async function cargarClis() { if (CLIS && Date.now() - CLIS_T < 300000) return CLIS; try { CLIS = (await rpc("cli_todos", { p_token: CFG.token })) || []; CLIS_T = Date.now(); } catch (e) { CLIS = CLIS || null; } return CLIS; }
+const plainM = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+async function sugCli(q) {
+  q = String(q || "").trim(); const el = $("#fSug"); if (!el) return;
+  const dig = q.replace(/\D/g, ""), num = /^[\d\s+-]+$/.test(q); if (num ? dig.length < 3 : q.length < 2) return el.innerHTML = "";
+  let L = [];
+  const todos = await cargarClis();
+  if (todos) { const pq = plainM(q); L = todos.map(c => { const t = String(c.telefono || "").replace(/\D/g, "").slice(-9), d = String(c.documento || "");
+      const sc = num ? (t.startsWith(dig) || d.startsWith(dig) ? 3 : t.includes(dig) || d.includes(dig) ? 2 : 0) : (plainM(c.nombre).startsWith(pq) ? 3 : plainM(c.nombre).includes(pq) ? 2 : 0); return [sc, c]; })
+      .filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(x => x[1]); }
+  else { try { L = await rpc("mozo_clientes", { p_token: CFG.token, p_q: num ? dig : q }) || []; } catch (e) {} }
+  if (($("#fT")?.value || "") !== q && ($("#fN")?.value || "") !== q && $("#fT") && $("#fN")) { /* el texto cambió mientras buscaba */ }
+  window.FSL = L.slice(0, 5);
+  el.innerHTML = FSL.length ? `<div class="fsB"><div class="mu sm">📇 Ya está en la base de clientes — toca para usarlo</div>${FSL.map((c, k) => `<button class="yp" onclick="usarSug(${k})"><span><b>${esc(c.nombre || c.razon_social || "")}</b><small>${c.telefono ? "📞 " + esc(c.telefono) : ""}${c.direccion ? " · 📍 " + esc(c.direccion) : ""}</small></span><span>Usar</span></button>`).join("")}</div>` : "";
+}
+/* direcciones guardadas del cliente (cada una con el costo de envío que se le cobró) */
+function dirsDeM(c) {
+  let L = c?.direcciones; if (typeof L === "string") { try { L = JSON.parse(L); } catch (e) { L = []; } }
+  L = (Array.isArray(L) ? L : []).filter(d => d && d.dir);
+  if (!L.length && c?.direccion) L = [{ dir: c.direccion, ref: c.referencia || "" }];
+  return L;
+}
+function ponerDirM(k) {
+  const L = window.FDIRS || [], d = L[k];
+  $$("#fDirs .dirC").forEach((b, i) => b.classList.toggle("on", i === k || (k < 0 && i === L.length)));
+  if (!$("#fD")) return;
+  if (!d) { $("#fD").value = ""; $("#fR").value = ""; if ($("#fC")) $("#fC").value = r2(EST.data.tarifa ?? 5); return $("#fD").focus(); }
+  $("#fD").value = d.dir || ""; $("#fR").value = [d.ref, d.refCasa].filter(Boolean).join(" · "); if ($("#fZ") && d.distrito) $("#fZ").value = d.distrito;
+  if ($("#fC") && d.costo != null && d.costo !== "") $("#fC").value = r2(d.costo);
+}
+function usarSug(k) {
+  const c = window.FSL?.[k]; if (!c) return;
+  if ($("#fN")) $("#fN").value = String(c.nombre || c.razon_social || "").toUpperCase();
+  if ($("#fT") && c.telefono) $("#fT").value = String(c.telefono).replace(/\D/g, "").slice(-9);
+  const L = window.FDIRS = $("#fD") ? dirsDeM(c) : [];
+  if (L.length) ponerDirM(0); else { if ($("#fD") && c.direccion) $("#fD").value = c.direccion; if ($("#fR") && c.referencia) $("#fR").value = c.referencia; }
+  if ($("#fDirs")) $("#fDirs").innerHTML = L.length ? `<div class="mu sm" style="margin:8px 2px 4px">🏠 Direcciones guardadas — toca la de hoy</div>${L.map((d, i) => `<button type="button" class="dirC ${i ? "" : "on"}" onclick="ponerDirM(${i})"><b>📍 ${esc(d.dir)}</b><small>${d.costo != null && d.costo !== "" ? "🛵 Envío " + S(d.costo) : "sin costo guardado"}${d.ref ? " · " + esc(d.ref) : ""}</small></button>`).join("")}<button type="button" class="dirC" onclick="ponerDirM(-1)"><b>➕ Otra dirección</b><small>Se guarda con su costo al enviar</small></button>` : "";
+  $("#fSug").innerHTML = `<p class="sm" style="color:var(--ve);font-weight:700;margin:6px 2px">✅ Datos de ${esc(c.nombre || "")} cargados${L.length ? " con su dirección y costo de envío" : ""}</p>`; vibrar(30);
+}
+function formCliente(canal, medio, kc) {
   const del = canal === "delivery", esp = canal === "espera";
+  /* primero la carta: al elegir el medio se abre el pedido; los datos se piden al final, al enviar */
+  if (!esp && medio && !kc) { const k = "N:" + uid(); CART[k] = { items: [], canal, cliente: { nombre: "", tel: "" }, extra: { medio, ...(del ? { costo: r2(EST.data.tarifa ?? 5) } : {}) } }; saveCart(); cerrarHoja(); return abrirDest(k, canal); }
+  const pre = kc ? (CART[kc]?.cliente || {}) : {}, pex = kc ? (CART[kc]?.extra || {}) : {};
+  const obl = kc ? faltaCli(canal, medio, {}) : (esp ? "nombre" : "");
+  /* igual que en caja: primero ¿por qué medio hizo el pedido? */
+  if (!esp && !medio) return hoja(`<h2>${del ? "🛵 Nuevo delivery" : "🥡 Nuevo pedido para llevar"}</h2><p class="mu" style="margin:-4px 0 12px">¿Por qué medio hizo el pedido?</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${Object.entries(MEDIOS_M).map(([k, [ic, t]]) => `<button class="btn" style="flex-direction:column;padding:18px 6px;font-size:15px;font-weight:800;min-height:96px" onclick="formCliente('${canal}','${k}')"><span style="font-size:30px">${ic}</span>${t}</button>`).join("")}</div>
+    <button class="btn w" style="margin-top:12px" onclick="cerrarHoja()">Cancelar</button>`);
+  MEDIO_SEL = esp ? "" : medio;
   hoja(`<h2>${del ? "🛵 Nuevo delivery" : esp ? "⏳ Anotar en lista de espera" : "🥡 Nuevo pedido para llevar"}</h2>
-    <label class="lb">Nombre del cliente *</label><input id="fN" autocomplete="off" placeholder="Ej. Juan Pérez" style="text-transform:uppercase">
-    <label class="lb">Celular ${del ? "*" : "(para avisarle por WhatsApp)"}</label><input id="fT" inputmode="tel" placeholder="9 dígitos">
-    ${del ? `<label class="lb">Dirección *</label><input id="fD" placeholder="Calle, número"><label class="lb">Referencia</label><input id="fR" placeholder="Casa color roja, frente al parque…">
-      <label class="lb">Distrito / zona</label><input id="fZ" placeholder="Ej. Huaraz centro"><label class="lb">Costo del delivery</label><input id="fC" inputmode="decimal" value="${r2(EST.data.tarifa ?? 5)}">` : ""}
+    ${medio ? `<div style="margin:-4px 0 6px"><span style="cursor:pointer;display:inline-block;background:#eef2ff;color:#3730a3;font-weight:700;font-size:13px;border-radius:999px;padding:4px 12px" ${kc ? "" : `onclick="formCliente('${canal}')"`}>${MEDIOS_M[medio][0]} Pedido por ${MEDIOS_M[medio][1]}${kc ? "" : " ✎"}</span></div>` : ""}
+    ${kc ? `<div class="card" style="border-color:var(--am);margin:6px 0 4px;padding:10px 12px">📝 Antes de enviar a caja completa los datos ${obl ? "obligatorios" : "(opcionales)"}.</div>` : ""}
+    <label class="lb">Nombre del cliente ${obl.includes("nombre") || esp ? "*" : "(opcional)"}</label><input id="fN" autocomplete="off" placeholder="Ej. Juan Pérez" style="text-transform:uppercase" value="${esc(pre.nombre || "")}" oninput="clearTimeout(BCLI);BCLI=setTimeout(()=>sugCli(this.value),200)">
+    <label class="lb">Celular ${obl.includes("celular") ? "*" : "(opcional, para avisarle por WhatsApp)"}</label><input id="fT" inputmode="tel" placeholder="9 dígitos" value="${esc(pre.tel || "")}" oninput="clearTimeout(BCLI);BCLI=setTimeout(()=>sugCli(this.value),120)"><div id="fSug"></div>
+    ${del ? `<div id="fDirs"></div><label class="lb">Dirección *</label><input id="fD" placeholder="Calle, número" value="${esc(pre.dir || "")}"><label class="lb">Referencia</label><input id="fR" placeholder="Casa color roja, frente al parque…" value="${esc(pre.ref || "")}">
+      <label class="lb">Distrito / zona</label><input id="fZ" placeholder="Ej. Huaraz centro" value="${esc(pre.distrito || "")}"><label class="lb">Costo del delivery</label><input id="fC" inputmode="decimal" value="${r2(pex.costo ?? EST.data.tarifa ?? 5)}">` : ""}
     ${esp ? `<label class="lb">Personas</label><div class="chips" id="fP">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => `<button class="${n === 2 ? "on" : ""}" onclick="$$('#fP button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${n}</button>`).join("")}</div>
       <label class="lb">Espera que le dices</label><div class="chips" id="fE">${[5, 10, 15, 20, 30, 45].map(n => `<button class="${n === 15 ? "on" : ""}" onclick="$$('#fE button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${n} min</button>`).join("")}</div>
       <label class="lb">Preferencias</label><div class="chips" id="fF">${["Terraza", "Segundo piso", "Silla para bebé", "Cumpleaños", "Accesible", "Junto a la ventana"].map(n => `<button onclick="this.classList.toggle('on')">${n}</button>`).join("")}</div>` : ""}
     <div class="err" id="fErr"></div>
     ${esp ? `<div style="display:grid;gap:10px;margin-top:10px"><button class="btn a" onclick="crearCliente('espera',false)">📝 Solo anotar en la lista</button><button class="btn r" onclick="crearCliente('espera',true)">🍽️ Anotar y tomar su pedido</button></div>`
+      : kc ? `<button class="btn r w" style="margin-top:12px" onclick="crearCliente('${canal}',true,'${kc}')">📤 Guardar y enviar a caja</button>`
       : `<button class="btn r w" style="margin-top:12px" onclick="crearCliente('${canal}',true)">Siguiente: elegir platos →</button>`}<button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
   setTimeout(() => $("#fN")?.focus(), 50);
 }
-async function crearCliente(canal, conPedido) {
+async function crearCliente(canal, conPedido, kc) {
   const n = $("#fN").value.trim().toUpperCase(), tel = $("#fT").value.replace(/\D/g, "").slice(-9), err = m => { $("#fErr").textContent = m; vibrar(200); };
-  if (!n) return err("Escribe el nombre del cliente");
-  if ((canal === "delivery" || $("#fT").value.trim()) && tel.length !== 9) return err("El celular debe tener 9 dígitos");
-  const cliente = { nombre: n, tel }, extra = {};
+  const medio = kc ? CART[kc]?.extra?.medio : MEDIO_SEL, obl = kc ? faltaCli(canal, medio, {}) : "";
+  if ((canal === "espera" || obl.includes("nombre")) && !n) return err("Escribe el nombre del cliente");
+  if ((obl.includes("celular") || $("#fT").value.trim()) && tel.length !== 9) return err("El celular debe tener 9 dígitos");
+  const cliente = { nombre: n, tel }, extra = kc ? { ...(CART[kc]?.extra || {}) } : {};
+  if (canal !== "espera") extra.medio = medio || "persona";
   if (canal === "delivery") { cliente.dir = $("#fD").value.trim(); cliente.ref = $("#fR").value.trim(); cliente.distrito = $("#fZ").value.trim(); extra.costo = r2($("#fC").value); if (!cliente.dir) return err("Falta la dirección"); }
   let personas = null;
   if (canal === "espera") { personas = parseInt($("#fP .on")?.textContent) || 2; extra.cotizado = parseInt($("#fE .on")?.textContent) || 15; extra.prefs = $$("#fF .on").map(b => b.textContent); }
@@ -606,6 +804,9 @@ async function crearCliente(canal, conPedido) {
     const com = { id: "C-" + uid(), creado: new Date().toISOString(), canal: "espera", personas, mozo: SES.nombre, cliente, extra, items: [], impresas: [], pendientes: [], titulo: n };
     OUT.push(com); saveOut(); await subirCola(); toast(`✅ ${n} anotado en la lista de espera`); return render();
   }
+  /* el cliente nuevo queda en la base compartida (caja, Admin y mozos) */
+  if (tel.length === 9 && n) rpc("cli_guardar", { p_token: CFG.token, p_c: { nombre: n, tel, dir: cliente.dir || "", ref: cliente.ref || "", doc: "", ...(canal === "delivery" && cliente.dir ? { dirx: { dir: cliente.dir, ref: cliente.ref || "", distrito: cliente.distrito || "", costo: Number(extra.costo || 0) } } : {}) } }).then(() => { CLIS_T = 0; }).catch(() => {});
+  if (kc && CART[kc]) { CART[kc].cliente = cliente; CART[kc].extra = extra; saveCart(); return enviar(); }
   const k = "N:" + uid(); CART[k] = { items: [], canal, cliente, extra, personas }; saveCart(); abrirDest(k, canal);
 }
 
@@ -690,26 +891,44 @@ function abrirCobro(orden) {
 }
 function ponerPropina(v) { COB.propina = r2(Math.max(0, v)); COB.total = r2(COB.base + COB.propina); cerrarHoja(); vCobro(); }
 function pedirPropina() {
-  const b = COB.base;
-  hoja(`<h2>💝 Propina para el mozo</h2><p class="mu">Se suma a la cuenta pero no va en la boleta/factura.</p><div class="chips">${[0, 5, 10, 15].map(p => `<button style="font-size:18px;padding:14px 16px" onclick="ponerPropina(${r2(b * p / 100)})">${p ? p + "% · " + S(b * p / 100) : "Sin propina"}</button>`).join("")}${[1, 2, 5, 10].map(v => `<button style="font-size:18px;padding:14px 16px" onclick="ponerPropina(${v})">${S(v)}</button>`).join("")}</div>
-    <input id="ppX" inputmode="decimal" placeholder="Otro monto"><button class="btn r w" style="margin-top:10px" onclick="ponerPropina(+$('#ppX').value||0)">Poner propina</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+  hoja(`<h2>💝 Otra propina</h2><p class="mu">Escribe el monto que deja el cliente. Se suma a la cuenta pero no va en el comprobante.</p>
+    <div class="chips">${[1, 2, 3, 5, 10, 20].map(v => `<button style="font-size:18px;padding:12px 16px" onclick="ponerPropina(${v})">${S(v)}</button>`).join("")}</div>
+    <input id="ppX" inputmode="decimal" placeholder="Otro monto (S/)" style="font-size:22px;text-align:center"><button class="btn r w" style="margin-top:10px" onclick="ponerPropina(+$('#ppX').value||0)">Poner propina</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
+  setTimeout(() => $("#ppX")?.focus(), 60);
 }
 /* buscar cliente: base de clientes del POS/Admin + RENIEC/SUNAT */
 let BCLI = null;
 function buscarCliente() {
-  hoja(`<h2>👤 Asignar cliente</h2><input id="bcQ" placeholder="Nombre, DNI, RUC o celular" autocomplete="off" oninput="clearTimeout(BCLI);BCLI=setTimeout(buscarCli2,400)" style="font-size:18px"><div id="bcR"><p class="mu sm">Escribe al menos 2 letras. Si es un cliente nuevo, escribe su DNI (8) o RUC (11) y búscalo en RENIEC/SUNAT.</p></div>
+  const fac = COB.tipo === "factura";
+  hoja(`<h2>${fac ? "🏢 Buscar empresa" : "👤 Buscar cliente"}</h2>
+    <p class="mu sm" style="margin:-4px 0 10px">${fac ? "Escribe el RUC (11 dígitos) o el nombre de la empresa." : "Escribe el DNI (8 dígitos), RUC (11), nombre o celular."}</p>
+    <input id="bcQ" placeholder="${fac ? "RUC o razón social" : "DNI, RUC, nombre o celular"}" autocomplete="off" ${fac ? 'inputmode="numeric"' : ""} oninput="validarDoc();clearTimeout(BCLI);BCLI=setTimeout(buscarCli2,400)" style="font-size:20px">
+    <div id="bcV" class="bcV"></div><div id="bcR"></div>
     <button class="btn w" style="margin-top:10px" onclick="cerrarHoja()">Cerrar</button>`);
   setTimeout(() => $("#bcQ")?.focus(), 60);
+}
+/* aviso en rojo si sobra o falta un dígito (DNI 8 · RUC 11) */
+function validarDoc() {
+  const q = $("#bcQ")?.value.trim() || "", el = $("#bcV"); if (!el) return;
+  if (!/^\d+$/.test(q)) return el.innerHTML = "";
+  const n = q.length, fac = COB.tipo === "factura", pl = k => k + " dígito" + (k > 1 ? "s" : "");
+  let m = "";
+  if (fac) m = n < 11 ? `Falta${11 - n > 1 ? "n" : ""} ${pl(11 - n)} para el RUC (11)` : n > 11 ? `Sobra${n - 11 > 1 ? "n" : ""} ${pl(n - 11)}: el RUC tiene 11` : "";
+  else if (n === 9 && /^9/.test(q)) m = "";   /* parece un celular */
+  else m = n < 8 ? `Falta${8 - n > 1 ? "n" : ""} ${pl(8 - n)} para el DNI (8)` : n === 9 || n === 10 ? `Sobra${n - 8 > 1 ? "n" : ""} ${pl(n - 8)} para DNI · falta${11 - n > 1 ? "n" : ""} ${pl(11 - n)} para RUC` : n > 11 ? `Sobra${n - 11 > 1 ? "n" : ""} ${pl(n - 11)}: el RUC tiene 11` : "";
+  el.innerHTML = m ? `⚠️ ${m}` : `<span class="okd">✓ ${n === 11 ? "RUC" : n === 8 ? "DNI" : "Celular"} completo</span>`;
 }
 const docDe = c => String(c.documento || c.doc || c.ruc || c.dni || c.num_doc || c.numero_documento || "").replace(/\D/g, "");
 async function buscarCli2() {
   const q = $("#bcQ")?.value.trim() || "", el = $("#bcR"); if (!el) return;
-  const dig = q.replace(/\D/g, ""), esDoc = /^\d+$/.test(q) && (dig.length === 8 || dig.length === 11);
+  const dig = q.replace(/\D/g, ""), esDoc = /^\d+$/.test(q) && (COB.tipo === "factura" ? dig.length === 11 : (dig.length === 8 || dig.length === 11));
   el.innerHTML = '<p class="mu c">Buscando…</p>';
   let L = []; try { L = q.length >= 2 ? await rpc("mozo_clientes", { p_token: CFG.token, p_q: q }) || [] : []; } catch (e) {}
   window.BCL = L;
-  el.innerHTML = (esDoc ? `<button class="yp ex" onclick="consultarDocM('${dig}')"><span><b>🔎 Buscar ${dig.length === 11 ? "RUC en SUNAT" : "DNI en RENIEC"}</b><small>${dig}</small></span><span>Buscar</span></button>` : "") +
-    (L.length ? L.map((c, k) => `<button class="yp" onclick="elegirCli(${k})"><span><b>${esc(c.nombre || c.razon_social || "")}</b><small>${docDe(c) ? (docDe(c).length === 11 ? "RUC " : "DNI ") + docDe(c) : ""}${c.telefono ? " · 📞 " + esc(c.telefono) : ""}</small></span><span>›</span></button>`).join("") : q.length >= 2 ? '<p class="mu c">No está en la base de clientes.</p>' : "");
+  const exacto = esDoc && L.some(c => docDe(c) === dig);
+  el.innerHTML = (L.length ? `<div class="mu sm" style="margin:8px 0 2px">📇 En nuestra base de clientes</div>` : "") +
+    (L.length ? L.map((c, k) => `<button class="yp" onclick="elegirCli(${k})"><span><b>${esc(c.nombre || c.razon_social || "")}</b><small>${docDe(c) ? (docDe(c).length === 11 ? "RUC " : "DNI ") + docDe(c) : ""}${c.telefono ? " · 📞 " + esc(c.telefono) : ""}</small></span><span>›</span></button>`).join("") : q.length >= 2 ? `<p class="mu c">${esDoc ? "No está en nuestra base de clientes." : "No está en la base de clientes."}</p>` : "") +
+    (esDoc && !exacto ? `<button class="yp ex" onclick="consultarDocM('${dig}')"><span><b>🔎 Buscar ${dig.length === 11 ? "RUC en SUNAT" : "DNI en RENIEC"}</b><small>${dig} · se guarda en la base para la próxima</small></span><span>Buscar</span></button>` : "");
 }
 function elegirCli(k) { const c = BCL[k]; if (!c) return; COB.doc = docDe(c); COB.nombre = c.nombre || c.razon_social || ""; COB.dir = c.direccion || ""; if (COB.doc.length === 11) COB.tipo = "factura"; else if (COB.tipo === "nota_venta" && COB.doc) COB.tipo = "boleta"; cerrarHoja(); vCobro(); }
 async function consultarDocM(d) {
@@ -725,22 +944,34 @@ async function consultarDocM(d) {
     COB.doc = d; COB.nombre = String(nom).toUpperCase(); COB.dir = r.direccion || r.domicilio || ""; COB.tipo = d.length === 11 ? "factura" : (COB.tipo === "nota_venta" ? "boleta" : COB.tipo);
     rpc("cli_guardar", { p_token: CFG.token, p_c: { nombre: COB.nombre, doc: d, dir: COB.dir, tel: "" } }).catch(() => {});
     cerrarHoja(); vCobro(); toast("✅ " + COB.nombre);
-  } catch (e) { if (el) el.innerHTML = `<p class="bad c">${d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI"}. Revisa el número o escríbelo a mano.</p>`; }
+  } catch (e) { if (el) el.innerHTML = `<p class="bad c">${d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI"}. Revisa el número e inténtalo otra vez.</p>`; }
 }
 const pagado = () => r2(COB.pagos.reduce((a, p) => a + p.monto, 0)), falta = () => r2(Math.max(0, COB.total - pagado()));
 function vCobro() {
-  const f = falta(), vuelto = r2(Math.max(0, pagado() - COB.total));
-  $("#app").innerHTML = barraTop("💰 Cobrar · " + esc(COB.titulo), "VIEW='pedido';render()") + `<main>
-    <div class="card c"><div class="mu">Total a cobrar</div><div style="font-size:40px;font-weight:900;color:var(--am)">${S(COB.total)}</div>${COB.propina ? `<div class="sm mu">Consumo ${S(COB.base)} + propina ${S(COB.propina)}</div>` : ""}<button class="b0" style="color:var(--az);font-weight:800" onclick="pedirPropina()">💝 ${COB.propina ? "Cambiar propina" : "Agregar propina"}</button></div>
-    <h4>Comprobante</h4><div class="seg3">${[["nota_venta", "Nota de venta"], ["boleta", "Boleta"], ["factura", "Factura"]].map(([k, t]) => `<button class="${COB.tipo === k ? "on" : ""}" onclick="COB.tipo='${k}';vCobro()">${t}</button>`).join("")}</div>
-    <button class="yp" style="margin-top:10px" onclick="buscarCliente()"><span><b>👤 ${COB.nombre ? esc(COB.nombre) : "Agregar cliente"}</b><small>${COB.doc ? (COB.doc.length === 11 ? "RUC " : "DNI ") + COB.doc : "Buscar en la base de clientes o en RENIEC / SUNAT"}</small></span><span>${COB.nombre ? "Cambiar" : "Buscar"}</span></button>
-    ${COB.tipo !== "nota_venta" ? `<input id="cDoc" inputmode="numeric" placeholder="${COB.tipo === "factura" ? "RUC (11 dígitos) *" : "DNI (opcional)"}" value="${esc(COB.doc)}" oninput="COB.doc=this.value.replace(/\\D/g,'')" style="margin-top:8px">
-      <input id="cNom" placeholder="${COB.tipo === "factura" ? "Razón social (si lo dejas vacío, la caja la busca en SUNAT)" : "Nombre (opcional)"}" value="${esc(COB.nombre)}" oninput="COB.nombre=this.value" style="margin-top:8px">` : ""}
-    <h4>Pagos</h4>
-    ${COB.pagos.map((p, k) => `<div class="it"><div class="d"><b>${p.metodo === "Yape" ? "💜" : p.metodo === "Efectivo" ? "💵" : "💳"} ${esc(p.metodo)}${p.detalle ? " · " + esc(p.detalle) : ""}</b>${p.de ? `<small>de ${esc(p.de)}</small>` : ""}</div><b>${S(p.monto)}</b><button class="b0" onclick="COB.pagos.splice(${k},1);vCobro()">✖</button></div>`).join("")}
-    ${f > 0 ? `<div class="card c" style="border-color:var(--rojo)"><b>Falta: ${S(f)}</b></div><div class="seg3"><button onclick="pagoEfectivo()">💵 Efectivo</button><button onclick="pagoYape()">💜 Yape</button><button onclick="pagoTarjeta()">💳 Tarjeta</button></div>`
-      : `<div class="card c ok" style="font-weight:900;font-size:18px">✓ Pago completo${vuelto ? ` · Vuelto ${S(vuelto)}` : ""}</div>`}
-  </main><div class="bar"><button class="btn v" ${f > 0 || COB.enviando ? "disabled" : ""} onclick="confirmarCobro()">${COB.enviando ? "⏳ Cobrando en caja…" : "✅ COBRAR " + S(COB.total)}</button></div>`;
+  const f = falta(), pg = pagado(), vuelto = r2(Math.max(0, pg - COB.total)), b = COB.base, pct = COB.total ? Math.min(100, pg / COB.total * 100) : 0;
+  const PP = [0, 5, 10, 15], selP = PP.find(p => r2(b * p / 100) === COB.propina), otra = COB.propina && selP === undefined;
+  const ICO = { Efectivo: "💵", Yape: "💜", Tarjeta: "💳" };
+  $("#app").innerHTML = barraTop("💰 Cobrar · " + esc(COB.titulo), "VIEW='pedido';render()") + `<main class="cb">
+    <div class="cbT"><div class="cbL">Total a cobrar</div><div class="cbM">${S(COB.total)}</div>
+      <div class="cbR"><span>Consumo</span><b>${S(b)}</b></div>${COB.propina ? `<div class="cbR pr"><span>💝 Propina</span><b>+ ${S(COB.propina)}</b></div>` : ""}</div>
+
+    <div class="cbS"><div class="cbH"><span>💝 Propina</span><small>no va en el comprobante</small></div>
+      <div class="ppG">${PP.map(p => `<button class="${(p === 0 ? !COB.propina : selP === p && COB.propina) ? "on" : ""}" onclick="ponerPropina(${r2(b * p / 100)})"><b>${p ? p + "%" : "No"}</b><small>${p ? S(b * p / 100) : "sin propina"}</small></button>`).join("")}
+        <button class="${otra ? "on" : ""}" onclick="pedirPropina()"><b>✏️</b><small>${otra ? S(COB.propina) : "Otro"}</small></button></div></div>
+
+    <div class="cbS"><div class="cbH"><span>🧾 Comprobante</span></div>
+      <div class="seg3">${[["nota_venta", "📄", "Nota de venta"], ["boleta", "🧾", "Boleta"], ["factura", "🏢", "Factura"]].map(([k, ic, t]) => `<button class="${COB.tipo === k ? "on" : ""}" onclick="COB.tipo='${k}';vCobro()"><span style="display:block;font-size:20px">${ic}</span>${t}</button>`).join("")}</div>
+      ${COB.nombre ? `<div class="cliC"><div class="av">${esc(COB.nombre.trim()[0] || "?")}</div><div style="flex:1;min-width:0"><b>${esc(COB.nombre)}</b><small>${COB.doc ? (COB.doc.length === 11 ? "RUC " : "DNI ") + COB.doc : "sin documento"}</small></div><button class="b0" onclick="buscarCliente()">Cambiar</button><button class="b0" onclick="COB.nombre='';COB.doc='';COB.dir='';vCobro()">✕</button></div>`
+        : `<button class="cliB" onclick="buscarCliente()"><span>👤</span><div><b>${COB.tipo === "factura" ? "Buscar empresa (RUC)" : "Agregar cliente"}</b><small>Base de clientes · RENIEC · SUNAT</small></div><span>›</span></button>`}
+      ${COB.tipo === "factura" && !COB.nombre ? `<p class="bad sm" style="margin:8px 2px 0">La factura necesita el RUC de la empresa: toca <b>Buscar empresa</b>.</p>` : ""}</div>
+
+    <div class="cbS"><div class="cbH"><span>💳 Pagos</span><small>${pg ? S(pg) + " de " + S(COB.total) : ""}</small></div>
+      <div class="pbar"><i style="width:${pct}%"></i></div>
+      ${COB.pagos.map((p, k) => `<div class="pgI"><span class="ic">${ICO[p.metodo] || "💳"}</span><div style="flex:1"><b>${esc(p.metodo)}${p.detalle ? " · " + esc(p.detalle) : ""}</b>${p.de ? `<small>de ${esc(p.de)}</small>` : ""}</div><b>${S(p.monto)}</b><button class="b0" onclick="COB.pagos.splice(${k},1);vCobro()">✕</button></div>`).join("")}
+      ${f > 0 ? `<div class="faltaC">Falta cobrar <b>${S(f)}</b></div>
+        <div class="mtG"><button onclick="pagoEfectivo()"><span>💵</span>Efectivo</button><button class="yy" onclick="pagoYape()"><span>💜</span>Yape</button><button onclick="pagoTarjeta()"><span>💳</span>Tarjeta</button></div>`
+        : `<div class="okC">✓ Pago completo${vuelto ? `<span>Vuelto <b>${S(vuelto)}</b></span>` : ""}</div>`}</div>
+  </main><div class="bar"><button class="btn v" ${f > 0 || COB.enviando ? "disabled" : ""} onclick="confirmarCobro()">${COB.enviando ? "⏳ Cobrando en caja…" : f > 0 ? "Falta " + S(f) : "✅ COBRAR " + S(COB.total)}</button></div>`;
   pintarTop();
 }
 function pagoEfectivo() {
@@ -748,15 +979,20 @@ function pagoEfectivo() {
   hoja(`<h2>💵 Efectivo</h2><p class="mu">Falta ${S(f)}. ¿Con cuánto paga?</p><div class="chips">${[f, 10, 20, 50, 100, 200].filter((v, i, a) => v >= f && a.indexOf(v) === i).map(v => `<button style="font-size:20px;padding:14px 18px" onclick="addPago('Efectivo',${v})">${v === f ? "Exacto " : ""}${S(v)}</button>`).join("")}</div>
     <input id="efX" inputmode="decimal" placeholder="Otro monto"><button class="btn r w" style="margin-top:10px" onclick="const v=+$('#efX').value;if(v>0)addPago('Efectivo',v)">Agregar</button><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`);
 }
-function pagoTarjeta() { const f = falta(); hoja(`<h2>💳 Tarjeta · ${S(f)}</h2><div class="chips">${["Visa", "Mastercard", "Amex", "Diners"].map(t => `<button style="font-size:18px;padding:14px 18px" onclick="addPago('Tarjeta',${f},'${t}')">${t}</button>`).join("")}</div><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`); }
+function pagoTarjeta() { const f = falta(); hoja(`<h2>💳 Tarjeta</h2><label class="lb">Monto</label><input id="tjX" inputmode="decimal" value="${f.toFixed(2)}" style="font-size:22px;text-align:center"><label class="lb">Tarjeta</label><div class="chips">${["Visa", "Mastercard", "Amex", "Diners"].map(t => `<button style="font-size:18px;padding:14px 18px" onclick="const v=Math.min(${f},+$('#tjX').value||${f});addPago('Tarjeta',v,'${t}')">${t}</button>`).join("")}</div><button class="btn w" style="margin-top:8px" onclick="cerrarHoja()">Cancelar</button>`); }
 function addPago(metodo, monto, detalle, ref, de) { COB.pagos.push({ metodo, monto: r2(monto), detalle: detalle || "", ref: ref || "", de: de || "" }); cerrarHoja(); vCobro(); }
 let YSHEET = null;
-async function pagoYape() {
-  const f = falta(), y = EST.data.yape || {};
-  YSHEET = { monto: f, desde: Date.now() };
-  hoja(`<h2>💜 Yapear ${S(f)}</h2>${y.qr ? `<img src="${esc(y.qr)}" class="qrY" alt="QR Yape">` : '<p class="mu">La caja aún no publica el QR.</p>'}
-    <p class="c" style="font-size:18px">A <b>${esc(y.titular || "")}</b> · <b>${esc(y.numero || "")}</b><br><span style="color:var(--am);font-size:28px;font-weight:900">${S(f)}</span></p>
-    <div id="ylist"><p class="c mu">⏳ Esperando el Yape…</p></div><button class="btn w" style="margin-top:8px" onclick="YSHEET=null;cerrarHoja()">Cancelar</button>`);
+async function pagoYape(monto) {
+  const f = falta(), y = EST.data.yape || {}, m = r2(Math.min(f, monto > 0 ? monto : f));
+  YSHEET = { monto: m, desde: YSHEET?.desde || Date.now() };
+  hoja(`<h2>💜 Cobrar con Yape</h2>${y.qr ? `<img src="${esc(y.qr)}" class="qrY" alt="QR Yape">` : '<p class="mu">La caja aún no publica el QR.</p>'}
+    <p class="c" style="margin:4px 0">A <b>${esc(y.titular || "")}</b> · <b>${esc(y.numero || "")}</b></p>
+    <div class="yM"><small>Monto a yapear</small><b>${S(m)}</b>${m < f ? `<span>queda ${S(r2(f - m))} para otro medio de pago</span>` : ""}</div>
+    <div class="ymG"><button class="${m === f ? "on" : ""}" onclick="pagoYape(${f})">Todo<small>${S(f)}</small></button>${f >= 2 ? `<button class="${m === r2(f / 2) ? "on" : ""}" onclick="pagoYape(${r2(f / 2)})">Mitad<small>${S(f / 2)}</small></button>` : ""}<button onclick="$('#yOtro').style.display='flex';$('#yX').focus()">✏️ Otro<small>monto</small></button></div>
+    <div id="yOtro" style="display:none;gap:8px;margin-top:8px"><input id="yX" inputmode="decimal" placeholder="Ej. 20.00" style="flex:1;font-size:20px;text-align:center"><button class="btn r" onclick="const v=+$('#yX').value;if(v>0)pagoYape(v)">OK</button></div>
+    <div id="ylist"><p class="c mu">⏳ Esperando el Yape…</p></div>
+    <button class="btn w" style="margin-top:8px" onclick="addPago('Yape',${m},'registrado a mano')">✔️ Ya yapeó ${S(m)} (registrar sin aviso)</button>
+    <button class="btn w" style="margin-top:8px" onclick="YSHEET=null;cerrarHoja()">Cancelar</button>`);
   pintarYapes(); poll(true, 0);
 }
 function yapeLibre(a) { return !a.usado && !YUSADOS.has(String(a.id)) && !COB?.pagos.some(p => p.ref === "yape:" + a.id) && mins(a.created_at) < 120; }
@@ -935,7 +1171,10 @@ function propinaDirecta() {
 /* ---------- DETALLE DEL PLATO (nuevo o ya enviado) ---------- */
 let ITS = null;
 function itemSheet(key, orden) {
-  if (!orden) { const x = CART[MESA].items.find(i => i.key === key); if (!x) return; ITS = { local: true, key, nombre: x.nombre, precio: x.precio, q: x.cantidad, nota: x.nota || "", ll: !!x.llevar, cort: false, motivo: "" }; }
+  if (!orden) { const x = CART[MESA].items.find(i => i.key === key); if (!x) return; const p = prodById(x.producto_id), gs = p ? guarnicionesDe(p) : [], txt = String(x.extras || "");
+    const parts = txt.split(/,\s*(?![^(]*\))/).map(t => t.replace(/\s*\(\+S\/[^)]*\)/, "").trim()).filter(Boolean).map(t => { const m = t.match(/^(\d+)x\s+(.*)$/); return m ? [m[2], +m[1]] : [t, 1]; });
+    const gq = {}; gs.forEach(g => { const f = parts.find(x => x[0] === g.nombre); if (f) gq[String(g.id)] = f[1]; }); const sel = Object.keys(gq);
+    ITS = { gq, local: true, key, nombre: x.nombre, precio: x.precio, q: x.cantidad, nota: x.nota || "", ll: !!x.llevar, cort: false, motivo: "", gs, g: sel, g0: sel.join("|"), base: p ? Number(p.precio) : null }; }
   else { const x = destInfo(MESA).items.find(i => i.k === key); if (!x) return; ITS = { local: false, key, orden, nombre: x.n, precio: x.pu ?? x.p, precio0: x.pu ?? x.p, q: x.q, q0: x.q, env: x.env, nota: x.nt || "", ll: !!x.ll, cort: !!x.cort, cort0: !!x.cort, motivo: "" }; }
   pintarItem();
 }
@@ -946,6 +1185,8 @@ function pintarItem() {
     <div class="ir"><span>Precio und.</span><div class="ip"><b>S/</b><input id="iP" inputmode="decimal" value="${Number(I.precio).toFixed(2)}" oninput="ITS.precio=+this.value||0"></div></div>
     <div class="ir"><span>Cantidad${!I.local && I.env ? ` <small class="mu">(${I.env} ya en cocina)</small>` : ""}</span><div class="qty"><button onclick="ITS.q=Math.max(${I.local ? 1 : 0},ITS.q-1);pintarItem()">−</button><span>${I.q}</span><button onclick="${I.local ? "ITS.q++;pintarItem()" : "toast('Para más unidades agrégalo desde la Carta','w')"}">+</button></div></div>
     ${!I.local && I.q < I.q0 ? `<div class="card" style="border-color:var(--rojo)">🗑 Se anulará${I.q0 - I.q > 1 ? "n" : ""} ${I.q0 - I.q} y se avisa a cocina.<div class="chips" id="iMot" style="margin-top:8px">${["Cliente cambió de opinión", "Error del mozo", "Demora", "Plato observado"].map((t, k) => `<button class="${k === 0 ? "on" : ""}" onclick="$$('#iMot button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${t}</button>`).join("")}</div></div>` : ""}
+    ${I.local && I.gs && I.gs.length ? `<label class="lb">🍚 Acompañamientos</label><div class="gOps">${I.gs.map(g => g.ob ? `<button class="${I.g.includes(String(g.id)) ? "on" : ""}" onclick="togItG('${js(g.id)}',1)"><span>${esc(g.nombre)} <small class="reqT">Obligatorio</small></span><small class="${g.precio ? "" : "fr"}">${g.precio ? "+" + S(g.precio) : "Incluido"}</small></button>`
+      : `<div class="gRow ${(I.gq[String(g.id)] || 0) ? "on" : ""}"><span class="gN">${esc(g.nombre)}<small class="${g.precio ? "" : "fr"}">${g.precio ? "+" + S(g.precio) + " c/u" : "Gratis"}</small></span><div class="qty sm"><button onclick="itG('${js(g.id)}',-1)">−</button><span>${I.gq[String(g.id)] || 0}</span><button onclick="itG('${js(g.id)}',1)">+</button></div></div>`).join("")}</div>` : ""}
     <label class="lb">Notas del pedido</label><textarea id="iNt" rows="2" placeholder="Agrega notas para este producto" oninput="ITS.nota=this.value">${esc(I.nota)}</textarea>
     <div class="chips" style="margin-top:6px">${NOTAS().slice(0, 6).map(n => `<button onclick="ITS.nota=ITS.nota?ITS.nota+', ${js(n)}':'${js(n)}';pintarItem()">${esc(n)}</button>`).join("")}</div>
     ${sal ? `<button class="llv ${I.ll ? "on" : ""}" onclick="ITS.ll=!ITS.ll;pintarItem()"><span>🥡 <b>¿Tu pedido es para llevar?</b><small>${EST.data.taper ? "La caja suma el taper (+" + S(EST.data.taper) + ")" : ""}</small></span><i></i></button>` : ""}
@@ -955,9 +1196,17 @@ function pintarItem() {
     <div style="display:flex;gap:10px;margin-top:16px"><button class="btn" style="flex:1" onclick="cerrarHoja()">Cancelar</button><button class="btn r" style="flex:1.4" onclick="guardarItem()">Guardar</button></div>
     ${I.local ? `<button class="btn w" style="margin-top:8px;color:#FCA5A5" onclick="cant('${I.key}',-999);cerrarHoja()">🗑 Quitar del pedido</button>` : ""}`);
 }
+function itG(id, d) { const I = ITS; id = String(id); I.gq[id] = Math.max(0, (I.gq[id] || 0) + d); I.g = I.gs.filter(g => g.ob ? I.g.includes(String(g.id)) : (I.gq[String(g.id)] || 0) > 0).map(g => String(g.id)); I.g0 = I.g0 + "~"; pintarItem(); }
+function togItG(id, ob) { const I = ITS; id = String(id);
+  if (ob) { const obIds = I.gs.filter(g => g.ob).map(g => String(g.id)); I.g = I.g.filter(x => !obIds.includes(x)); I.g.push(id); }
+  else I.g = I.g.includes(id) ? I.g.filter(x => x !== id) : [...I.g, id];
+  pintarItem(); }
 async function guardarItem() {
   const I = ITS;
-  if (I.local) { const x = CART[MESA].items.find(i => i.key === I.key); if (x) { x.nombre = I.nombre.trim() || x.nombre; x.precio = r2(I.precio); x.cantidad = I.q; x.nota = I.nota.trim(); x.llevar = I.ll; saveCart(); } cerrarHoja(); return vPedido(); }
+  if (I.local) { const x = CART[MESA].items.find(i => i.key === I.key); if (x) {
+      if (I.gs && I.g.join("|") !== I.g0 && I.base != null) { const gs = I.gs.filter(g => I.g.includes(String(g.id))).map(g => ({ ...g, n: g.ob ? 1 : Math.max(1, I.gq[String(g.id)] || 1) }));
+        x.extras = gs.map(g => (g.n > 1 ? g.n + "x " : "") + g.nombre + (g.precio ? ` (+S/ ${(g.precio * g.n).toFixed(2)})` : "")).join(", "); I.precio = r2(I.base + gs.reduce((a, g) => a + g.precio * g.n, 0)); }
+      x.nombre = I.nombre.trim() || x.nombre; x.precio = r2(I.precio); x.cantidad = I.q; x.nota = I.nota.trim(); x.llevar = I.ll; saveCart(); } cerrarHoja(); return vPedido(); }
   const pin = $("#iPin")?.value || "";
   if (I.q < I.q0) { const mot = $("#iMot .on")?.textContent || "Anulado por el mozo"; await evento("item_anular", { orden: I.orden, key: I.key, cant: I.q0 - I.q, motivo: mot, pin }, "Anulando…"); if (I.q === 0) return cerrarHoja(); }
   const cambios = { orden: I.orden, key: I.key, pin };
