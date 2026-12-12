@@ -295,6 +295,12 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .oc.pau .row{flex-wrap:wrap;gap:6px}.oc.pau .row .btn{flex:1 1 auto}.ctaCuenta{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;border:0;border-top:1px solid #bbf7d0;background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;font-weight:800;font-size:16px;padding:10px 12px;cursor:pointer}.ctaCuenta small{font-weight:600;font-size:12px;opacity:.92}.ctaCuenta:hover{filter:brightness(1.05)}.dirsL{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:4px 0 10px}.dirB{position:relative;border:2px solid #dbeafe;background:#fff;border-radius:12px;padding:9px 34px 9px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left}.dirB:hover{border-color:#93c5fd}.dirB.act{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 3px #bfdbfe}.dirB b{font-size:14px}.dirB small{color:#6b7280}.dirB .dc{font-size:12.5px;font-weight:800;color:#1d4ed8}.dirB.nueva{border-style:dashed;justify-content:center}.dirB .dx{position:absolute;top:6px;right:6px;border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:24px;height:24px;cursor:pointer;font-weight:800}.cexB{margin-top:6px;border:2px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:8px}.cexB.ok{color:#166534;font-weight:600}.cexT{font-weight:800;color:#166534;font-size:13px;margin-bottom:4px}
 .cexI{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:8px 10px;margin-top:4px;text-align:left;cursor:pointer}.cexI small{display:block;color:#64748b}.cexU{color:#16a34a;font-weight:800;white-space:nowrap}
 .steps button.ent{font-weight:800}.steps button.ent:not(.act):not(.hecho){background:#dcfce7;color:#15803d}
+.yapeP{display:flex;align-items:center;gap:8px;background:#faf5ff;color:#5b1572;border:1px solid #e9d5ff;padding:5px 12px;cursor:pointer;position:relative;white-space:nowrap}.yapeP .yi{font-size:18px}.yapeP small{display:block;font-size:10.5px;font-weight:700;opacity:.8;line-height:1}.yapeP b{font-size:16px;line-height:1.1}.yapeP .yn{background:#742284;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:800}
+.yapeP.nuevo{animation:yPul 1.2s ease-in-out 4;box-shadow:0 0 0 3px #d8b4fe}@keyframes yPul{50%{transform:scale(1.06)}}
+.ydTop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ydTop>div{border:1px solid #e9d5ff;background:#faf5ff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.ydTop small{font-weight:800;color:#7e22ce;font-size:11px}.ydTop b{font-size:26px;color:#5b1572}.ydTop span{font-size:12px;color:#6b7280}.ydTop .ok{background:#f0fdf4;border-color:#bbf7d0}.ydTop .ok b{color:#166534}.ydTop .ok small{color:#166534}
+.stkT tr.bajo td{background:#fffbeb}.stkT tr.cero td{background:#fef2f2}.stkT .q{font-size:15px}
+.brand b,.brand small,.modo,.clock,.user .nm{white-space:nowrap}
+@media print{html,body{zoom:1!important}}
 .nav.back.atras{background:#eef2ff;color:#3730a3;margin-top:4px}
 </style>
 </head>
@@ -311,6 +317,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
   <button class="ibtn" onclick="ir('cocina')" title="Cocina"><svg viewBox="0 0 24 24"><path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V21H6zM6 17h12"/></svg><span class="n" id="nCocina" style="display:none"></span></button>
   <button class="ibtn" onclick="ir('caja_ap')" title="Caja"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V5h10v4M7 14h2M11 14h2M15 14h2"/></svg></button>
   <button class="ibtn" onclick="ir('web')" title="Pedidos web"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="n r" id="nWeb" style="display:none"></span></button>
+  <button id="yapePill" class="pill yapeP" style="display:none" onclick="modalYapesDia()"></button>
+  <button class="ibtn" onclick="modalStock()" title="Stock en vivo: cuánto queda de cada insumo y cuánto se vendió en el turno"><span style="font-size:19px;line-height:1">🥩</span></button>
   <div id="qzPill" class="pill" style="display:none"></div><div id="tiendaPill" class="pill" style="display:none"></div>
   <div class="clock" id="reloj"></div>
   <div class="user" onclick="$('#umenu').classList.toggle('on');event.stopPropagation()">
@@ -8122,9 +8130,11 @@ function abrirCaja(next) {
   modal(`<h3>Apertura de caja <button onclick="cerrarModal()">${ico("x")}</button></h3><div class="row"><div><label>Caja</label><input value="${esc(CFG.caja)}" disabled></div><div><label>Turno</label><select id="aTur"><option>DÍA</option><option>NOCHE</option></select></div></div>
    <label>Cajero responsable del turno</label><select id="aCaj" style="font-size:18px"><option value="">— Elige quién atiende la caja —</option>${(() => { const e = CAT.empleados.filter(x => x.activo !== false), c = e.filter(x => /caj/i.test(x.cargo || "")), o = e.filter(x => !/caj/i.test(x.cargo || "")); return [...c, ...o].map(x => `<option ${x.nombre === CFG.ultCajero ? "selected" : ""}>${esc(x.nombre)}</option>`).join(""); })()}</select>
    <div class="muted" style="font-size:12px;margin:4px 0 6px">Todo lo que se pida desde esta caja quedará a su nombre.</div>
-   <label>Monto inicial en efectivo (S/)</label><input id="aMonto" type="number" step="0.1" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].dejado ?? 100 : 100}" style="font-size:22px">
+   <div class="row" style="gap:12px;margin-top:4px"><div style="flex:1"><label>💵 Efectivo con el que abres (S/)</label><input id="aMonto" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].dejado ?? 100 : 100}" style="font-size:24px;font-weight:800"><div class="muted" style="font-size:12px">Lo que hay en la gaveta ahora.</div></div>
+   <div style="flex:1"><label>📱 Saldo en Yape con el que abres (S/)</label><input id="aYape" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].yape_dejado ?? 0 : 0}" style="font-size:24px;font-weight:800;color:#742284"><div class="muted" style="font-size:12px">Lo que muestra la app de Yape ahora.</div></div></div>
+   <p class="muted" style="font-size:12.5px;margin:8px 0 0">Al cerrar, la caja te dirá cuánto debe haber en efectivo y cuánto en Yape.</p>
    <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn g" id="aOk">Abrir caja</button></div>`);
-  $("#aOk").onclick = () => { const caj = $("#aCaj").value; if (!caj && CAT.empleados.length) return toast("Elige el cajero responsable del turno"); CFG.ultCajero = caj; saveCfg(); DB.caja = { abierta: true, cajero: caj, apertura: new Date().toISOString(), monto_inicial: Number($("#aMonto").value || 0), turno: $("#aTur").value, usuario: SES?.user?.email || "" }; saveNow(); cerrarModal(); render(); if (typeof next === "function") next(); };
+  $("#aOk").onclick = () => { const caj = $("#aCaj").value; if (!caj && CAT.empleados.length) return toast("Elige el cajero responsable del turno"); CFG.ultCajero = caj; saveCfg(); DB.caja = { abierta: true, cajero: caj, apertura: new Date().toISOString(), monto_inicial: Number($("#aMonto").value || 0), yape_inicial: Number($("#aYape").value || 0), turno: $("#aTur").value, usuario: SES?.user?.email || "" }; saveNow(); cerrarModal(); render(); if (typeof next === "function") next(); };
 }
 function resumenCaja() {
   const desde = DB.caja.apertura || hoy() + "T05:00:00.000Z", vs = DB.ventas.filter(v => v.fecha >= desde && v.caja === CFG.caja), pag = vs.filter(v => v.estado === "PAGADA");
@@ -8138,7 +8148,7 @@ function resumenCaja() {
     platosAnulados: an.length, platosAnuladosMonto: r2(an.reduce((a, x) => a + x.precio * x.cantidad, 0)), boletas: { n: bol.length, total: sum(bol) }, facturas: { n: fac.length, total: sum(fac) }, nc: { n: nc.length, total: sum(nc) }, nv: { n: nv.length, total: sum(nv) },
     declarado: r2(sum(bol) + sum(fac)), propinas: r2(pag.reduce((a, v) => a + (v.propina || 0), 0)), creditos: met["Crédito"] || 0, personas: pag.reduce((a, v) => a + (v.personas || 0), 0),
     pendientes: { boletas: cs.filter(c => c.estado === "PENDIENTE" && c.tipo === "boleta").length, facturas: cs.filter(c => c.estado === "PENDIENTE" && c.tipo === "factura").length, nc: cs.filter(c => c.estado === "PENDIENTE" && c.tipo === "nota_credito").length },
-    rechazados: cs.filter(c => c.estado === "RECHAZADO").length, monto_inicial: DB.caja.monto_inicial || 0, efectivoEsperado: r2((DB.caja.monto_inicial || 0) + (met.Efectivo || 0) + ing - egr),
+    rechazados: cs.filter(c => c.estado === "RECHAZADO").length, monto_inicial: DB.caja.monto_inicial || 0, yape_inicial: DB.caja.yape_inicial || 0, efectivoEsperado: r2((DB.caja.monto_inicial || 0) + (met.Efectivo || 0) + ing - egr),
     cats: Object.entries(cats).sort((a, b) => b[1].t - a[1].t), prods: Object.entries(prods).sort((a, b) => b[1].q - a[1].q), lista: pag };
 }
 const fila = (l, v, st = "") => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f2f6;${st}"><span>${l}</span><b>${v}</b></div>`;
@@ -8194,13 +8204,16 @@ function cerrarCaja() {
   if (ab && !confirm(`Hay ${ab} pedido(s) sin cobrar. ¿Cerrar igual?`)) return;
   const R = resumenCaja();
   const pint = cont => {
-    modal(`<h3>Cerrar caja <button onclick="cerrarModal()">${ico("x")}</button></h3>${fila("Efectivo esperado", S(R.efectivoEsperado))}
+    const YE = yapeEsperado(R);
+    modal(`<h3>Cerrar caja <button onclick="cerrarModal()">${ico("x")}</button></h3>${fila("💵 Efectivo esperado en gaveta", S(R.efectivoEsperado))}${fila("📱 Yape esperado en la cuenta", S(YE.esperado), "color:#742284")}
+      <p class="muted" style="font-size:12px;margin:2px 0 8px">Yape: inicial ${S(YE.inicial)} + llegó en el turno ${S(YE.llego)} (${YE.n} yape${YE.n === 1 ? "" : "s"}).</p>
       <label>Efectivo contado</label><input id="ccC" type="number" step="0.1" value="${cont ?? ""}" oninput="$('#ccDf').textContent=S(+this.value-${R.efectivoEsperado})"><p class="muted">Diferencia: <b id="ccDf">${cont != null ? S(cont - R.efectivoEsperado) : "—"}</b> · <a href="#" onclick="cerrarModal();arqueo();return false">Hacer arqueo</a></p>
+      <label>📱 Saldo que muestra la app de Yape ahora</label><input id="ccY" type="number" step="0.1" placeholder="${YE.esperado.toFixed(2)}" oninput="$('#ccYd').textContent=this.value===''?'—':S(+this.value-${YE.esperado})"><p class="muted">Diferencia Yape: <b id="ccYd">—</b></p>
       <label>Efectivo que se deja para el siguiente turno</label><input id="ccL" type="number" step="0.1" value="100">
       <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn r" id="ccOk">Cerrar caja e imprimir (Z)</button></div>`);
     $("#ccOk").onclick = () => {
       const c = Number($("#ccC").value || 0);
-      DB.cierres.push({ local_id: "K-" + uid(), caja: CFG.caja, apertura: DB.caja.apertura, cierre: new Date().toISOString(), turno: DB.caja.turno, usuario: DB.caja.usuario, cajero: DB.caja.cajero || "", monto_inicial: R.monto_inicial, efectivo_esperado: R.efectivoEsperado, efectivo_contado: c, diferencia: r2(c - R.efectivoEsperado), dejado: Number($("#ccL").value || 0), resumen: { ...R, lista: undefined }, yape: (() => { const L = yapesCaja().filter(a => !esPruebaY(a)), rec = r2(L.reduce((a, x) => a + Number(x.monto || 0), 0)), cob = cobrosYapeCaja(R); return { recibidos: L.length, recibido: rec, cobrado: cob, diferencia: r2(rec - cob), sinUsar: L.filter(a => !yapeUsado(a)).map(a => ({ id: a.id, monto: a.monto, de: nombreY(a), hora: a.created_at })) }; })() });
+      DB.cierres.push({ local_id: "K-" + uid(), caja: CFG.caja, apertura: DB.caja.apertura, cierre: new Date().toISOString(), turno: DB.caja.turno, usuario: DB.caja.usuario, cajero: DB.caja.cajero || "", monto_inicial: R.monto_inicial, efectivo_esperado: R.efectivoEsperado, efectivo_contado: c, diferencia: r2(c - R.efectivoEsperado), dejado: Number($("#ccL").value || 0), yape_inicial: YE.inicial, yape_llego: YE.llego, yape_esperado: YE.esperado, yape_contado: $("#ccY").value === "" ? null : Number($("#ccY").value), yape_dejado: $("#ccY").value === "" ? YE.esperado : Number($("#ccY").value), resumen: { ...R, lista: undefined }, yape: (() => { const L = yapesCaja().filter(a => !esPruebaY(a)), rec = r2(L.reduce((a, x) => a + Number(x.monto || 0), 0)), cob = cobrosYapeCaja(R); return { recibidos: L.length, recibido: rec, cobrado: cob, diferencia: r2(rec - cob), sinUsar: L.filter(a => !yapeUsado(a)).map(a => ({ id: a.id, monto: a.monto, de: nombreY(a), hora: a.created_at })) }; })() });
       DB.cierres[DB.cierres.length - 1].pedidos = DB.pedHist || []; DB.pedHist = []; DB.nro = 0; DB.nroFecha = ""; DB.nroExt = {};
       DB.agotados.forEach(id => DB.colaV.push({ tipo: "agotado", id, valor: false })); DB.agotados = [];
       DB.caja = { abierta: false }; saveNow(); cerrarModal();
@@ -9631,8 +9644,9 @@ function usarYapeLibre(cid, aid) { const c = COBROS_Y.find(x => x.id === cid), a
 async function revisarYape() {
   if (KIOSK || !navigator.onLine || !yqr().avisos) return;
   try {
-    if (Y_ULT === null) { const r = await sb("/rest/v1/yape_avisos?select=id&order=id.desc&limit=1"); Y_ULT = r?.[0]?.id || 0; Y_ERR = ""; if (!COBROS_Y.length) return; }
-    const L = await sb(`/rest/v1/yape_avisos?select=*&id=gt.${Y_ULT}&order=id.asc&limit=50`) || []; Y_ERR = "";
+    const tok = !SES && typeof MZT === "function" && MZT();
+    if (Y_ULT === null) { if (tok) Y_ULT = (await rpcM("pos_yapes", { p_desde: new Date().toISOString(), p_desde_id: 0 }))?.ult || 0; else { const r = await sb("/rest/v1/yape_avisos?select=id&order=id.desc&limit=1"); Y_ULT = r?.[0]?.id || 0; } Y_ERR = ""; if (!COBROS_Y.length) return; }
+    const L = (tok ? (await rpcM("pos_yapes", { p_desde: new Date(Date.now() - 12 * 3600e3).toISOString(), p_desde_id: Y_ULT }))?.lista : await sb(`/rest/v1/yape_avisos?select=*&id=gt.${Y_ULT}&order=id.asc&limit=50`)) || []; Y_ERR = "";
     for (const a of L) { Y_ULT = Math.max(Y_ULT, a.id); procesarAviso(a); }
   } catch (e) { Y_ERR = /does not exist|42P01|404/.test(e.message) ? "Falta crear la tabla yape_avisos en Supabase." : "No se pudo leer los avisos de Yape: " + e.message; }
 }
@@ -10352,7 +10366,7 @@ const yapeUsado = a => refsYape().has(+a.id);
 const yapeEnCobroActual = a => !!PAGO && (PAGO.pagos || []).some(p => p.ref === "yape:" + a.id);
 /* al registrar la venta: marcar en Supabase (para el historial) */
 function marcarYapesServidor(pagos, donde) {
-  if (!SES?.access_token) return;
+  if (!SES?.access_token) { if (typeof MZT === "function" && MZT()) (pagos || []).forEach(p => { const m = /^yape:(\d+)$/.exec(p?.ref || ""); if (m) rpcM("pos_yape_usado", { p_id: +m[1], p_donde: donde || "" }).catch(() => {}); }); return; }
   (pagos || []).forEach(p => { const m = /^yape:(\d+)$/.exec(p?.ref || ""); if (m) sb(`/rest/v1/yape_avisos?id=eq.${m[1]}`, { method: "PATCH", body: { usado: true, usado_en: donde || "" } }).catch(() => {}); });
 }
 function desdeCaja() { return DB.caja.apertura || hoy() + "T05:00:00.000Z"; }
@@ -10366,8 +10380,10 @@ function yapesCaja() {
 async function cargarYapesCaja(forzar) {
   if (!navigator.onLine || (!forzar && Date.now() - YC_CARGA < 60000)) return;
   YC_CARGA = Date.now();
-  try { const r = await sb(`/rest/v1/yape_avisos?select=id,created_at,monto,nombre,texto,usado,usado_en&created_at=gte.${encodeURIComponent(desdeCaja())}&order=id.asc&limit=1000`);
-    if (Array.isArray(r)) { YAPES_CAJA = r; if (VIEW === "caja_ap" && !$("#modalRoot").innerHTML) render(); } } catch {}
+  let r = null;
+  if (!SES && typeof MZT === "function" && MZT()) { try { r = (await rpcM("pos_yapes", { p_desde: desdeCaja(), p_desde_id: 0 }))?.lista; } catch (e) {} }
+  if (!Array.isArray(r)) { try { r = await sb(`/rest/v1/yape_avisos?select=id,created_at,monto,nombre,texto,usado,usado_en&created_at=gte.${encodeURIComponent(desdeCaja())}&order=id.asc&limit=1000`); } catch (e) {} }
+  if (Array.isArray(r)) { YAPES_CAJA = r; pintarYapePill(); if (VIEW === "caja_ap" && !$("#modalRoot").innerHTML) render(); if ($("#ydBody")) pintarYapesDia(); }
 }
 function cobrosYapeCaja(R) {
   return r2((R.lista || []).reduce((a, v) => a + (v.pagos || []).filter(p => /yape/i.test(p.metodo + " " + (p.detalle || ""))).reduce((x, p) => x + Number(p.monto || 0), 0), 0));
@@ -10413,12 +10429,12 @@ function vCajaAp(m) {
   <div class="cx-top">
     <div class="cx-h">
       <div class="cx-c"><div class="cx-caja">${esc(String(CFG.caja || "Caja").toUpperCase())}</div><div class="cx-l">TOTAL VENDIDO</div><div class="cx-tot">${S(R.total)}</div>
-        <div class="cx-meta"><span><i class="dot ok"></i>Apertura: ${S(R.monto_inicial)}</span><span>📅 ${fechaHora(R.desde)}</span><span>👤 ${esc(DB.caja.cajero || (DB.caja.usuario || "—").split("@")[0])}</span></div>
+        <div class="cx-meta"><span><i class="dot ok"></i>Apertura: 💵 ${S(R.monto_inicial)} · 📱 Yape ${S(R.yape_inicial || 0)}</span><span>📅 ${fechaHora(R.desde)}</span><span>👤 ${esc(DB.caja.cajero || (DB.caja.usuario || "—").split("@")[0])}</span></div>
         <span class="cx-turno">TURNO ${esc(String(DB.caja.turno || "DÍA").toUpperCase())}</span>
         <div class="cx-btns"><button class="btn o" onclick="arqueo()">🧮 Arqueo de caja</button><button class="btn o" onclick="paloteo()">🖨️ Imprimir paloteo</button><button class="btn o" onclick="imprimir([{printer:impParaComp('boleta'),doc:docCierre(resumenCaja(),DB.caja.contado||0,false),que:'Reporte X',tipo:'caja'}])">📄 Reporte X</button></div></div>
       <div class="cx-r"><button class="btn r" style="width:100%;padding:14px;font-size:17px" onclick="conPIN('caja',cerrarCaja)">⛔ Cerrar caja</button>
         <div class="cx-lst">${MEDIOS_CAJA.filter(([k]) => M[k]).map(([k, ic]) => `<div><span>${ic} ${k} <small>(${M[k].n})</small></span><b>${S(M[k].t)}</b></div>`).join("") || '<p class="muted">Sin cobros todavía.</p>'}
-          <div class="cx-gav"><span>💵 Efectivo en gaveta</span><b>${S(R.efectivoEsperado)}</b></div>${DB.caja.contado != null ? `<div><span>Arqueo contado</span><b style="color:var(--az2)">${S(DB.caja.contado)}</b></div>` : ""}</div></div>
+          <div class="cx-gav"><span>💵 Efectivo en gaveta</span><b>${S(R.efectivoEsperado)}</b></div><div class="cx-gav" style="color:#742284;cursor:pointer" onclick="modalYapesDia()"><span>📱 Debe haber en Yape</span><b>${S(r2((R.yape_inicial || 0) + yRec))}</b></div>${DB.caja.contado != null ? `<div><span>Arqueo contado</span><b style="color:var(--az2)">${S(DB.caja.contado)}</b></div>` : ""}</div></div>
     </div>
     ${delAb && CFG.app.impedirCierreDelivery ? `<div class="alert" style="margin-top:10px">Hay ${delAb} delivery(s) sin entregar: no se podrá cerrar la caja hasta marcarlos entregados.</div>` : ""}
   </div>
@@ -10441,6 +10457,66 @@ function vCajaAp(m) {
    <div class="card"><h3>Top productos</h3>${R.prods.slice(0, 10).map(([k, x]) => fila(esc(k), x.q)).join("") || '<p class="muted">—</p>'}</div>
    <div class="card"><h3>Últimas transacciones</h3><div style="max-height:320px;overflow:auto">${(R.lista || []).slice().reverse().map(v => fila(`${hora(v.fecha)} · ${esc(v.mesa ? "Mesa " + v.mesa : nomCanal[v.canal] || v.canal)} <span class="muted">${esc((v.pagos || []).map(p => medioDe(p)).join("+"))}</span>`, S(v.total))).join("") || '<p class="muted">—</p>'}</div></div></div>`;
 }
+
+/* ---------- 💜 LLEGÓ EN YAPE (en vivo, desde la apertura) ---------- */
+function yapeEsperado(R) {
+  const L = yapesCaja().filter(a => !esPruebaY(a)), llego = r2(L.reduce((a, x) => a + Number(x.monto || 0), 0));
+  const ini = Number(DB.caja.yape_inicial || 0), cob = R ? cobrosYapeCaja(R) : 0;
+  return { inicial: ini, llego, n: L.length, cobrado: cob, esperado: r2(ini + llego), L };
+}
+function pintarYapePill() {
+  const el = document.getElementById("yapePill"); if (!el) return;
+  if (KIOSK || !DB.caja.abierta) { el.style.display = "none"; return; }
+  const Y = yapeEsperado(), ult = Y.L[Y.L.length - 1], nuevo = ult && Date.now() - new Date(ult.created_at).getTime() < 90000;
+  el.style.display = ""; el.className = "pill yapeP" + (nuevo ? " nuevo" : "");
+  el.innerHTML = `<span class="yi">📱</span><span><small>Llegó en Yape</small><b>${S(Y.llego)}</b></span>${Y.n ? `<span class="yn">${Y.n}</span>` : ""}`;
+  el.title = `Desde la apertura (${fechaHora(desdeCaja())}) hasta ahora. Toca para ver el detalle.`;
+}
+function modalYapesDia() {
+  modal(`<h3>📱 Llegó en Yape <button onclick="cerrarModal()">${ico("x")}</button></h3><div id="ydBody"></div>`);
+  pintarYapesDia(); cargarYapesCaja(true);
+}
+function pintarYapesDia() {
+  const b = document.getElementById("ydBody"); if (!b) return;
+  const R = resumenCaja(), Y = yapeEsperado(R), dif = r2(Y.llego - Y.cobrado);
+  b.innerHTML = `<div class="ydTop"><div><small>LLEGÓ EN YAPE</small><b>${S(Y.llego)}</b><span>${Y.n} yape${Y.n === 1 ? "" : "s"}</span></div>
+      <div><small>SALDO INICIAL</small><b>${S(Y.inicial)}</b><span>al abrir la caja</span></div>
+      <div class="ok"><small>DEBE HABER EN YAPE</small><b>${S(Y.esperado)}</b><span>inicial + lo que llegó</span></div></div>
+    <p class="muted" style="margin:8px 0">🕒 Desde <b>${fechaHora(desdeCaja())}</b> hasta <b>${fechaHora(new Date().toISOString())}</b> · se actualiza solo cada 15 s.
+      Cobrado con Yape en ventas: <b>${S(Y.cobrado)}</b> ${Math.abs(dif) < 0.01 ? '<span class="chip ok">✓ cuadra</span>' : `<span class="chip ${dif > 0 ? "w" : "e"}">${dif > 0 ? "+" : ""}${S(dif)} ${dif > 0 ? "sin usar en un cobro" : "cobrado sin aviso"}</span>`}</p>
+    <div style="max-height:46vh;overflow:auto"><table><tr><th>Hora</th><th>De</th><th style="text-align:right">Monto</th><th>Estado</th></tr>
+    ${Y.L.slice().reverse().map(a => `<tr><td>${hora(a.created_at)}</td><td>${esc(nombreY(a))}</td><td style="text-align:right"><b>${S(Number(a.monto || 0))}</b></td><td>${yapeUsado(a) || a.usado ? `<span class="chip ok">Usado${a.usado_en ? " · " + esc(a.usado_en) : ""}</span>` : '<span class="chip w">Sin usar en cobro</span>'}</td></tr>`).join("") || `<tr><td colspan="4" class="muted" style="text-align:center;padding:18px">Aún no llega ningún Yape en este turno.</td></tr>`}</table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="cargarYapesCaja(true)">↻ Actualizar</button><button class="btn" onclick="cerrarModal()">Cerrar</button></div>`;
+}
+setInterval(() => { if (!KIOSK && DB.caja.abierta) cargarYapesCaja(true); else pintarYapePill(); }, 15000);
+setTimeout(pintarYapePill, 1500);
+
+/* ---------- 🥩 STOCK EN VIVO: cuánto queda de cada insumo de las recetas y cuánto se vendió en el turno ---------- */
+let STK = { L: null, err: "", t: 0 };
+async function cargarStock() {
+  try { if (!(typeof MZT === "function" && MZT())) throw new Error("Conecta la caja con su código CAJA (Ajustes → Conexión)");
+    STK.L = await rpcM("pos_stock", { p_desde: desdeCaja() }) || []; STK.err = ""; STK.t = Date.now(); }
+  catch (e) { STK.err = /pos_stock|function|404|PGRST/.test(e.message) ? "Falta ejecutar app_mozos_9.sql en Supabase." : e.message; }
+  pintarStock();
+}
+function fmtCant(n, u) { const v = Number(n || 0), t = Math.abs(v - Math.round(v)) < 0.001 ? String(Math.round(v)) : v.toFixed(v < 10 ? 2 : 1); const uu = String(u || "").toLowerCase();
+  return t + " " + (/^(und|unidad|u|pza|pieza)s?$/.test(uu) ? (Math.round(v) === 1 ? "pieza" : "piezas") : u || ""); }
+function modalStock() {
+  modal(`<h3>🥩 Stock en vivo <button onclick="cerrarModal()">${ico("x")}</button></h3><input id="stkQ" placeholder="Buscar insumo… (pollo, chancho, arroz)" oninput="pintarStock()" style="margin-bottom:8px"><div id="stkBody"><p class="muted">Cargando…</p></div>`);
+  pintarStock(); cargarStock();
+}
+function pintarStock() {
+  const b = document.getElementById("stkBody"); if (!b) return;
+  if (STK.err && !STK.L) { b.innerHTML = `<div class="alert err">${esc(STK.err)}</div>`; return; }
+  if (!STK.L) return;
+  const q = plain($("#stkQ")?.value || ""), L = STK.L.filter(x => !q || plain(x.nombre).includes(q)).sort((a, b) => (b.vendido > 0) - (a.vendido > 0) || b.vendido - a.vendido || String(a.nombre).localeCompare(b.nombre));
+  b.innerHTML = `${CFG.prueba ? `<div class="alert">⚠️ La caja está en <b>MODO PRUEBA</b>: sus ventas NO descuentan inventario. Cámbiala a modo REAL en Ajustes → Conexión.</div>` : ""}
+    <p class="muted" style="margin:0 0 8px">Vendido desde la apertura (${fechaHora(desdeCaja())}). Se descuenta según la receta al cobrar cada pedido (caja, mozos y web). Se actualiza cada 30 s.</p>
+    <div style="max-height:56vh;overflow:auto"><table class="stkT"><tr><th>Insumo</th><th style="text-align:right">Quedan</th><th style="text-align:right">Vendido en el turno</th><th style="text-align:right">Mínimo</th></tr>
+    ${L.map(x => { const bajo = x.minimo > 0 && x.stock <= x.minimo, cero = x.stock <= 0; return `<tr class="${cero ? "cero" : bajo ? "bajo" : ""}"><td><b>${esc(x.nombre)}</b></td><td style="text-align:right"><b class="q">${fmtCant(x.stock, x.unidad)}</b>${cero ? ' <span class="chip e">agotado</span>' : bajo ? ' <span class="chip w">bajo</span>' : ""}</td><td style="text-align:right">${x.vendido > 0 ? `<b>${fmtCant(x.vendido, x.unidad)}</b>` : '<span class="muted">—</span>'}</td><td style="text-align:right" class="muted">${x.minimo ? fmtCant(x.minimo, x.unidad) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted" style="text-align:center;padding:16px">Sin insumos con receta.</td></tr>`}</table></div>
+    <div class="row" style="margin-top:10px"><span class="muted" style="flex:1;align-self:center">Actualizado ${STK.t ? hora(new Date(STK.t).toISOString()) : "—"}</span><button class="btn" onclick="cargarStock()">↻ Actualizar</button></div>`;
+}
+setInterval(() => { if (document.getElementById("stkBody")) cargarStock(); }, 30000);
 /* =====================================================================
    APP DE MOZOS ↔ POS (fases 1-3)
    - publica mesas, para llevar, delivery, lista de espera, QR Yape (pos_estado)
@@ -10485,7 +10561,7 @@ function estadoParaMozos() {
   /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
   const guar = {}; (CAT.productos || []).forEach(p => { const gs = guarnicionesDe(p); if (gs.length) guar[p.id] = gs.map(g => ({ id: g.id, n: g.nombre, p: Number(g.precio) || 0, ob: g.tipo === "Obligatoria" ? 1 : 0 })); });
   return { guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300),
-    caja: !!DB.caja.abierta, cajero: DB.caja.cajero || "", taper: precioTaper(), tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
+    caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi" };
 }
 /* ===== UNA sola caja principal =====
@@ -10995,6 +11071,26 @@ document.addEventListener("keydown", e => {
   $("#reloj").textContent = hora(); render();
   if (!KIOSK) { cargarCatalogo(); cargarWeb(); cargarTienda(); setTimeout(cicloYape, 2000); setTimeout(sync, 1500); setInterval(() => cargarCatalogo(), 2 * 60000); window.addEventListener("focus", () => { if (Date.now() - (CAT.ts || 0) > 60000) cargarCatalogo(); }); qzConectar(); }
 })();
+/* =====================================================================
+   AJUSTE AUTOMÁTICO A CUALQUIER PANTALLA
+   La caja está diseñada para 1440 × 760. En cada monitor se escala completa (como Restaurant.pe):
+   en una pantalla chica se achica todo por igual y en una grande se agranda, sin apachurrarse.
+   ===================================================================== */
+const AJ_BASE_W = 1440, AJ_BASE_H = 760;
+function autoAjuste() {
+  if (KIOSK) return;
+  const W = window.innerWidth, H = window.innerHeight;
+  let z = Math.min(W / AJ_BASE_W, H / AJ_BASE_H);
+  if (W < 900) z = Math.min(1, W / 1024);                       /* tablet vertical / ventana muy angosta */
+  z = Math.max(0.6, Math.min(1.6, z)); if (Math.abs(z - 1) < 0.03) z = 1;
+  z = Math.round(z * 100) / 100;
+  if (CFG.zoomManual) z = Number(CFG.zoomManual) || z;
+  document.body.style.zoom = z;
+  document.body.style.height = (H / z) + "px";                   /* el alto llena exactamente la ventana */
+  document.documentElement.style.setProperty("--zoom", z);
+}
+window.addEventListener("resize", () => { clearTimeout(window._ajT); window._ajT = setTimeout(autoAjuste, 120); });
+autoAjuste();
 
 </script>
 </body>
