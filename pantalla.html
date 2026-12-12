@@ -296,6 +296,12 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .cexI{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:8px 10px;margin-top:4px;text-align:left;cursor:pointer}.cexI small{display:block;color:#64748b}.cexU{color:#16a34a;font-weight:800;white-space:nowrap}
 .steps button.ent{font-weight:800}.steps button.ent:not(.act):not(.hecho){background:#dcfce7;color:#15803d}
 .mesa.pendC{border:2px solid #dc2626!important;animation:mVib .5s ease-in-out infinite alternate,mBrd 1s step-end infinite}.mesa .rdy.fmc{background:#dc2626!important;color:#fff;font-size:10.5px;white-space:normal;line-height:1.15}@keyframes mVib{0%{transform:translateX(0) rotate(0)}25%{transform:translateX(-2px) rotate(-.6deg)}75%{transform:translateX(2px) rotate(.6deg)}100%{transform:translateX(0)}}@keyframes mBrd{50%{box-shadow:0 0 0 4px #fecaca}}
+.mdX{position:absolute;top:10px;right:10px;border:0;background:#f1f5f9;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;z-index:2}.mdX svg{width:18px;height:18px}.md{position:relative}
+.md.nope{animation:mdNo .35s}@keyframes mdNo{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.cfOv{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:100000;animation:cfIn .12s ease-out}@keyframes cfIn{from{opacity:0}}
+.cfBox{background:#fff;border-radius:22px;padding:26px 26px 20px;width:min(460px,92vw);text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.35);border-top:6px solid #2563eb}.cfBox.pel{border-top-color:#dc2626}
+.cfIc{font-size:44px;line-height:1}.cfBox h3{margin:10px 0 6px;font-size:21px;line-height:1.3}.cfBox p{color:#475569;margin:0 0 6px;font-size:15px}
+.cfBt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.cfBt .btn{padding:14px;font-size:16px;font-weight:800}
 .dsg{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:2px}.dsg>span:first-child{font-size:12px;color:#64748b;font-weight:600}.dsg .nt{margin:0}.yapeP{display:flex;align-items:center;gap:8px;background:#faf5ff;color:#5b1572;border:1px solid #e9d5ff;padding:5px 12px;cursor:pointer;position:relative;white-space:nowrap}.yapeP .yi{font-size:18px}.yapeP small{display:block;font-size:10.5px;font-weight:700;opacity:.8;line-height:1}.yapeP b{font-size:16px;line-height:1.1}.yapeP .yn{background:#742284;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:800}
 .yapeP.nuevo{animation:yPul 1.2s ease-in-out 4;box-shadow:0 0 0 3px #d8b4fe}@keyframes yPul{50%{transform:scale(1.06)}}
 .ydTop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ydTop>div{border:1px solid #e9d5ff;background:#faf5ff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.ydTop small{font-weight:800;color:#7e22ce;font-size:11px}.ydTop b{font-size:26px;color:#5b1572}.ydTop span{font-size:12px;color:#6b7280}.ydTop .ok{background:#f0fdf4;border-color:#bbf7d0}.ydTop .ok b{color:#166534}.ydTop .ok small{color:#166534}
@@ -6639,9 +6645,9 @@ window.addEventListener("storage", e => { if (e.key === "oto_pos_kds" && ["cocin
 const NOMC = { boleta: "Boleta", factura: "Factura", nota_venta: "Nota de venta", nota_credito: "Nota de crédito" };
 function compTexto(comp, cob) { return `${NOMC[comp.tipo]} ${comp.numero}` + (cob.doc ? ` ${cob.tipo === "factura" ? "RUC" : "DNI"} ${cob.doc}` : "") + (cob.nombre ? " - " + cob.nombre : ""); }
 function pagoTexto(pagos) { return pagos.map(p => `${p.metodo}${p.detalle ? " " + p.detalle : ""} ${S(p.monto)}`).join(" + ") + " (Pagado en caja)"; }
-function imprimirComp(comp, gaveta) {
+async function imprimirComp(comp, gaveta) {
   if (!CFG.autoPrint) return;
-  if (CFG.app.confirmarImpresion && !confirm(`¿Imprimir ${NOMC[comp.tipo]} ${comp.numero}?`)) return;
+  if (CFG.app.confirmarImpresion && !await confirmar(`¿Imprimir ${NOMC[comp.tipo]} ${comp.numero}?`)) return;
   imprimir([{ printer: impParaComp(comp.tipo), doc: docComprobante(comp), que: comp.numero, tipo: "caja" }], { gaveta });
 }
 function procesarVenta(orden, cob) {
@@ -6958,7 +6964,7 @@ function notaItem(key) {
 }
 function cancelarOrden() {
   const o = ORDEN, env = o.items.some(i => i.enviado);
-  const go = () => { if (!confirm("¿Anular este pedido? No se cobró y no descuenta inventario.")) return;
+  const go = async () => { if (!await confirmar("¿Anular este pedido?\n\nNo se cobró y no descuenta inventario. Se borran todos sus platos.", { si: "Sí, anular pedido", no: "No, volver al pedido", icono: "🗑️" })) return;
     if (env) {
       const g = {}; o.items.filter(i => i.enviado).forEach(i => { const a = areaDe(i.nombre, i.producto_id); DB.anulaciones.push({ fecha: new Date().toISOString(), etiqueta: etiquetaOrden(o), mozo: o.mozo || "", nombre: i.nombre, producto_id: i.producto_id, cantidad: i.enviado, precio: i.precio, motivo: "Pedido anulado", area: a }); (g[a] = g[a] || []).push({ cantidad: i.enviado, nombre: i.nombre, motivo: "Pedido anulado" }); });
       imprimir(Object.entries(g).map(([a, its]) => ({ printer: impParaArea(a), doc: docComanda({ etiqueta: etiquetaOrden(o), id: o.pedidoId }, its, a, "anulacion"), que: "Anulación pedido", tipo: "comanda" })));
@@ -7119,9 +7125,9 @@ function webComanda(id) {
   toast("Comandas: " + areas.map(a => a + " → " + (impParaArea(a)?.nombre || "navegador")).join(", "));
 }
 function webEnCamino(id) { const p = WEB.find(x => x.id === id); if (!p) return; elegirMotorizado(m => webCambiar(p, { estado: "en_camino", status: "en_camino", driver_nombre: m.name, driver_telefono: m.phone || null })); }
-function webEntregado(id) {
+async function webEntregado(id) {
   const p = WEB.find(x => x.id === id); if (!p) return;
-  if (!WEBPAG[id] && !confirm("Este pedido aún no se cobró en el POS. ¿Marcarlo como entregado igual?")) return;
+  if (!WEBPAG[id] && !await confirmar("Este pedido aún no se cobró en el POS. ¿Marcarlo como entregado igual?")) return;
   webCambiar(p, { estado: "entregado", status: "entregado" });
   if (!CFG.prueba) { DB.colaV.push({ tipo: "descontar", id }); saveDB(); sync(); }
 }
@@ -7153,9 +7159,9 @@ function vHistorialViejo(m) {
   </table><p class="muted" style="margin-top:8px">* Aceptación simulada (modo prueba). Para enviar de verdad a SUNAT falta instalar el PSE.</p></div>`;
 }
 function reimprimir(id) { const c = DB.comps.find(c => c.local_id === id); if (c) imprimir([{ printer: impParaComp(c.tipo), doc: docComprobante(c), que: "Reimpresión " + c.numero, tipo: "caja" }]); }
-function pedirAnulacion(id) {
+async function pedirAnulacion(id) {
   const c = DB.comps.find(c => c.local_id === id); if (!c) return;
-  if (c.tipo === "nota_venta") { if (confirm(`¿Anular la nota de venta ${c.numero}? Se devuelve el inventario.`)) { anularComprobante(c, "ANULACIÓN DE NOTA DE VENTA"); render(); } return; }
+  if (c.tipo === "nota_venta") { if (await confirmar(`¿Anular la nota de venta ${c.numero}? Se devuelve el inventario.`)) { anularComprobante(c, "ANULACIÓN DE NOTA DE VENTA"); render(); } return; }
   modal(`<h3>Anular ${esc(c.numero)}</h3><p class="muted">Se emitirá una <b>Nota de Crédito</b> (${c.tipo === "factura" ? CFG.serieNCF : CFG.serieNCB}) por ${S(c.total)}. El pedido ${esc(c.pedido_id)} pasa a <b>anulado</b> y se <b>devuelve al inventario</b> lo que el Recetario descontó.</p>
    <label>Motivo</label><select id="nMot"><option>ANULACIÓN DE LA OPERACIÓN</option><option>ERROR EN EL RUC/DNI DEL CLIENTE</option><option>DEVOLUCIÓN TOTAL</option><option>ERROR EN EL PEDIDO</option></select>
    <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Volver</button><button class="btn r" onclick="anularComprobante(DB.comps.find(x=>x.local_id==='${id}'),$('#nMot').value);cerrarModal();render()">Emitir Nota de Crédito</button></div>`);
@@ -7268,7 +7274,7 @@ function editarImp(id) {
   };
 }
 async function borrarImp(id) {
-  if (!confirm("¿Eliminar esta impresora? Las áreas que la usan quedarán sin impresora.") || necesitaLogin()) return;
+  if (!(await confirmar("¿Eliminar esta impresora? Las áreas que la usan quedarán sin impresora.")) || necesitaLogin()) return;
   try { await sb(`/rest/v1/impresoras?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }); } catch (e) { return toast("No se eliminó: " + e.message); }
   CAT.impresoras = CAT.impresoras.filter(x => String(x.id) !== String(id));
   CAT.cfgImp.areas.forEach(a => { if (String(a.impresora_id) === String(id)) a.impresora_id = null; }); (CAT.cfgImp.comprobantes || []).forEach(c => { if (String(c.impresora_id) === String(id)) c.impresora_id = null; });
@@ -7311,7 +7317,7 @@ async function areaPlato(id, area) {
 }
 async function areaCategoria() {
   const c = $("#bkC").value, a = $("#bkA").value, ps = CAT.productos.filter(p => plain(catNombre(p)) === plain(c)); if (!ps.length || necesitaLogin()) return;
-  if (!confirm(`¿Mandar los ${ps.length} platos de "${c}" al área ${a}?`)) return;
+  if (!await confirmar(`¿Mandar los ${ps.length} platos de "${c}" al área ${a}?`)) return;
   let f = 0; for (const p of ps) { try { await sb(`/rest/v1/productos?id=eq.${encodeURIComponent(p.id)}`, { method: "PATCH", body: { destino: a }, headers: { Prefer: "return=minimal" } }); p.destino = a; } catch { f++; } }
   LS.set("oto_pos_cat3", CAT); toast(f ? `⚠️ ${f} no se guardaron` : `✅ ${ps.length} platos de ${c} → ${a}`); render();
 }
@@ -7352,18 +7358,36 @@ function ajConexion(el) {
     <div class="muted">${Object.entries(CAT.ok).filter(([, v]) => !v).map(([k]) => "⚠️ no se pudo leer " + k).join(" · ")}</div></div></div></div>
    <div class="card" style="margin-top:14px"><h2>Avanzado</h2><div class="grid g2"><div>${inp("sbUrl", "Supabase URL")}${inp("sbKey", "Clave pública (anon)")}</div><div>${inp("pseFn", "Función de facturación (PSE)")}${inp("docFn", "Función DNI/RUC")}</div></div>
    <button class="btn sm g" style="margin-top:10px" onclick="guardarCampos();toast('Guardado')">Guardar</button>
-   <button class="btn sm" style="margin-top:10px" onclick="if(confirm('¿Borrar ventas, pedidos y carta guardados en ESTE navegador? (no toca Supabase)')){['oto_pos_db','oto_pos_cat3','oto_pos_kds','oto_pos_webpag'].forEach(k=>localStorage.removeItem(k));location.reload()}">Borrar datos locales</button></div>`;
+   <button class="btn sm" style="margin-top:10px" onclick="confirmar('¿Borrar ventas, pedidos y carta guardados en ESTE navegador? (no toca Supabase)').then(ok=>{if(ok){['oto_pos_db','oto_pos_cat3','oto_pos_kds','oto_pos_webpag'].forEach(k=>localStorage.removeItem(k));location.reload()}})">Borrar datos locales</button></div>`;
 }
-function modoReal() {
+async function modoReal() {
   if (!SES) return toast("Primero inicia sesión con tu usuario del Admin");
-  const prueba = DB.colaV.length; if (!confirm("Pasar a MODO REAL: desde ahora cada venta se guarda en Supabase y descuenta inventario. ¿Continuar?")) return;
+  const prueba = DB.colaV.length; if (!await confirmar("Pasar a MODO REAL: desde ahora cada venta se guarda en Supabase y descuenta inventario. ¿Continuar?")) return;
   DB.colaV = []; DB.colaS = DB.colaS.filter(j => !DB.comps.find(c => c.local_id === j.id)?.prueba);
   CFG.prueba = false; saveCfg(); saveNow(); render(); toast("✅ Modo real activado" + (prueba ? " (se descartaron cambios de prueba)" : ""));
 }
 async function hacerLogin() { try { await login($("#lgE").value.trim(), $("#lgP").value); toast("Sesión iniciada"); await cargarCatalogo(true); cargarWeb(); sync(); render(); } catch (e) { toast("❌ " + e.message); } }
 
 /* ---------- modal + teclado ---------- */
-function modal(html, cls = "") { $("#modalRoot").innerHTML = `<div class="ov" onclick="if(event.target===this)cerrarModal()"><div class="md ${cls}">${html}</div></div>`; }
+/* los recuadros NO se cierran al hacer click afuera (se perdían datos por error): solo con la ✕ o sus botones */
+function modal(html, cls = "") {
+  const sinX = !/cerrarModal\(\)/.test(html);
+  $("#modalRoot").innerHTML = `<div class="ov" onclick="if(event.target===this){const m=this.firstElementChild;m.classList.remove('nope');void m.offsetWidth;m.classList.add('nope')}"><div class="md ${cls}">${sinX ? `<button class="mdX" onclick="cerrarModal()" title="Cerrar">${ico("x")}</button>` : ""}${html}</div></div>`;
+}
+/* confirmación propia, grande y en el centro (reemplaza la ventanita del navegador) */
+function confirmar(msg, o = {}) {
+  return new Promise(res => {
+    let r = document.getElementById("cfRoot"); if (!r) { r = document.createElement("div"); r.id = "cfRoot"; document.body.appendChild(r); }
+    const [tit, ...resto] = String(msg).split("\n\n"), peligro = o.peligro ?? /anular|eliminar|borrar|quitar|liberar|cancelar|cerrar/i.test(msg);
+    r.innerHTML = `<div class="cfOv"><div class="cfBox ${peligro ? "pel" : ""}" role="alertdialog"><div class="cfIc">${o.icono || (peligro ? "⚠️" : "❓")}</div><h3>${esc(tit)}</h3>${resto.length ? `<p>${esc(resto.join("\n\n")).replace(/\n/g, "<br>")}</p>` : ""}
+      <div class="cfBt"><button class="btn" id="cfNo">${esc(o.no || "No, volver")}</button><button class="btn ${peligro ? "r" : "p"}" id="cfSi">${esc(o.si || "Sí, continuar")}</button></div></div></div>`;
+    const fin = v => { r.innerHTML = ""; document.removeEventListener("keydown", kd, true); res(v); };
+    const kd = e => { if (e.key === "Escape") { e.stopPropagation(); fin(false); } };
+    document.addEventListener("keydown", kd, true);
+    r.querySelector("#cfNo").onclick = () => fin(false); r.querySelector("#cfSi").onclick = () => fin(true);
+    setTimeout(() => r.querySelector("#cfNo")?.focus(), 30);   /* el foco en "No": un Enter por error no borra nada */
+  });
+}
 function cerrarModal() { $("#modalRoot").innerHTML = ""; CLI_CB = null; }/* =====================================================================
    AGREGAR PLATO (guarniciones, extras, para llevar con taper, notas)
    y comprobantes separados: CONSUMO EN MESA / PARA LLEVAR
@@ -7719,7 +7743,7 @@ function vReservas(m) {
     <td>${esc(r.nombre)}<br><span class="muted">${esc(r.tel || "")}</span></td><td>${r.personas}</td><td>${esc(r.mesa || "—")}</td><td class="muted">${esc(r.nota || "")}</td>
     <td style="white-space:nowrap">${r.llego ? '<span class="chip ok">Llegó</span>' : `<button class="btn sm p" onclick="abrirMesa('${r.mesa || mesasLibres()[0]}','${r.id}')">Llegó → abrir mesa</button>`}
       ${r.tel ? `<a class="btn sm" target="_blank" href="${waLink(r.tel, `Hola ${r.nombre}, te recordamos tu reserva en Otosan Ichi hoy a las ${hora(r.fecha)} para ${r.personas} personas.`)}">WhatsApp</a>` : ""}
-      <button class="btn sm" style="color:var(--err)" onclick="if(confirm('¿Cancelar reserva?')){DB.reservas.find(x=>x.id==='${r.id}').cancelada=true;saveDB();render()}">✕</button></td></tr>`).join("")}</table>` : vacio("No hay reservas próximas", "Registra las reservas por teléfono para verlas en el plano de mesas.")}</div>`;
+      <button class="btn sm" style="color:var(--err)" onclick="confirmar('¿Cancelar reserva?').then(ok=>{if(ok){DB.reservas.find(x=>x.id==='${r.id}').cancelada=true;saveDB();render()}})">✕</button></td></tr>`).join("")}</table>` : vacio("No hay reservas próximas", "Registra las reservas por teléfono para verlas en el plano de mesas.")}</div>`;
 }
 function modalReserva() {
   const hh = new Date(Date.now() + 2 * 3600000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" });
@@ -8224,10 +8248,10 @@ function paloteo() {
   d.push(D.hr(), D.row("TOTAL", R.total.toFixed(2), { b: true }));
   imprimir([{ printer: impParaComp("boleta"), doc: d, que: "Paloteo", tipo: "caja" }]);
 }
-function cerrarCaja() {
+async function cerrarCaja() {
   const ab = DB.ordenes.filter(o => !o.pagado).length, del = DB.ordenes.filter(o => o.canal === "delivery" && !o.entregado).length;
   if (del && CFG.app.impedirCierreDelivery) return toast(`Hay ${del} delivery(s) sin entregar. Márcalos entregados antes de cerrar.`);
-  if (ab && !confirm(`Hay ${ab} pedido(s) sin cobrar. ¿Cerrar igual?`)) return;
+  if (ab && !await confirmar(`Hay ${ab} pedido(s) sin cobrar. ¿Cerrar igual?`)) return;
   const R = resumenCaja();
   const pint = cont => {
     const YE = yapeEsperado(R);
@@ -8733,9 +8757,9 @@ function NVusarDir(k, sinPintar, costoOrden) {
   }
   if (!sinPintar && NV.pint) NV.pint();
 }
-function NVborrarDir(k) {
+async function NVborrarDir(k) {
   const c = NV?.cli, d = dirsDe(c)[k]; if (!d) return;
-  if (!confirm("¿Quitar esta dirección guardada de " + (c.nombre || "este cliente") + "?\n\n" + d.dir)) return;
+  if (!await confirmar("¿Quitar esta dirección guardada de " + (c.nombre || "este cliente") + "?\n\n" + d.dir)) return;
   const key = dirKey(d); c.dirs = dirsDe(c).filter(x => dirKey(x) !== key); c.direcciones = c.dirs;
   const loc = DB.clientes.find(x => (c.tel && telN(x.tel) === telN(c.tel)) || (c.doc && x.doc === c.doc)); if (loc) { loc.dirs = c.dirs; loc.direcciones = c.dirs; if (dirKey({ dir: loc.dir }) === key) { loc.dir = ""; delete loc.lat; delete loc.lng; delete loc.mapa; } saveDB(); }
   (CLIS_SB || []).forEach(x => { if ((c.tel && telN(x.telefono || x.tel) === telN(c.tel)) || (c.doc && String(x.documento || x.doc || "") === c.doc)) x.direcciones = c.dirs; });
@@ -9150,10 +9174,10 @@ function sideMesa() {
   return `<button class="nav back" onclick="ORDEN=null;VERTODAS=false;ir('salon')">${ico("back")}Regresar</button><div class="ttl">Opciones<br>de pago</div>` +
     op.map(([l, f, ic]) => `<button class="nav ${l === "Liberar mesa" ? "" : ""}" onclick="${f}">${ico(ic)}${l}</button>`).join("");
 }
-function liberarMesa() {
+async function liberarMesa() {
   const ctas = cuentasMesa(ORDEN);
   if (ctas.some(c => c.items.some(i => i.enviado))) return toast("La mesa tiene pedidos enviados a cocina: cóbralos o anúlalos antes de liberarla.");
-  if (!confirm(`¿Liberar la mesa ${ORDEN.mesa}? Se borran los platos que no se enviaron.`)) return;
+  if (!await confirmar(`¿Liberar la mesa ${ORDEN.mesa}?\n\nSe borran los platos que no se enviaron a cocina.`, { si: "Sí, liberar mesa" })) return;
   DB.ordenes = DB.ordenes.filter(x => !ctas.includes(x)); saveDB(); VERTODAS = false; ir("salon");
 }
 /* Agrupar pedidos: junta en una sola línea el mismo plato pedido en varias tandas */
@@ -9169,9 +9193,9 @@ function agruparPedidos() {
   o.items = out; if (o.pedidoId && o.items.some(i => i.enviado)) encolarPedido(o); saveDB(); render(); toast(`Se agruparon ${n} línea(s)`);
 }
 function precuentaTodas() { cuentasMesa(ORDEN).forEach(c => { ORDEN = c; precuenta(); }); }
-function pagarTodas() {
+async function pagarTodas() {
   const ctas = cuentasMesa(ORDEN), p = ctas[0];
-  if (!confirm(`Se cobrarán las ${ctas.length} cuentas juntas en un solo comprobante por ${S(ctas.reduce((a, c) => a + totalOrden(c), 0))}. ¿Continuar?`)) return;
+  if (!await confirmar(`Se cobrarán las ${ctas.length} cuentas juntas en un solo comprobante por ${S(ctas.reduce((a, c) => a + totalOrden(c), 0))}. ¿Continuar?`)) return;
   ctas.slice(1).forEach(c => { p.items.push(...c.items); if (c.pedidoId) { c.estadoPed = "cancelado"; encolarPedido(c, { motivo_anulacion: "Unida a la cuenta " + (p.cuenta || 1) }); } });
   DB.ordenes = DB.ordenes.filter(x => !ctas.slice(1).includes(x)); delete p.cuenta; VERTODAS = false;
   if (p.items.some(i => i.enviado) && p.pedidoId) encolarPedido(p); saveDB(); irPago(p.id);
@@ -9203,7 +9227,7 @@ function dividirCuentas() {
     <div class="mfoot" style="grid-template-columns:1fr 2fr"><button onclick="cerrarModal()">${ico("x")}Cancelar división</button><button class="p" onclick="DVC('aplicar')">✓ Aplicar división</button></div>`, "w np dv");
   };
   const mover = (dest) => { libres.filter(i => sel.has(i.key)).forEach(i => dest.items.push(i)); libres = libres.filter(i => !sel.has(i.key)); sel.clear(); };
-  window.DVC = (t, a, b) => {
+  window.DVC = async (t, a, b) => {
     if (t === "t") { sel.has(a) ? sel.delete(a) : sel.add(a); return pint(); }
     if (t === "all") { sel.clear(); if (a) libres.forEach(i => sel.add(i.key)); return pint(); }
     if (t === "nueva") { subs.push({ n: Math.max(0, ...subs.map(s => s.n)) + 1, items: [] }); return pint(); }
@@ -9237,7 +9261,7 @@ function dividirCuentas() {
     }
     if (t === "aplicar") {
       const usadas = subs.filter(s => s.items.length);
-      if (libres.length && usadas.length) { if (!confirm(`Quedan ${libres.length} plato(s) sin subcuenta: se quedarán en la C${usadas[0].n}. ¿Continuar?`)) return; usadas[0].items.push(...libres); libres = []; }
+      if (libres.length && usadas.length) { if (!await confirmar(`Quedan ${libres.length} plato(s) sin subcuenta: se quedarán en la C${usadas[0].n}. ¿Continuar?`)) return; usadas[0].items.push(...libres); libres = []; }
       if (!usadas.length) { cerrarModal(); return; }
       aplicarDivision(usadas, libres);
       modal(`<div style="text-align:center;padding:10px"><div style="font-size:54px;color:var(--ok)">✓</div><h3 style="justify-content:center">Se guardó la subcuenta con éxito</h3><button class="btn p" style="margin-top:10px;min-width:140px" onclick="cerrarModal();render()">OK</button></div>`);
@@ -10027,9 +10051,9 @@ function tarjetaEspera(o, turno) {
       <button class="btn sm" onclick="abrirOrden('${o.id}')">${n ? "Ver / agregar platos" : "Tomar pedido adelantado"}</button>
       ${enCoc ? "" : `<button class="btn sm" style="color:var(--err)" onclick="quitarEspera('${o.id}')">Se fue</button>`}</div></div>`;
 }
-function quitarEspera(id) {
+async function quitarEspera(id) {
   const o = DB.ordenes.find(x => x.id === id); if (!o) return;
-  if (!confirm(`¿${o.cliente?.nombre || "Este cliente"} se fue sin mesa? Se quita de la lista.`)) return;
+  if (!await confirmar(`¿${o.cliente?.nombre || "Este cliente"} se fue sin mesa? Se quita de la lista.`)) return;
   registrarHistEspera(o, "seFue"); DB.ordenes = DB.ordenes.filter(x => x.id !== id); saveDB(); render();
 }
 function pasarAMesa(id, mesaSug) {
@@ -10041,7 +10065,7 @@ function pasarAMesa(id, mesaSug) {
     ${ideal ? `<div class="alert" style="background:#f0fdf4;border-color:#bbf7d0;display:flex;align-items:center;gap:10px">${iconMesa(formaMesa(ideal), capMesa(ideal), 30)}<span style="flex:1">La que mejor se adecúa: <b>Mesa ${ideal}</b> (${capMesa(ideal)} personas${seccionDe(ideal) ? " · " + esc(seccionDe(ideal)) : ""})</span><button class="btn sm g" onclick="confirmarMesaEspera('${o.id}','${ideal}')">Sentar aquí</button></div>` : `<div class="alert">No hay una mesa libre donde entren ${pers} personas. Puedes elegir una más chica o juntar mesas.</div>`}
     ${sls.map(s => { const libres = Array.from({ length: s.n }, (_, k) => s.pref + String(k + 1).padStart(2, "0")).filter(c => !ocup.has(c)); return libres.length ? `<h4 style="margin:12px 0 6px">${esc(s.nombre)} · ${libres.length} libre(s)</h4><div class="mesasel">${libres.map(c => {
       const oc = ocup.has(c), cap = capMesa(c), chica = !oc && cap < pers;
-      return `<button class="${oc ? "oc" : ""} ${c === ideal ? "ideal" : ""} ${chica ? "chica" : ""}" ${oc ? "disabled title='Ocupada'" : ""} onclick="${chica ? `if(confirm('La mesa ${c} es para ${cap} y son ${pers} personas. ¿Igual los sientas ahí?'))` : ""}confirmarMesaEspera('${o.id}','${c}')">${iconMesa(formaMesa(c), cap, 26)}${c}<small>${oc ? "ocupada" : c === ideal ? "✓ ideal · " + cap + " pers." : cap + " pers."}</small></button>`; }).join("")}</div>` : ""; }).join("") || '<div class="alert">No hay mesas libres en este momento.</div>'}`, "w");
+      return `<button class="${oc ? "oc" : ""} ${c === ideal ? "ideal" : ""} ${chica ? "chica" : ""}" ${oc ? "disabled title='Ocupada'" : ""} onclick="${chica ? `confirmar('La mesa ${c} es para ${cap} y son ${pers} personas. ¿Igual los sientas ahí?').then(ok=>ok&&confirmarMesaEspera('${o.id}','${c}'))` : `confirmarMesaEspera('${o.id}','${c}')`}">${iconMesa(formaMesa(c), cap, 26)}${c}<small>${oc ? "ocupada" : c === ideal ? "✓ ideal · " + cap + " pers." : cap + " pers."}</small></button>`; }).join("")}</div>` : ""; }).join("") || '<div class="alert">No hay mesas libres en este momento.</div>'}`, "w");
 }
 function confirmarMesaEspera(id, mesa, remoto) {
   const o = DB.ordenes.find(x => x.id === id); if (!o) return;
@@ -10171,7 +10195,7 @@ function ajLocal(el) {
     if (t === "cap") { MC[a] = { ...(MC[a] || {}), cap: Math.min(30, Math.max(1, b)) }; if (!MC[a].forma) MC[a].forma = MC[a].cap <= 4 ? "cuadrada" : "rectangular"; return pint(); }
     if (t === "all") { const f = $("#allF" + a).value, c = Math.max(1, +$("#allC" + a).value || 4); for (let i = 1; i <= S_[a].n; i++) MC[code(S_[a], i)] = { cap: c, forma: f }; return pint(); }
     if (t === "addSec") { const usados = new Set(S_.map(s => s.pref)); const pref = ["P", "S", "A", "T", "B", "V", "Z"].find(p => !usados.has(p)) || "X" + S_.length; S_.push({ nombre: "NUEVA SECCIÓN", pref, n: 4 }); return pint(); }
-    if (t === "delSec") { const s = S_[a], usadas = DB.ordenes.some(o => o.canal === "salon" && String(o.mesa).startsWith(s.pref)); if (usadas) return toast("Esa sección tiene mesas ocupadas. Libéralas antes de quitarla."); if (!confirm(`¿Quitar la sección ${s.nombre}?`)) return; S_.splice(a, 1); return pint(); }
+    if (t === "delSec") { const s = S_[a], usadas = DB.ordenes.some(o => o.canal === "salon" && String(o.mesa).startsWith(s.pref)); if (usadas) return toast("Esa sección tiene mesas ocupadas. Libéralas antes de quitarla."); confirmar(`¿Quitar la sección ${s.nombre}?`).then(ok => { if (ok) { S_.splice(a, 1); pint(); } }); return; }
     if (t === "guardar") {
       if (S_.some(s => !s.nombre.trim() || !s.pref)) return toast("Cada sección necesita nombre y prefijo");
       const prefs = S_.map(s => s.pref); if (new Set(prefs).size !== prefs.length) return toast("Dos secciones no pueden tener el mismo prefijo");
@@ -10354,7 +10378,7 @@ async function reenviarPSE(id) {
 }
 async function reenviarSimulados() {
   const L = DB.comps.filter(c => hoy(c.fecha) === HFECHA && reenviable(c));
-  if (!L.length) return; if (!confirm(`¿Enviar ${L.length} comprobante(s) a Nubefact? (tu cuenta DEMO no tiene valor tributario)`)) return;
+  if (!L.length) return; if (!await confirmar(`¿Enviar ${L.length} comprobante(s) a Nubefact? (tu cuenta DEMO no tiene valor tributario)`)) return;
   if (CFG.prueba && !CFG.pseEnPrueba) { CFG.pseEnPrueba = true; saveCfg(); }
   L.forEach(encolarPSE); saveDB(); render(); await sync(); render();
   const ok = L.filter(c => c.estado !== "PENDIENTE").length; toast(`${ok} de ${L.length} llegaron a Nubefact${ok < L.length ? " · " + (lastErr || "revisa el error en la fila") : ""}`, 6000);
@@ -11014,8 +11038,8 @@ function vImp(m) {
   }
   m.innerHTML = `<h1>${tit}</h1>${qzMsg}${h}`;
 }
-function desvincular(id) {
-  if (!confirm("¿Quitar esta impresora de todas las áreas, comprobantes y precuentas?")) return;
+async function desvincular(id) {
+  if (!await confirmar("¿Quitar esta impresora de todas las áreas, comprobantes y precuentas?")) return;
   const ci = CAT.cfgImp; ci.areas.forEach(a => { if (String(a.impresora_id) === String(id)) a.impresora_id = null; }); (ci.comprobantes || []).forEach(c => { if (String(c.impresora_id) === String(id)) c.impresora_id = null; });
   if (String(ci.precuenta?.impresora_id) === String(id)) ci.precuenta.impresora_id = null; guardarCfgImp().then(() => render());
 }
@@ -11077,7 +11101,7 @@ function vConf(m) {
 
 /* ---------- teclado ---------- */
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") return cerrarModal();
+  if (e.key === "Escape") { if (!/\bccOk\b|clQ|ccN|ccT/.test($("#modalRoot").innerHTML)) cerrarModal(); return; }
   if ($("#modalRoot").innerHTML) return;
   if (VIEW === "orden" && ORDEN) {
     if (e.key === "F2") { e.preventDefault(); EDTAB = "bus"; render(); setTimeout(() => $("#bq")?.focus(), 20); }
