@@ -8480,7 +8480,7 @@ function tablaHist(L, compacto) {
 let CLIS_SB = null;
 async function cargarClientesSB(forzar) {
   if ((CLIS_SB && !forzar) || !navigator.onLine) return;
-  if (typeof MZT === "function" && MZT()) { try { CLIS_SB = (await rpcM("cli_todos")) || []; if ($("#clL")) pintarClientes(); return; } catch (e) {} }
+  if (typeof MZT === "function" && MZT()) { try { CLIS_SB = (await rpcM("cli_todos")) || []; if ($("#clL")) pintarClientes(); setTimeout(subirEnviosPendientes, 1500); return; } catch (e) {} }
   try { CLIS_SB = (await sb("/rest/v1/clientes?select=*&order=created_at.desc&limit=3000")) || []; } catch { try { CLIS_SB = (await sb("/rest/v1/clientes?select=*&limit=3000")) || []; } catch { CLIS_SB = CLIS_SB || []; } }
   if ($("#clL")) pintarClientes(); if (VIEW === "conf_cli" && !$("#modalRoot").innerHTML) render();
 }
@@ -8512,7 +8512,7 @@ function elegirCliente(k) {
     if (L.length > 1) return formCliente(c);   /* varias direcciones: que la caja elija la de hoy */
     if (!L.length) return usarCliente(c);
     const d = L[0]; Object.assign(c, { dir: d.dir || "", ref: d.ref || "", refCasa: d.refCasa || "", mapa: d.mapa || "", lat: d.lat ?? null, lng: d.lng ?? null });
-    const costo = envioGuardado(c, d.dir);
+    const costo = envioGuardado(c, d.dir); if (costo != null) subirEnvioCliente(c, d, costo);
     if (costo != null) ORDEN.delivery = { ...(ORDEN.delivery || {}), costo, km: d.km ?? ORDEN.delivery?.km ?? null };
     c.envioOk = true;
   }
@@ -8707,9 +8707,40 @@ function envioGuardado(c, dir) {
 }
 function aplicarEnvioCliente(o) {
   if (!o || o.canal !== "delivery" || !String(o.cliente?.dir || "").trim()) return;
-  const v = envioGuardado(o.cliente, o.cliente.dir); if (v == null) return;
+  const v = envioGuardado(o.cliente, o.cliente.dir); if (v == null) return; subirEnvioCliente(o.cliente, null, v);
   o.delivery = { ...(o.delivery || {}), costo: v };
 }
+
+/* Lo que la caja sabe del envío (por el mapa o por lo que ya se cobró) se sube al cliente en Supabase
+   si allí esa dirección todavía no tiene costo: así la app de mozos y las otras cajas cobran lo mismo. */
+function cloudDir(c, dir) {
+  const t = telN(c?.tel), d = String(c?.doc || ""), k = dirKey({ dir });
+  const row = (CLIS_SB || []).find(x => (t && telN(x.telefono || x.tel) === t) || (d && String(x.documento || x.doc || "") === d));
+  if (!row) return { row: null, d: null };
+  return { row, d: dirsDe(row).find(x => dirKey(x) === k) || null };
+}
+function subirEnvioCliente(c, d, costo) {
+  try {
+    if (!(typeof MZT === "function" && MZT()) || !navigator.onLine || costo == null) return;
+    const full = cliDe(c) || c, dir = d?.dir || c?.dir || ""; if (!dir.trim() || telN(full.tel || c.tel).length !== 9) return;
+    const nube = cloudDir(full, dir); if (nube.d && nube.d.costo != null && nube.d.costo !== "") return;   /* ya está en la nube */
+    const loc = dirsDe(full).find(x => dirKey(x) === dirKey({ dir })) || d || {};
+    const dirx = { dir, ref: loc.ref || c.ref || "", refCasa: loc.refCasa || c.refCasa || "", mapa: loc.mapa || c.mapa || "", lat: loc.lat ?? c.lat ?? null, lng: loc.lng ?? c.lng ?? null, km: loc.km ?? null, costo: Number(costo) };
+    rpcM("cli_guardar", { p_c: { nombre: full.nombre || "", tel: telN(full.tel || c.tel), doc: full.doc || "", dir, ref: dirx.ref, dirx } }).then(row => {
+      if (!row) return; CLIS_SB = CLIS_SB || []; const i = CLIS_SB.findIndex(x => String(x.id) === String(row.id)); if (i >= 0) CLIS_SB[i] = row; else CLIS_SB.unshift(row); }).catch(() => {});
+  } catch (e) {}
+}
+/* al cargar los clientes: sube los envíos que solo esta caja conoce */
+function subirEnviosPendientes() {
+  if (!(typeof MZT === "function" && MZT()) || !navigator.onLine || !CLIS_SB) return;
+  let n = 0;
+  todosClientes().forEach(c => { if (n >= 40 || telN(c.tel).length !== 9) return;
+    dirsDe(c).forEach(d => { if (n >= 40) return; const nube = cloudDir(c, d.dir); if (nube.row && nube.d && nube.d.costo != null && nube.d.costo !== "") return;
+      const v = envioGuardado(c, d.dir); if (v == null) return; n++; subirEnvioCliente(c, d, v); }); });
+}
+/* al abrir la caja y cada 10 min: refresca clientes y sube envíos pendientes */
+setTimeout(() => { try { cargarClientesSB(true); } catch (e) {} }, 8000);
+setInterval(() => { try { cargarClientesSB(true); } catch (e) {} }, 600000);
 
 /* =====================================================================
    TAPER — su precio sale del Admin: producto "TAPER" en la carta (puede estar desactivado
