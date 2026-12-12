@@ -9706,6 +9706,12 @@ async function revisarYape() {
 }
 function procesarAviso(a) {
   const monto = Number(a.monto) || 0, quien = nombreY(a), t = new Date(a.created_at).getTime();
+  if (!a.sospechoso && a.texto && !/te\s+envi[oó]\s+un\s+pago/i.test(a.texto)) { a.sospechoso = true; a.motivo_sospecha = "no es una notificación de pago (parece publicidad o promoción)"; }
+  if (a.sospechoso) {   /* posible Yape FALSO: no se anuncia como recibido ni se aplica a ningún cobro */
+    hablar(`Atención. Llegó un aviso de Yape NO verificado de ${montoVoz(monto)}. No lo cobres hasta revisarlo en la app de Yape.`);
+    return avisoFlotante(`<div class="yn-hd" style="background:#b91c1c;color:#fff;margin:-12px -14px 8px;padding:8px 14px;border-radius:14px 14px 0 0"><b>⚠️ AVISO DE YAPE NO VERIFICADO</b></div>
+      <div class="yn-t">${S(monto)} · ${esc(quien)}</div><div class="yn-x">Puede ser FALSO (${esc(a.motivo_sospecha || "no parece una notificación real de Yape")}). Revisa la app de Yape del celular antes de entregar el pedido.</div>`);
+  }
   Y_LISTA.unshift({ ...a, recibido: Date.now() }); Y_LISTA = Y_LISTA.slice(0, 50);
   if (yapeUsado(a)) return;
   const v = yqr().ventana * 1000;
@@ -10429,7 +10435,8 @@ function yapesCaja() {
   if (!DB.caja.abierta) return [];   /* caja cerrada: no hay Yapes "por usar"; cada turno ve solo lo suyo */
   const d = new Date(desdeCaja()).getTime(), m = new Map();
   [...YAPES_CAJA, ...Y_LISTA].forEach(a => { if (a && a.id && new Date(a.created_at).getTime() >= d) m.set(a.id, { ...(m.get(a.id) || {}), ...a }); });
-  return [...m.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  /* los avisos marcados como SOSPECHOSOS (posible Yape falso) no cuentan ni se pueden usar en un cobro */
+  return [...m.values()].filter(a => !a.sospechoso && !(a.texto && !/te\s+envi[oó]\s+un\s+pago/i.test(a.texto))).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 }
 async function cargarYapesCaja(forzar) {
   if (!navigator.onLine || (!forzar && Date.now() - YC_CARGA < 60000)) return;
