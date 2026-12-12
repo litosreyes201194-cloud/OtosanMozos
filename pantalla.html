@@ -8319,6 +8319,8 @@ function modalDelivery(medio, edit) {
   if (edit) { const c = edit.cliente || {}; NV = { canal: "delivery", edit: edit.id, medio: edit.medio || "whatsapp", cli: { ...c }, dir: c.dir || "", ref: c.ref || "", refCasa: c.refCasa || "", mapa: c.mapa || "", lat: c.lat, lng: c.lng, geo: c.geo || "", costo: edit.delivery?.costo || 0, costoManual: true, km: edit.delivery?.km, moto: String(motorizados().findIndex(m => m.name === edit.delivery?.motorizado)), tom: edit.tomadoPor }; }
   else if (!NV || NV.canal !== "delivery" || NV.edit || medio === "nuevo") { NV = { canal: "delivery", medio: "whatsapp", cli: null, dir: "", ref: "", refCasa: "", mapa: "", costo: tarifaBase(), moto: "" };
     cargarTienda().then(() => { if (NV && NV.canal === "delivery" && !NV.costoManual) { if (NV.lat != null) aplicarTarifaNV(); else { NV.costo = tarifaBase(); if ($("#nvCosto")) $("#nvCosto").value = NV.costo; if ($("#nvTarifa")) $("#nvTarifa").innerHTML = tarifaTxt(NV); } } }); }
+  if (edit) { NV.cli = { ...(cliDe(NV.cli) || {}), ...NV.cli }; const Ld = dirsDe(NV.cli), i = Ld.findIndex(d => dirKey(d) === dirKey({ dir: NV.dir }));
+    if (i >= 0) NV.dirSel = i; else if (!String(NV.dir || "").trim() && Ld.length) NVusarDir(0, true); }
   if (medio && MEDIOS[medio]) NV.medio = medio;
   if (NV.lat != null && !NV.tarifa) { const t = tarifaDelivery(NV.lat, NV.lng); NV.tarifa = t; NV.km = t.km; }
   const ms = motorizados();
@@ -8456,7 +8458,11 @@ function archivarPedido(o) {
   if (DB.pedHist.some(h => h.id === o.id)) return;
   DB.pedHist.push({ id: o.id, nro: o.nro || "", num: o.num, canal: o.canal, medio: o.medio || "", mesa: o.mesa || "", mozo: o.mozo || "", tomadoPor: o.tomadoPor || o.mozo || "", adicionalDe: o.adicionalDe || "",
     cliente: o.cliente?.nombre || "", tel: o.cliente?.tel || "", dir: o.cliente?.dir || "", items: o.items.map(i => i.cantidad + "× " + i.nombre + (i.extras ? " (" + i.extras + ")" : "")).join(", "), cremas: cremasTxt(o),
-    total: totalOrden(o), pagado: !!o.pagado, comp: o.comp || "", nota: o.notaPago || "", creado: o.creado, entregado: new Date().toISOString(), motorizado: o.delivery?.motorizado || "" });
+    total: totalOrden(o), pagado: !!o.pagado, comp: o.comp || "", nota: o.notaPago || "", creado: o.creado, entregado: new Date().toISOString(), motorizado: o.delivery?.motorizado || "", envio: o.canal === "delivery" ? Number(o.delivery?.costo || 0) : null });
+  /* lo que se cobró de envío queda guardado en el cliente para esa dirección */
+  if (o.canal === "delivery" && telN(o.cliente?.tel).length === 9 && String(o.cliente?.dir || "").trim() && !o.anulado) { const c = o.cliente;
+    const dx = { dir: c.dir, ref: c.ref || "", refCasa: c.refCasa || "", mapa: c.mapa || "", lat: c.lat ?? null, lng: c.lng ?? null, km: o.delivery?.km ?? null, costo: Number(o.delivery?.costo || 0), ult: new Date().toISOString() };
+    try { guardarClienteSB({ nombre: c.nombre || "", tel: telN(c.tel), doc: c.doc || "", dir: c.dir, ref: c.ref || "", email: c.email || "", dirx: dx, dirs: mergeDirs(dirsDe(cliDe(c)), [dx]) }, true); } catch (e) {} }
 }
 const NOMCAN = { salon: "Mesa", recojo: "Recojo", delivery: "Delivery", rapida: "Venta rápida" };
 function tablaHist(L, compacto) {
@@ -8502,11 +8508,13 @@ function pintarClientes() {
 }
 function elegirCliente(k) {
   const c = { ...CLIS_VIS[k] }, L = dirsDe(c);
-  if (!CLI_CB && ORDEN?.canal === "delivery" && VIEW !== "pago") {
-    if (L.length !== 1) return formCliente(c);   /* varias direcciones (o ninguna): que la caja elija */
+  if ((!CLI_CB || CLI_CB === clienteElegido) && ORDEN?.canal === "delivery" && VIEW !== "pago") {
+    if (L.length > 1) return formCliente(c);   /* varias direcciones: que la caja elija la de hoy */
+    if (!L.length) return usarCliente(c);
     const d = L[0]; Object.assign(c, { dir: d.dir || "", ref: d.ref || "", refCasa: d.refCasa || "", mapa: d.mapa || "", lat: d.lat ?? null, lng: d.lng ?? null });
-    const costo = d.costo != null && d.costo !== "" ? Number(d.costo) : d.lat != null ? tarifaDelivery(+d.lat, +d.lng).costo : null;
+    const costo = envioGuardado(c, d.dir);
     if (costo != null) ORDEN.delivery = { ...(ORDEN.delivery || {}), costo, km: d.km ?? ORDEN.delivery?.km ?? null };
+    c.envioOk = true;
   }
   usarCliente(c);
 }
@@ -8522,7 +8530,7 @@ function usarCliente(c) {
   guardarCliente(c);
   if (CLI_CB) { const cb = CLI_CB; CLI_CB = null; cerrarModal(); return cb(c); }
   if (!ORDEN) { cerrarModal(); return render(); }
-  { const { dirs, dirx, ...c2 } = c; ORDEN.cliente = { ...ORDEN.cliente, ...c2 }; } saveDB(); cerrarModal();
+  { const { dirs, dirx, envioOk, ...c2 } = c; ORDEN.cliente = { ...ORDEN.cliente, ...c2 }; } if (!c.dirx && !c.envioOk) aplicarEnvioCliente(ORDEN); saveDB(); cerrarModal();
   if (VIEW === "pago" && PAGO) { const d = String(c.doc || ""); PAGO.cli = { ...c };
     if (d.length === 11 && CFG.regimen !== "NRUS" && PAGO.tipo === "boleta") PAGO.tipo = "factura"; }
   render();
@@ -8681,6 +8689,26 @@ function NVborrarDir(k) {
 function dirsChips() {
   const L = dirsDe(NV?.cli); if (!L.length) return "";
   return `<label>🏠 Direcciones guardadas${NV.cli?.nombre ? " de " + esc(NV.cli.nombre) : ""} <small class="muted">(se usa con el mismo costo de envío)</small></label><div class="dirsL">${L.map((d, k) => `<div class="dirB ${NV.dirSel === k ? "act" : ""}" onclick="NVusarDir(${k})"><b>📍 ${esc(d.dir || "Ubicación del mapa")}</b>${d.ref || d.refCasa ? `<small>${esc([d.ref, d.refCasa].filter(Boolean).join(" · "))}</small>` : ""}<span class="dc">${d.costo != null && d.costo !== "" ? "🛵 Envío S/ " + Number(d.costo).toFixed(2) : "sin costo guardado"}${d.ult ? " · usada " + new Date(d.ult).toLocaleDateString("es-PE") : ""}</span><button type="button" class="dx" title="Quitar esta dirección" onclick="event.stopPropagation();NVborrarDir(${k})">✕</button></div>`).join("")}<div class="dirB nueva ${NV.dirSel === -1 ? "act" : ""}" onclick="NVusarDir(-1)"><b>➕ Otra dirección</b><small>Pega el enlace de Maps o escríbela: se guarda al usarla</small></div></div>`;
+}
+
+/* cliente completo (todas sus direcciones) a partir de lo que tenga la orden */
+function cliDe(c) { if (!c) return null; const t = telN(c.tel), d = String(c.doc || ""); return todosClientes().find(x => (t && telN(x.tel) === t) || (d && x.doc === d)) || c; }
+/* costo de envío para ese cliente y esa dirección: el guardado; si no hay, el último que se le cobró; si no, por km */
+function envioGuardado(c, dir) {
+  const full = cliDe(c), L = dirsDe(full), k = dirKey({ dir: dir ?? c?.dir });
+  const d = (k && L.find(x => dirKey(x) === k)) || (!k ? L[0] : null);
+  if (d && d.costo != null && d.costo !== "") return Number(d.costo);
+  const t = telN(c?.tel); if (t && k) {
+    const H = [...(DB.pedHist || []), ...(DB.cierres || []).flatMap(x => x.pedidos || [])].filter(h => h.envio != null && telN(h.tel) === t && dirKey({ dir: h.dir }) === k);
+    if (H.length) return Number(H.sort((a, b) => String(b.entregado || "").localeCompare(String(a.entregado || "")))[0].envio);
+  }
+  const g = d || c; if (g && g.lat != null && g.lat !== "" && typeof tarifaDelivery === "function") return tarifaDelivery(+g.lat, +g.lng).costo;
+  return null;
+}
+function aplicarEnvioCliente(o) {
+  if (!o || o.canal !== "delivery" || !String(o.cliente?.dir || "").trim()) return;
+  const v = envioGuardado(o.cliente, o.cliente.dir); if (v == null) return;
+  o.delivery = { ...(o.delivery || {}), costo: v };
 }
 
 /* =====================================================================
@@ -8994,7 +9022,8 @@ function faltanDatos(o) {
 function elegirClientePedido() { CLI_CB = clienteElegido; modalCliente(false); }
 function clienteElegido(c) {
   const o = ORDEN; if (!o) return;
-  o.cliente = { ...(o.canal === "delivery" ? {} : o.cliente), ...c }; saveDB();
+  { const { dirs, dirx, envioOk, ...c2 } = c; o.cliente = { ...(o.canal === "delivery" ? {} : o.cliente), ...c2 }; }
+  if (o.canal === "delivery" && !c.dirx && !c.envioOk) aplicarEnvioCliente(o); saveDB();
   if (o.canal === "delivery" && faltanDatos(o)) return modalDelivery(null, o);   // falta dirección / mapa
   if (o.canal === "recojo" && faltanDatos(o)) { toast("Completa: " + faltanDatos(o)); CLI_CB = clienteElegido; return formCliente({ ...o.cliente }); }
   render();
