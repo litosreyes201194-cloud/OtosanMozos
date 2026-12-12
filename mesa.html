@@ -192,7 +192,7 @@ function abrir(id) {
 }
 function pintarSel() {
   const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo)), op = gs.filter(g => !/oblig/i.test(g.tipo)), im = img(p);
-  const unit = r2(Number(p.precio) + Object.values(SEL.ob).reduce((a, g) => a + g.precio, 0) + Object.values(SEL.op).reduce((a, g) => a + g.precio, 0) + (SEL.llevar ? Number(INFO.taper || 0) : 0));
+  const unit = r2(Number(p.precio) + Object.values(SEL.ob).reduce((a, g) => a + g.precio, 0) + (SEL.llevar ? Number(INFO.taper || 0) : 0)), opT = Object.values(SEL.op).reduce((a, g) => a + g.precio, 0);   /* opcionales: 1 en total, no por plato */
   hoja(`<div style="position:relative"><button class="x" onclick="cerrar()">✕</button>${im ? `<img class="big" src="${esc(cld(im, 900))}" alt="">` : ""}</div><div class="in">
     <h3>${esc(p.nombre)}</h3><div class="pr">${S(p.precio)}</div>${p.descripcion ? `<p style="color:var(--mu);margin:8px 0 0">${esc(p.descripcion)}</p>` : ""}
     ${ob.length ? `<div class="gt">Elige tu acompañamiento <span class="${Object.keys(SEL.ob).length ? "okb" : "req"}">${Object.keys(SEL.ob).length ? "✓ Listo" : "Obligatorio"}</span></div>${ob.map(g => `<button class="op ${SEL.ob.x?.id === g.id ? "on" : ""}" onclick="selOb('${js(g.id)}')"><span class="ck"></span><span class="nn">${esc(g.nombre)}</span><span class="pp ${g.precio ? "" : "g"}">${g.precio ? "+" + S(g.precio) : "Incluido"}</span></button>`).join("")}` : ""}
@@ -200,17 +200,21 @@ function pintarSel() {
     <button class="sw ${SEL.llevar ? "on" : ""}" onclick="SEL.llevar=!SEL.llevar;pintarSel()">🥡<span><b>Para llevar</b><small>${INFO.taper ? "Se suma S/ " + r2(INFO.taper).toFixed(2) + " por el envase" : "Te lo empacamos para llevar"}</small></span><i></i></button>
     <div class="gt">¿Alguna indicación para la cocina?</div><textarea id="sN" rows="2" maxlength="120" placeholder="Ej. sin cebolla, poco picante, bien cocido…" oninput="SEL.nota=this.value">${esc(SEL.nota)}</textarea>
     <div class="ft2"><div class="qty"><button onclick="SEL.q=Math.max(1,SEL.q-1);pintarSel()">−</button><b>${SEL.q}</b><button onclick="SEL.q=Math.min(20,SEL.q+1);pintarSel()">+</button></div>
-      <button class="btn" onclick="agregar()"><span>Agregar</span><span>${S(unit * SEL.q)}</span></button></div></div>`);
+      <button class="btn" onclick="agregar()"><span>Agregar</span><span>${S(unit * SEL.q + opT)}</span></button></div></div>`);
 }
 function selOb(id) { SEL.ob = { x: SEL.gs.find(g => g.id === id) }; pintarSel(); }
 function selOp(id) { if (SEL.op[id]) delete SEL.op[id]; else SEL.op[id] = SEL.gs.find(g => g.id === id); pintarSel(); }
 function agregar() {
   const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo));
   if (ob.length && !SEL.ob.x) { toast("Elige tu acompañamiento 🙂"); return; }
-  const gsel = [...Object.values(SEL.ob), ...Object.values(SEL.op)];
-  const extras = gsel.map(g => g.nombre).join(", "), precio = r2(Number(p.precio) + gsel.reduce((a, g) => a + g.precio, 0)), nota = SEL.nota.trim();
-  const ex = CART.find(i => String(i.producto_id) === String(p.id) && i.extras === extras && i.nota === nota && i.llevar === SEL.llevar);
-  if (ex) ex.cantidad += SEL.q; else CART.push({ key: uid(), producto_id: p.id, nombre: p.nombre, precio, cantidad: SEL.q, extras, guarniciones: gsel.map(g => g.id), nota, llevar: SEL.llevar });
+  const obs = Object.values(SEL.ob), ops = Object.values(SEL.op), nota = SEL.nota.trim();
+  /* los acompañamientos opcionales cuentan 1 en total: van en un plato y los demás platos salen solos */
+  const grupos = SEL.q > 1 && ops.length ? [{ cant: 1, gs: [...obs, ...ops] }, { cant: SEL.q - 1, gs: obs }] : [{ cant: SEL.q, gs: [...obs, ...ops] }];
+  grupos.forEach(({ cant, gs: gsel }) => {
+    const extras = gsel.map(g => g.nombre).join(", "), precio = r2(Number(p.precio) + gsel.reduce((a, g) => a + g.precio, 0));
+    const ex = CART.find(i => String(i.producto_id) === String(p.id) && i.extras === extras && i.nota === nota && i.llevar === SEL.llevar);
+    if (ex) ex.cantidad += cant; else CART.push({ key: uid(), producto_id: p.id, nombre: p.nombre, precio, cantidad: cant, extras, guarniciones: gsel.map(g => g.id), nota, llevar: SEL.llevar });
+  });
   LS.set("cart", CART); cerrar(); toast(`✓ ${SEL.q} × ${p.nombre} en tu pedido`); const y = scrollY; pintar(); scrollTo(0, y);
 }
 

@@ -6570,6 +6570,17 @@ function nuevaOrden(canal, datos = {}) {
   const o = { id: "O-" + uid(), canal, num, items: [], creado: new Date().toISOString(), cliente: {}, ...datos };
   DB.ordenes.push(o); saveDB(); return o;
 }
+/* Acompañamientos contados en TOTAL (no por plato): 2 platos S/ 26 + 1 porción S/ 7 = S/ 59.
+   Se reparten entre los platos y se agrupan: 1× plato con porción + 1× plato solo. */
+function repartirGuar(q, ob, ops) {
+  const pl = Array.from({ length: q }, () => ({}));
+  ops.forEach((g, gi) => { for (let k = 0; k < g.n; k++) { const x = pl[k % q]; x[gi] = (x[gi] || 0) + 1; } });
+  const M = new Map(); pl.forEach(x => { const k = JSON.stringify(Object.entries(x).sort()); const m = M.get(k); if (m) m.cant++; else M.set(k, { cant: 1, x }); });
+  return [...M.values()].map(({ cant, x }) => { const partes = []; let extra = 0;
+    if (ob) { partes.push(ob.nombre + (ob.precio ? ` (+S/ ${Number(ob.precio).toFixed(2)})` : "")); extra += Number(ob.precio) || 0; }
+    Object.entries(x).forEach(([gi, n]) => { const g = ops[gi]; partes.push((n > 1 ? n + "x " : "") + g.nombre + (g.precio ? ` (+S/ ${(g.precio * n).toFixed(2)})` : "")); extra += g.precio * n; });
+    return { cant, extras: partes.join(", "), extra: Math.round(extra * 100) / 100 }; }).sort((a, b) => b.extra - a.extra);
+}
 function agregarItem(o, p, extras = "", extraPrecio = 0, cant = 1, nota = "", llevar = false) {
   const precio = r2(pPrecio(p) + extraPrecio);
   const pos = o.porPos && typeof POS_ACT !== "undefined" ? POS_ACT : 0;
@@ -7417,8 +7428,8 @@ function modalGuarniciones(p, gs) {
   const sel = { ob: null, op: {}, nota: "", chips: new Set(), llevar: !sal ? false : false }; let cant = 1;
   const im = CFG.app.mostrarImagenes ? pImg(p) : "";
   const pint = () => {
-    const extra = (sel.ob ? sel.ob.precio : 0) + Object.values(sel.op).reduce((a, x) => a + x.precio * x.q, 0);
-    const taperU = sal && sel.llevar && conTaper ? tp : 0, unit = r2(pPrecio(p) + extra + taperU), total = r2(unit * cant);
+    const taperU = sal && sel.llevar && conTaper ? tp : 0;
+    const total = r2((pPrecio(p) + (sel.ob ? sel.ob.precio : 0) + taperU) * cant + Object.values(sel.op).reduce((a, x) => a + x.precio * x.q, 0));   /* acompañamientos: cantidad total */
     modal(`<div class="ag-hd">${im ? `<img src="${esc(cld(im))}" onerror="this.remove()">` : `<div class="ag-ph">🍜</div>`}<div class="ag-tt"><h3>${esc(p.nombre)}</h3><span>${S(pPrecio(p))}</span></div><button class="ag-x" onclick="cerrarModal()">${ico("x")}</button></div>
       <div class="ag-bd">
       ${ob.length ? `<section class="ag-sec"><div class="ag-t">🍚 Elige el acompañamiento <span class="ag-req">Obligatorio</span></div><div class="ag-ops">${ob.map((g, k) => `<button class="ag-op ${sel.ob === g ? "on" : ""}" onclick="GSEL('ob',${k})"><span>${esc(g.nombre)}</span><small>${g.precio ? "+" + S(g.precio) : "Incluido"}</small></button>`).join("")}</div><div class="err" id="gErr"></div></section>` : ""}
@@ -7443,11 +7454,9 @@ function modalGuarniciones(p, gs) {
     if (t === "c") { cant = Math.max(1, cant + k); return pint(); }
     if (t === "ok") {
       if (ob.length && !sel.ob) { $("#gErr").textContent = "Elige la guarnición"; return; }
-      const partes = [], extra = (sel.ob ? sel.ob.precio : 0) + Object.values(sel.op).reduce((a, x) => a + x.precio * x.q, 0);
-      if (sel.ob) partes.push(sel.ob.nombre + (sel.ob.precio ? ` (+S/ ${sel.ob.precio.toFixed(2)})` : ""));
-      Object.values(sel.op).forEach(x => partes.push((x.q > 1 ? x.q + "x " : "") + x.nombre + (x.precio ? ` (+S/ ${(x.precio * x.q).toFixed(2)})` : "")));
       const nota = [...sel.chips, sel.nota.trim()].filter(Boolean).join(", ");
-      agregarItem(ORDEN, p, partes.join(", "), extra, cant, nota, sal && sel.llevar); aplicarTaper(ORDEN); cerrarModal(); render();
+      repartirGuar(cant, sel.ob, Object.values(sel.op).map(x => ({ ...x, n: x.q }))).forEach(r => agregarItem(ORDEN, p, r.extras, r.extra, r.cant, nota, sal && sel.llevar));
+      aplicarTaper(ORDEN); cerrarModal(); render();
     }
   };
   pint();
