@@ -125,7 +125,7 @@ function guarniciones(p) {
 /* ---------------- arranque ---------------- */
 async function iniciar() {
   if (VER) {   /* solo ver la carta (QR de la pantalla del cliente / afiches): no se puede pedir */
-    try { const [p, c, g, e] = await Promise.all([api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => []), api("/rest/v1/pos_estado?select=data&id=eq.1").catch(() => [])]);
+    try { const [p, c, g, e] = await Promise.all([api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => []), api("/rest/v1/pos_estado?select=data&id=eq.1").catch(() => [])]); api("/rest/v1/modificadores?select=*&order=orden.asc").then(m => { MODS = m || []; }).catch(() => {});
       PROD = (p || []).filter(x => !esTaper(x)); CATS = c || []; GUAR = g || []; INFO = { agotados: (e && e[0] && e[0].data && e[0].data.agotados) || [], taper: 0, comercial: (e && e[0] && e[0].data && e[0].data.comercial) || "Otosan Ichi" };
     } catch (er) { return pantallaError("No pudimos cargar la carta.", "Revisa tu conexión e inténtalo de nuevo.", true); }
     return pintar();
@@ -134,7 +134,7 @@ async function iniciar() {
   try {
     /* el Admin manda: si cerró la tienda por hoy, no se puede pedir */
     try { const t = await api("/rest/v1/config_tienda?id=eq.1&select=modo_manual"); if (t && t[0] && t[0].modo_manual === "cerrado_hoy") return pantallaError("Hoy no estamos atendiendo pedidos por QR.", "Pide directamente a tu mozo. ¡Gracias!"); } catch (e) {}
-    const [inf, p, c, g] = await Promise.all([rpc("qr_mesa_info", { p_mesa: MESA, p_clave: CLAVE }), api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => [])]);
+    const [inf, p, c, g] = await Promise.all([rpc("qr_mesa_info", { p_mesa: MESA, p_clave: CLAVE }), api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => [])]); api("/rest/v1/modificadores?select=*&order=orden.asc").then(m => { MODS = m || []; }).catch(() => {});
     if (!inf || !inf.ok) return pantallaError("Los pedidos por QR no están activos en esta mesa.", "Un mozo te atenderá con gusto. 🙂");
     INFO = inf; PROD = (p || []).filter(x => !esTaper(x)); CATS = c || []; GUAR = g || [];
   } catch (e) { return pantallaError("No pudimos cargar la carta.", "Revisa tu conexión e inténtalo de nuevo.", true); }
@@ -181,7 +181,12 @@ function pintar() {
 function irCat(k, b) { $$(".cats button").forEach(x => x.classList.remove("on")); b.classList.add("on"); const el = $("#cat" + k); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 120, behavior: "smooth" }); }
 
 /* ---------------- detalle del plato ---------------- */
-let SEL = null;
+let SEL = null, MODS = [];
+/* MODIFICADORES: cambian el plato y su precio (ej. "Con tallarín frito (+ S/. 5.00)"); van en la nota del plato */
+const arrJ = x => Array.isArray(x) ? x : (() => { try { const a = JSON.parse(x || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+const nkM = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+function modsDe(p) { const cat = nkM(p.categoria); return (MODS || []).filter(m => m && m.activo !== false && (arrJ(m.platos).some(x => String(x) === String(p.id)) || arrJ(m.categorias).some(c => nkM(c) === cat))).sort((a, b) => (a.orden || 0) - (b.orden || 0)).map(m => ({ id: String(m.id), nombre: m.nombre, precio: Number(m.precio) || 0 })); }
+function selMod(id) { SEL.mods = SEL.mods || {}; if (SEL.mods[id]) delete SEL.mods[id]; else SEL.mods[id] = modsDe(SEL.p).find(m => m.id === id); pintarSel(); }
 function abrir(id) {
   const p = PROD.find(x => String(x.id) === String(id)); if (!p) return;
   const gs = guarniciones(p); SEL = { p, gs, ob: {}, op: {}, q: 1, nota: "", llevar: false };
@@ -192,11 +197,13 @@ function abrir(id) {
 }
 function pintarSel() {
   const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo)), op = gs.filter(g => !/oblig/i.test(g.tipo)), im = img(p);
-  const unit = r2(Number(p.precio) + Object.values(SEL.ob).reduce((a, g) => a + g.precio, 0) + (SEL.llevar ? Number(INFO.taper || 0) : 0)), opT = Object.values(SEL.op).reduce((a, g) => a + g.precio, 0);   /* opcionales: 1 en total, no por plato */
+  const MS = modsDe(p), mT = Object.values(SEL.mods || {}).reduce((a, m) => a + m.precio, 0);
+  const unit = r2(Number(p.precio) + Object.values(SEL.ob).reduce((a, g) => a + g.precio, 0) + mT + (SEL.llevar ? Number(INFO.taper || 0) : 0)), opT = Object.values(SEL.op).reduce((a, g) => a + g.precio, 0);   /* opcionales: 1 en total, no por plato */
   hoja(`<div style="position:relative"><button class="x" onclick="cerrar()">✕</button>${im ? `<img class="big" src="${esc(cld(im, 900))}" alt="">` : ""}</div><div class="in">
     <h3>${esc(p.nombre)}</h3><div class="pr">${S(p.precio)}</div>${p.descripcion ? `<p style="color:var(--mu);margin:8px 0 0">${esc(p.descripcion)}</p>` : ""}
     ${ob.length ? `<div class="gt">Elige tu acompañamiento <span class="${Object.keys(SEL.ob).length ? "okb" : "req"}">${Object.keys(SEL.ob).length ? "✓ Listo" : "Obligatorio"}</span></div>${ob.map(g => `<button class="op ${SEL.ob.x?.id === g.id ? "on" : ""}" onclick="selOb('${js(g.id)}')"><span class="ck"></span><span class="nn">${esc(g.nombre)}</span><span class="pp ${g.precio ? "" : "g"}">${g.precio ? "+" + S(g.precio) : "Incluido"}</span></button>`).join("")}` : ""}
     ${op.length ? `<div class="gt">¿Deseas agregar algo? <span class="opt">Opcional</span></div>${op.map(g => `<button class="op chk ${SEL.op[g.id] ? "on" : ""}" onclick="selOp('${js(g.id)}')"><span class="ck"></span><span class="nn">${esc(g.nombre)}</span><span class="pp ${g.precio ? "" : "g"}">${g.precio ? "+" + S(g.precio) : "Gratis"}</span></button>`).join("")}` : ""}
+    ${MS.length ? `<div class="gt">¿Cómo lo quieres? <span class="opt">Cambia el plato</span></div>${MS.map(m => `<button class="op chk ${SEL.mods && SEL.mods[m.id] ? "on" : ""}" onclick="selMod('${js(m.id)}')"><span class="ck"></span><span class="nn">${esc(m.nombre)}</span><span class="pp ${m.precio ? "" : "g"}">${m.precio ? "(+ S/. " + m.precio.toFixed(2) + ")" : "Sin costo"}</span></button>`).join("")}` : ""}
     <button class="sw ${SEL.llevar ? "on" : ""}" onclick="SEL.llevar=!SEL.llevar;pintarSel()">🥡<span><b>Para llevar</b><small>${INFO.taper ? "Se suma S/ " + r2(INFO.taper).toFixed(2) + " por el envase" : "Te lo empacamos para llevar"}</small></span><i></i></button>
     <div class="gt">¿Alguna indicación para la cocina?</div><textarea id="sN" rows="2" maxlength="120" placeholder="Ej. sin cebolla, poco picante, bien cocido…" oninput="SEL.nota=this.value">${esc(SEL.nota)}</textarea>
     <div class="ft2"><div class="qty"><button onclick="SEL.q=Math.max(1,SEL.q-1);pintarSel()">−</button><b>${SEL.q}</b><button onclick="SEL.q=Math.min(20,SEL.q+1);pintarSel()">+</button></div>
@@ -207,11 +214,12 @@ function selOp(id) { if (SEL.op[id]) delete SEL.op[id]; else SEL.op[id] = SEL.gs
 function agregar() {
   const { p, gs } = SEL, ob = gs.filter(g => /oblig/i.test(g.tipo));
   if (ob.length && !SEL.ob.x) { toast("Elige tu acompañamiento 🙂"); return; }
-  const obs = Object.values(SEL.ob), ops = Object.values(SEL.op), nota = SEL.nota.trim();
+  const ms = Object.values(SEL.mods || {}), mT = ms.reduce((a, m) => a + m.precio, 0);
+  const obs = Object.values(SEL.ob), ops = Object.values(SEL.op), nota = [...ms.map(m => m.nombre + (m.precio ? ` (+ S/. ${m.precio.toFixed(2)})` : "")), SEL.nota.trim()].filter(Boolean).join(", ");
   /* los acompañamientos opcionales cuentan 1 en total: van en un plato y los demás platos salen solos */
   const grupos = SEL.q > 1 && ops.length ? [{ cant: 1, gs: [...obs, ...ops] }, { cant: SEL.q - 1, gs: obs }] : [{ cant: SEL.q, gs: [...obs, ...ops] }];
   grupos.forEach(({ cant, gs: gsel }) => {
-    const extras = gsel.map(g => g.nombre).join(", "), precio = r2(Number(p.precio) + gsel.reduce((a, g) => a + g.precio, 0));
+    const extras = gsel.map(g => g.nombre).join(", "), precio = r2(Number(p.precio) + gsel.reduce((a, g) => a + g.precio, 0) + mT);
     const ex = CART.find(i => String(i.producto_id) === String(p.id) && i.extras === extras && i.nota === nota && i.llevar === SEL.llevar);
     if (ex) ex.cantidad += cant; else CART.push({ key: uid(), producto_id: p.id, nombre: p.nombre, precio, cantidad: cant, extras, guarniciones: gsel.map(g => g.id), nota, llevar: SEL.llevar });
   });
