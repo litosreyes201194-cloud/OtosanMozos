@@ -523,6 +523,13 @@ html[data-device="desktop"] .pCard .plusBtn em{display:inline}
 .chkLegal input{margin-top:2px;width:18px;height:18px;flex:0 0 18px;accent-color:var(--rojo)}
 .cartLibro{text-align:center;margin:0 0 10px}
 .cartLibro button{background:none;border:0;color:#1E3A5F;font-weight:800;font-size:12px;text-decoration:underline;cursor:pointer;padding:6px}
+
+/* Foto de reemplazo para platos sin foto: centrada y recortada con cuidado */
+img.sinFoto{object-fit:cover!important;object-position:50% 50%!important;padding:0!important;background:#2A0607}
+.pImgWrap img.sinFoto{width:100%;height:100%}
+#mImg.sinFoto{object-fit:cover!important}
+#lbImg.sinFoto{object-fit:contain!important;background:transparent}
+.bsSlide.plato .bsPhoto img.sinFoto{object-position:50% 50%!important}
 </style>
 </head>
 <body>
@@ -901,6 +908,9 @@ const DRAGON_FALLBACK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent("<s
 const SUPABASE_URL="https://robaqcezjbshqszxxqws.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_KGEmVWnzSyWEW88IaB8Jjg_BJEZLtic";
 const DEFAULT_IMG="https://res.cloudinary.com/u6rmsax5/image/upload/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png";
+/* Foto que se muestra en los platos que aún no tienen foto propia */
+const SIN_FOTO="https://res.cloudinary.com/u6rmsax5/image/upload/v1797395094/Gemini_Generated_Image_0bc3bbcba36c63ba.jpg";
+function fotoPlato(u){let x=safeUrl(u);return x===DEFAULT_IMG?SIN_FOTO:x;}
 const $=function(id){return document.getElementById(id);};
 let sb=null;
 try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}catch(e){}
@@ -954,9 +964,9 @@ function cldImg(url,w){
   return m[1]+'c_limit,w_'+(w||800)+',f_auto,q_auto/'+parts.join('/');
 }
 function imgTag(url,w,alt,extra){
-  let orig=safeUrl(url),src=cldImg(orig,w);
-  let isLogo=(orig===DEFAULT_IMG);
-  return '<img src="'+clean(src)+'" data-orig="'+clean(orig)+'" alt="'+clean(alt)+'"'+(isLogo?' class="isLogo"':'')+' '+(extra||'')+' onerror="imgFallback(this)">';
+  let orig=fotoPlato(url),src=cldImg(orig,w);
+  let sinF=(orig===SIN_FOTO);
+  return '<img src="'+clean(src)+'" data-orig="'+clean(orig)+'" alt="'+clean(alt)+'"'+(sinF?' class="sinFoto"':'')+' '+(extra||'')+' onerror="imgFallback(this)">';
 }
 /* Hora oficial de Perú, aunque el celular del cliente tenga otra zona horaria */
 function limaNow(){try{return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Lima'}));}catch(e){return new Date();}}
@@ -1267,7 +1277,7 @@ function renderBestSellersCarousel(){
         (item.mostrar_texto&&(item.titulo||pr)?'<div class="bsCaption"><div><div class="bsTitle">'+clean(item.titulo||'')+'</div><div class="bsSub">'+clean(item.subtitulo||'Toca para pedir')+'</div></div>'+(pr?'<div class="bsPrice">'+pr+'</div>':'')+'</div>':'')+
       '</div>';
     }
-    let orig=safeUrl(item.imagen||item.imagen_url||DEFAULT_IMG);
+    let orig=fotoPlato(item.imagen||item.imagen_url);
     let pr='S/ '+(parseFloat(item.precio)||0).toFixed(2);
     return '<div class="bsSlide plato'+(idx===bsIndex?' active':'')+'" data-bs-idx="'+idx+'" onclick="openBestSellerDish('+idx+')" role="group" aria-label="'+clean(item.nombre)+', '+pr+'">'+
       BS_DECO+'<div class="bsPhoto"><img src="'+clean(cldImg(orig,1600).replace(/,q_auto\//,',q_auto:best/'))+'" data-orig="'+clean(orig)+'" alt="'+clean(item.nombre)+'" '+lazy+' onerror="imgFallback(this)"></div>'+
@@ -1504,14 +1514,15 @@ function imgFallback(img){
   if(!img)return;
   let orig=img.dataset.orig;
   if(orig&&!img.dataset.triedOrig&&img.src!==orig){img.dataset.triedOrig='1';img.src=orig;return;}
+  if(!img.dataset.fbSin&&orig!==SIN_FOTO){img.dataset.fbSin='1';img.dataset.orig=SIN_FOTO;delete img.dataset.triedOrig;img.classList.add('sinFoto');img.src=cldImg(SIN_FOTO,800);return;}
   if(img.dataset.fbDone)return;
-  img.dataset.fbDone='1';img.src=DEFAULT_IMG;img.classList.add('isLogo');
+  img.dataset.fbDone='1';img.classList.remove('sinFoto');img.src=DEFAULT_IMG;img.classList.add('isLogo');
 }
 
 /* ===== Visor de foto completa ===== */
 function openLightbox(url,title,sub){
   let lb=$('imgLightbox'),im=$('lbImg');if(!lb||!im)return;
-  let orig=safeUrl(url);
+  let orig=fotoPlato(url);
   im.classList.remove('zoomed');im.style.transformOrigin='center center';
   delete im.dataset.triedOrig;delete im.dataset.fbDone;
   im.dataset.orig=orig;
@@ -1681,13 +1692,13 @@ function openDish(id){
   let p=menu.find(function(x){return String(x.id)===String(id);});
   if(!p)return;
   curDish=p;curQty=1;curExtras={};curOblig=null;
-  let origImg=safeUrl(p.imagen||p.imagen_url||DEFAULT_IMG);
+  let origImg=fotoPlato(p.imagen||p.imagen_url);
   let mi=$('mImg');
-  delete mi.dataset.triedOrig;delete mi.dataset.fbDone;mi.classList.remove('isLogo');
+  delete mi.dataset.triedOrig;delete mi.dataset.fbDone;delete mi.dataset.fbSin;mi.classList.remove('isLogo');mi.classList.toggle('sinFoto',origImg===SIN_FOTO);
   mi.dataset.orig=origImg;mi.src=cldImg(origImg,1000);mi.alt=p.nombre||'';
   let bg=$('mImgBg');if(bg)bg.style.backgroundImage=origImg===DEFAULT_IMG?'none':'url("'+cldImg(origImg,400).replace(/"/g,'')+'")';
   $('mName').innerText=p.nombre;
-  $('mPrice').innerHTML='S/ '+toNum(p.precio,0).toFixed(2)+(p._tp?' <small style="font-size:12px;font-weight:700;color:#B45309">incluye taper S/ '+toNum(p._tp,0).toFixed(2)+'</small>':'');
+  $('mPrice').innerHTML='S/ '+toNum(p.precio,0).toFixed(2)+(p._tp?' <small style="font-size:12px;font-weight:700;color:#B45309">incluye taper</small>':'');
   $('mDesc').innerText=p.descripcion||'';
   $('mObs').value='';
   $('mQty').innerText='1';
