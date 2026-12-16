@@ -328,6 +328,120 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .brand b,.brand small,.modo,.clock,.user .nm{white-space:nowrap}
 @media print{html,body{zoom:1!important}}
 .nav.back.atras{background:#eef2ff;color:#3730a3;margin-top:4px}
+
+/* ===== Plano del salón (estilo plano arquitectónico) ===== */
+.vsal{display:flex;gap:0;padding-bottom:8px}.vsal button{border:1px solid #cbd5e1;background:#fff;padding:7px 14px;font-size:13px;cursor:pointer;font-weight:600;color:#334155}.vsal button:first-child{border-radius:8px 0 0 8px}.vsal button:last-child{border-radius:0 8px 8px 0;border-left:0}.vsal button.act{background:#1e293b;color:#fff;border-color:#1e293b}
+.planoW{background:#fff;border-radius:0 12px 12px 12px;padding:14px;display:flex;box-sizing:border-box}
+.plano{position:relative;flex:1;min-height:0;background:#fff;border:2px solid #334155;border-radius:4px}
+.plano>*{position:absolute;box-sizing:border-box}
+.pD{display:flex;align-items:center;justify-content:center;text-align:center;font:600 11px/1.1 inherit;letter-spacing:.12em;text-transform:uppercase;color:#64748b;overflow:visible}
+.pD span{padding:2px 6px;background:#fff}
+.pD.vt span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.pD.d-pared{background:#334155;border-radius:1px}
+.pD.d-caja{border:1.5px solid #334155;background:#f8fafc;color:#334155;font-size:13px}
+.pD.d-entrada{border:0;color:#334155}.pD.d-entrada span{background:transparent}
+.pDoor{position:absolute;left:0;top:0;width:100%;height:100%;border-left:2px solid #334155;border-top:1.5px solid #334155;border-radius:0 100% 0 0;box-sizing:border-box;opacity:.85}
+.pD.d-escalera{border:1.5px solid #334155;background:repeating-linear-gradient(90deg,#fff 0 9px,#334155 9px 10.5px)}.pD.d-escalera span{border:1px solid #334155}
+.pD.d-vista{border:1.5px solid #334155;background:linear-gradient(#fff 0 40%,#334155 40% 48%,#fff 48% 52%,#334155 52% 60%,#fff 60%)}
+.pD.d-vista span{border:1px solid #cbd5e1}
+.pD.d-bano,.pD.d-cocina,.pD.d-barra{border:1.5px solid #334155;background:#f8fafc;color:#334155}
+.pD.d-planta{border:1.5px dashed #94a3b8;border-radius:50%}
+.pD.d-texto{color:#0f172a;font-size:12px}.pD.d-texto span{background:transparent}
+.pM{cursor:pointer;z-index:2}
+.pM .pT{position:absolute;inset:14px;border:1.6px solid #1e293b;border-radius:5px;background:#fff;display:flex;align-items:center;justify-content:center;transition:background .15s,box-shadow .15s;container-type:size}
+.pM.f-redonda .pT{border-radius:50%;inset:15px}
+.pM:hover .pT{box-shadow:0 0 0 3px #e2e8f0}
+.pS{position:absolute;width:15px;height:11px;border:1.5px solid #1e293b;border-radius:3px 3px 4px 4px;background:#fff;box-sizing:border-box;box-shadow:inset 0 2.5px 0 -0.5px #1e293b}
+.pTi{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.1;gap:1px;padding:2px 4px;max-width:100%;overflow:hidden;width:100%}
+.pNm{font-size:9px;font-weight:700;letter-spacing:.18em;color:#64748b;line-height:1}
+.pN{font-size:clamp(16px,30cqmin,34px);font-weight:900;color:#0f172a;line-height:1;letter-spacing:-.01em}
+.pMoz{font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pTi small{font-size:11px;color:#334155;white-space:nowrap}.pTi small b{font-weight:800}
+.pEs{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 7px;margin-top:2px;white-space:nowrap;background:#f1f5f9;color:#475569}
+@container (max-width:84px){.pNm{display:none}}
+@container (max-height:92px){.pNm{display:none}}
+@container (max-height:74px){.pN{font-size:19px}.pMoz{font-size:11.5px}.pTi small{font-size:10.5px}}
+@container (max-height:44px){.pTi small{display:none}}
+@container (max-width:46px){.pMoz{display:none}}
+/* personas sentadas vistas desde arriba (dibujo SVG) */
+.pS.on{width:34px;height:28px;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0}
+.pS.on .pP{position:absolute;left:0;top:7px;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+/* estados: colores suaves pero claros a la vista */
+.pM.lib .pEs{background:#e3f4ea;color:#1e6b43}
+.pM.ocu .pT{background:#f9d3d3;border:2px solid #cf4a4a}.pM.ocu .pS{border-color:#cf4a4a;box-shadow:inset 0 2.5px 0 -0.5px #cf4a4a}.pM.ocu .pEs{background:#cf4a4a;color:#fff}
+.pM.ocu .pN,.pM.ocu .pMoz{color:#4a1414}
+.pM.prc .pT{background:#fbe7a6;border:2px solid #cc9a1a}.pM.prc .pS{border-color:#cc9a1a;box-shadow:inset 0 2.5px 0 -0.5px #cc9a1a}.pM.prc .pEs{background:#b7861a;color:#fff}
+.pM.prc .pN,.pM.prc .pMoz{color:#4a3505}
+.pM.lst .pEs{background:#2f8f57;color:#fff}.pM.lst .pT{border-color:#2f8f57;border-width:3px}
+.pM.rsv .pT{border:2px dashed #7c5cc4;background:#ece6f8}.pM.rsv .pEs{background:#7c5cc4;color:#fff}.pRs{color:#5b3fa0!important;font-weight:700}
+.pM.qr .pT{background:#d3e4fa;border:2px solid #3f78d1}.pM.qr .pS{border-color:#3f78d1;box-shadow:inset 0 2.5px 0 -0.5px #3f78d1}.pM.qr .pEs{background:#3f78d1;color:#fff}
+.pM.pendP .pT{border:3px solid #b42323;animation:pPul 1.2s ease-in-out infinite}.pM.pendP .pEs{background:#b42323;color:#fff}
+@keyframes pPul{50%{box-shadow:0 0 0 6px rgba(207,74,74,.28)}}
+.pM.dim{opacity:.22}
+/* notitas de lo que piden por QR + la mesa vibra */
+.pM.pVib{animation:pVib .35s ease-in-out infinite alternate;z-index:4}
+@keyframes pVib{0%{transform:translateX(-2px) rotate(-.6deg)}100%{transform:translateX(2px) rotate(.6deg)}}
+.pNotas{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:6;pointer-events:auto}
+.pNota{font-size:10.5px;font-weight:900;letter-spacing:.05em;padding:4px 9px;border-radius:3px;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.25);cursor:pointer;transform:rotate(-2deg)}
+.pNota.qrn{background:#3f78d1;color:#fff}
+.pNota.atn{background:#f6d365;color:#3b2a05;border:1px solid #cc9a1a}
+.pNota.ctn{background:#2f8f57;color:#fff}
+/* editor: guías, selección y botones de alinear */
+.pGuia{position:absolute;z-index:20;pointer-events:none;background:#ec4899}
+.pGuia.v{top:0;bottom:0;width:1px;border-left:1px dashed #ec4899;background:transparent}
+.pGuia.h{left:0;right:0;height:1px;border-top:1px dashed #ec4899;background:transparent}
+.plano.ed .ref{outline:3px solid #ec4899!important}
+.pedAlin{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.pedAlin button{display:flex;align-items:center;gap:8px;border:1px solid var(--borde);background:#fff;border-radius:8px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left}.pedAlin button:hover{background:#f1f5f9}
+.aI{width:22px;height:18px;flex-shrink:0;position:relative;display:inline-block}
+.aI.aH{background:linear-gradient(#ec4899,#ec4899) center/100% 1.5px no-repeat,linear-gradient(#334155,#334155) 2px 3px/7px 12px no-repeat,linear-gradient(#334155,#334155) 13px 6px/7px 6px no-repeat}
+.aI.aV{background:linear-gradient(#ec4899,#ec4899) center/1.5px 100% no-repeat,linear-gradient(#334155,#334155) 4px 2px/14px 6px no-repeat,linear-gradient(#334155,#334155) 7px 10px/8px 6px no-repeat}
+.aI.dH{background:linear-gradient(#334155,#334155) 0 5px/5px 8px no-repeat,linear-gradient(#334155,#334155) 8.5px 5px/5px 8px no-repeat,linear-gradient(#334155,#334155) 17px 5px/5px 8px no-repeat}
+.aI.dV{background:linear-gradient(#334155,#334155) 6px 0/10px 4px no-repeat,linear-gradient(#334155,#334155) 6px 7px/10px 4px no-repeat,linear-gradient(#334155,#334155) 6px 14px/10px 4px no-repeat}
+.aI.iT{background:linear-gradient(#334155,#334155) 1px 4px/8px 10px no-repeat,linear-gradient(#334155,#334155) 13px 4px/8px 10px no-repeat}
+.pFuera{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12.5px;color:#475569}.pFuera button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:5px 10px;font-weight:600;cursor:pointer}.pFuera button.ocu{border-color:#b91c1c;color:#b91c1c;background:#fef2f2}
+#planoEd{position:fixed;inset:0;z-index:9000;background:#f1f5f9;display:none;flex-direction:column}
+.pedBar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--borde);flex-wrap:wrap}.pedBar b{font-size:17px}
+.pedBody{flex:1;display:flex;min-height:0}
+.pedLeft{flex:1;min-width:0;padding:12px;display:flex}
+.pedLeft .planoW{flex:1;border-radius:12px}
+.plano.ed .pM,.plano.ed .pD{cursor:move}
+.plano.ed .pD{z-index:1}
+.plano.ed .sel{outline:2px solid #2563eb;outline-offset:3px;z-index:5}.plano.ed .pM.sel .pT{background:#eff6ff}
+.pRz{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;background:linear-gradient(135deg,transparent 45%,#2563eb 45%);cursor:nwse-resize;border-radius:0 0 6px 0;z-index:6}
+.pedSide{width:340px;background:#fff;border-left:1px solid var(--borde);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pedSec{border:1px solid var(--borde);border-radius:12px;padding:10px}.pedSec.on{border:2px solid #dc2626}.pedSec h4{margin:0 0 8px;font-size:15px}
+.pedSec label{display:block;font-size:12px;font-weight:700;color:#475569;margin:8px 0 4px}
+.pedChips{display:flex;flex-wrap:wrap;gap:5px}.pedChips button{border:1px solid var(--borde);background:#f8fafc;border-radius:9px;padding:6px 9px;font-size:12.5px;font-weight:700;cursor:pointer}
+.pedFormas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pedFormas button{border:2px solid var(--borde);background:#fff;border-radius:10px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pedFormas button.act{border-color:#dc2626;background:#fef2f2}.pedFormas b{font-size:12px}.pedFormas small{font-size:10px;color:#64748b;text-align:center}
+.pedCap{display:flex;align-items:center;gap:10px}.pedCap button{width:40px;height:40px;border-radius:10px;border:1px solid var(--borde);background:#fff;font-size:20px;font-weight:800;cursor:pointer}.pedCap b{font-size:18px;min-width:70px;text-align:center}
+.pedNums{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.pedNums label{margin:0}.pedNums input{width:100%;box-sizing:border-box;padding:6px}
+.pedBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+
+/* ===== Anular / Anular y corregir ===== */
+.anTabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 0 12px;border:1px solid var(--borde);border-radius:10px;overflow:hidden}.anTabs button{border:0;background:#fff;padding:11px;font-weight:800;font-size:14px;cursor:pointer;color:#475569}.anTabs button.act{background:#111827;color:#fff}
+.anCab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#f8fafc;border:1px solid var(--borde);border-radius:10px;padding:10px 12px;margin-bottom:10px}.anCab div{display:flex;flex-direction:column;min-width:0}.anCab span{font-size:11px}.anCab b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.anCab small{font-size:11px;color:#64748b}
+.anMot{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.anMot button{border:1.5px solid var(--borde);background:#fff;border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}.anMot button b{font-size:12.5px}.anMot button small{font-size:11px;color:#64748b}.anMot button.act{border-color:#dc2626;background:#fef2f2}
+.carpAviso{position:fixed;left:12px;bottom:12px;z-index:8000;background:#1e293b;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px;box-shadow:0 8px 20px #0004;cursor:pointer}
+.mapaIn{position:relative;flex:1;display:flex;min-width:0}.mapaIn input{flex:1;padding-right:40px!important}.mapaX{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:0;background:#e2e8f0;color:#334155;font-weight:900;cursor:pointer;font-size:13px}.mapaX:hover{background:#fecaca;color:#b91c1c}
+.prTp{display:block;font-size:10px;color:#b45309;font-weight:700;line-height:1.1}
+
+/* leyenda del salón con los mismos colores del plano */
+.leyP span{font-weight:800}.leyP i{width:22px!important;height:14px!important;border-radius:4px!important;border:2px solid}
+.lgO{color:#b42323}.lgO i{background:#f9d3d3;border-color:#cf4a4a}
+.lgP{color:#8a6410}.lgP i{background:#fbe7a6;border-color:#cc9a1a}
+.lgL{color:#1d4ed8}.lgL i{background:#dbeafe;border-color:#3b82f6}
+.lgK{color:#2f8f57}.lgK i{background:#fff;border-color:#2f8f57;border-width:3px!important}
+.lgF{color:#7f1d1d}.lgF i{background:#fff;border-color:#b42323;border-width:3px!important}
+.lgR{color:#6d28d9}.lgR i{background:#ece6f8;border-color:#7c5cc4;border-style:dashed!important}
+.lgQ{color:#0f766e}.lgQ i{background:#ccfbf1;border-color:#0f766e}
+/* libre en azul · pedido QR en verde azulado */
+.pM.lib .pT{background:#dbeafe;border:2px solid #3b82f6}.pM.lib .pS{border-color:#3b82f6;box-shadow:inset 0 2.5px 0 -0.5px #3b82f6}.pM.lib .pEs{background:#3b82f6;color:#fff}.pM.lib .pN{color:#1e3a8a}
+.pM.qr{--pc:#0f766e}.pM.qr .pT{background:#ccfbf1;border:2px solid #0f766e}.pM.qr .pS{border-color:#0f766e;box-shadow:inset 0 2.5px 0 -0.5px #0f766e}.pM.qr .pEs{background:#0f766e;color:#fff}
+.pM.lst .pEs{background:#2f8f57!important;color:#fff}
+
+/* el estado (LIBRE · OCUPADA · LISTO · PRECUENTA…) siempre visible: etiqueta sobre el borde de abajo de la mesa */
+.plano .pEs{position:absolute;left:50%;bottom:0;transform:translate(-50%,55%);margin:0;z-index:4;box-shadow:0 1px 3px rgba(0,0,0,.25);font-size:9.5px;padding:2px 8px}
+.plano .pM .pTi{padding-bottom:6px}
 </style>
 </head>
 <body>
@@ -339,7 +453,7 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
   <button class="pill" id="bLlamar" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;padding:8px 14px;position:relative" onclick="modalLlamar()" title="Llamar a un mozo a su celular">📣<span class="lbl"> Llamar mozo</span></button>
   <div class="tgrp">
   <button class="ibtn" onclick="abrirPantallaCliente()" title="Abrir pantalla del cliente (segundo monitor)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
-  <a class="ibtn wa" href="https://wa.me/519791803048" target="_blank" title="WhatsApp del local"><svg viewBox="0 0 24 24"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9c0 3 3 6 6 6l1.5-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/></svg></a>
+  <a class="ibtn wa" href="https://wa.me/51979183048" target="_blank" title="WhatsApp del local"><svg viewBox="0 0 24 24"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9c0 3 3 6 6 6l1.5-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/></svg></a>
   <button class="ibtn" onclick="ir('cocina')" title="Cocina"><svg viewBox="0 0 24 24"><path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V21H6zM6 17h12"/></svg><span class="n" id="nCocina" style="display:none"></span></button>
   <button class="ibtn" onclick="ir('caja_ap')" title="Caja"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V5h10v4M7 14h2M11 14h2M15 14h2"/></svg></button>
   <button class="ibtn" onclick="ir('web')" title="Pedidos web"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="n r" id="nWeb" style="display:none"></span></button>
@@ -5951,7 +6065,7 @@ const MODO_URL = (new URLSearchParams(location.search).get("modo") || "cliente")
 const CFG_DEF = {
   sbUrl: "https://robaqcezjbshqszxxqws.supabase.co", sbKey: "sb_publishable_KGEmVWnzSyWEW88IaB8Jjg_BJEZLtic",
   prueba: true,   // MODO PRUEBA: lee todo real pero NO guarda ventas ni cambia pedidos
-  ruc: "10407544736", razon: "GOMEZ REYES FLOR HERLINDA", comercial: "OTOSAN ICHI", direccion: "Jr. San Martín 916 - Huaraz", telefono: "979 180 3048",
+  ruc: "10407544736", razon: "GOMEZ REYES FLOR HERLINDA", comercial: "OTOSAN ICHI", direccion: "Jr. San Martín 916 - Huaraz", telefono: "979 183 048",
   logo: "https://res.cloudinary.com/u6rmsax5/image/upload/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png",
   regimen: "RER", igvPct: 10.5,
   serieB: "B001", serieF: "F001", serieNCB: "BC01", serieNCF: "FC01", serieNV: "NV01",
@@ -5967,6 +6081,8 @@ const CFG_DEF = {
     ocultarNotasPrecuenta: false, confirmarImpresion: false, preguntarImpresion: true, subCuentas: true, ocultarImpuestos: false, impComandaDelivery: true, impedirCierreDelivery: true, noBoletaConRuc: true, cocinaDark: false, porConsumoDefecto: false, waWeb: false }
 };
 let CFG = Object.assign(structuredClone(CFG_DEF), LS.get("oto_pos_cfg", {}));
+/* teléfono del local corregido: 979 183 048 (antes estaba guardado mal como 979 180 3048) */
+(function () { let c = false; for (const k of Object.keys(CFG)) { const v = CFG[k]; if (typeof v === "string" && /979\s?180\s?3048|9791803048/.test(v)) { CFG[k] = v.replace(/979\s?180\s?3048/g, "979 183 048").replace(/9791803048/g, "979183048"); c = true; } } if (c) LS.set("oto_pos_cfg", CFG); })();
 CFG.pinPara = Object.assign({}, CFG_DEF.pinPara, CFG.pinPara); CFG.app = Object.assign({}, CFG_DEF.app, CFG.app);
 const saveCfg = () => LS.set("oto_pos_cfg", CFG);
 
@@ -6095,7 +6211,7 @@ function mozos() {
   return e.length ? e : lista(CFG.mozos);
 }
 function motorizados() {
-  const ad = (CFG.motorizadosAdmin || []).filter(m => (m.name || m.nombre) && !((m.name === "Juan Pérez") && String(m.phone) === "9791803048"));
+  const ad = (CFG.motorizadosAdmin || []).filter(m => (m.name || m.nombre) && !((m.name === "Juan Pérez") && /^(9791803048|979183048)$/.test(String(m.phone))));
   if (ad.length) return ad.map(m => ({ name: m.name || m.nombre, empresa: m.empresa || "", phone: String(m.phone || m.telefono || "").replace(/\D/g, "").slice(-9) }));   /* registrados en el Admin (DRIVERS) */
   const e = CAT.empleados.filter(x => x.activo !== false && /motor|delivery|repart|driver/i.test(x.cargo || "")).map(x => ({ name: x.nombre, phone: x.telefono || x.celular || "" }));
   if (e.length) return e;
@@ -6536,14 +6652,16 @@ async function sync() {
       try {
         let r;
         if ((CFG.prueba || c.prueba) && !CFG.pseEnPrueba) r = { estado: "ACEPTADO" };
-        else r = await sb(`/functions/v1/${CFG.pseFn}`, { method: "POST", body: { accion: j.accion || "emitir", comprobante: c, token: CFG.pseToken || "" } }).catch(e => ({ estado: "PENDIENTE", mensaje: e.status === 404 ? "Falta instalar el envío a SUNAT (PSE)" : e.message }));
+        else r = await sb(`/functions/v1/${CFG.pseFn}`, { method: "POST", body: { accion: j.accion || "emitir", comprobante: c, token: CFG.pseToken || "", caja: typeof MZT === "function" ? MZT() || "" : "" } }).catch(e => ({ estado: "PENDIENTE", mensaje: e.status === 404 ? "Falta instalar el envío a SUNAT (PSE)" : e.message }));
         c.intentos = (c.intentos || 0) + 1;
         if (r.estado === "PENDIENTE") { c.error = r.mensaje || r.error; throw new Error(c.error || "PSE no disponible"); }
         c.estado = r.estado; c.error = r.estado === "RECHAZADO" ? r.mensaje : ""; c.simulado = (CFG.prueba || c.prueba) && !CFG.pseEnPrueba; c.sunatMsg = r.mensaje || "";
         if (r.hash) c.hash = r.hash; if (r.cadena_qr) c.cadena_qr = r.cadena_qr; if (r.enlace_pdf) c.pdf = r.enlace_pdf; if (r.enlace_xml) c.xml = r.enlace_xml; if (r.enlace_cdr) c.cdr = r.enlace_cdr; if (r.enlace) c.enlace = r.enlace;
-        c.enviado = new Date().toISOString(); DB.colaS.shift(); saveDB();
+        c.enviado = new Date().toISOString(); c.nubeOk = false; DB.colaS.shift(); saveDB();
+        if ((r.enlace_xml || r.enlace_cdr) && typeof guardarCompEnCarpeta === "function") setTimeout(() => guardarCompEnCarpeta(c), 200);
       } catch (e) { lastErr = "SUNAT: " + e.message; break; }
     }
+    if (typeof subirCompsNube === "function") await subirCompsNube();
   } finally { syncing = false; saveNow(); renderNet(); if (["historial", "caja_ap", "monitor"].includes(VIEW) && !$("#modalRoot").innerHTML) render(); }
 }
 window.addEventListener("online", () => { renderNet(); sync(); cargarWeb(); });
@@ -6687,7 +6805,15 @@ function docDespacho(o, nuevos) {
 const kdsLeer = () => LS.get("oto_pos_kds", []);
 function kdsAgregar(t) { const L = kdsLeer(); L.push({ id: "K-" + uid(), hora: new Date().toISOString(), estado: "pendiente", ...t }); LS.set("oto_pos_kds", L.filter(x => x.estado === "pendiente" || mins(x.hora) < 720).slice(-300)); }
 function kdsMarcar(id, estado) { const L = kdsLeer(); const t = L.find(x => x.id === id); if (t) { t.estado = estado; t.listo = new Date().toISOString(); } LS.set("oto_pos_kds", L); render(); }
-const ordenLista = id => { const ts = kdsLeer().filter(t => t.ordenId === id && t.tipo !== "anulacion"); return ts.length && ts.every(t => t.estado === "listo"); };
+/* LISTO = cocina no tiene nada pendiente de esa orden y todo lo pedido ya se envió.
+   (Las comandas despachadas se borran de la pantalla de cocina a las 12 h: por eso no basta con buscarlas) */
+const ordenLista = id => {
+  const ts = kdsLeer().filter(t => t.ordenId === id && t.tipo !== "anulacion");
+  if (ts.some(t => t.estado !== "listo")) return false;
+  const o = DB.ordenes.find(x => x.id === id);
+  if (o && o.items.some(i => (i.enviado || 0) < i.cantidad)) return false;
+  return ts.length > 0 || !!(o && o.items.length && o.items.some(i => (i.enviado || 0) > 0));
+};
 window.addEventListener("storage", e => { if (e.key === "oto_pos_kds" && ["cocina", "salon", "recojo", "delivery"].includes(VIEW)) render(); });
 
 /* =====================================================================
@@ -6741,23 +6867,6 @@ function procesarVentaWeb(p, cob) {
   p._pagado = comp.numero; WEBPAG[p.id] = comp.numero; LS.set("oto_pos_webpag", WEBPAG); saveNow();
   trasCobro(comp, cob);
   sync(); return { comp, venta };
-}
-function anularComprobante(comp, motivo) {
-  const venta = DB.ventas.find(v => v.local_id === comp.venta_local_id);
-  if (comp.tipo === "nota_venta") {
-    comp.anulado = true; if (venta) venta.estado = "ANULADA";
-    if (comp.pedido_id) DB.colaV.push({ tipo: "anular", id: comp.pedido_id, motivo: `Nota de venta ${comp.numero} anulada (${motivo})` });
-    saveNow(); toast(`Nota de venta ${comp.numero} anulada · se devuelve el inventario`); return sync();
-  }
-  const items = comp.items.map(i => ({ producto_id: i.producto_id, nombre: i.descripcion, precio: i.precio_lista ?? i.precio_unitario, cantidad: i.cantidad, total: i.total, descuento: i.descuento }));
-  const nc = emitirComprobante("nota_credito", comp.cliente.numero === "-" ? "" : comp.cliente.numero, items, comp.total, { ref: { tipo: comp.tipo, serie: comp.serie, correlativo: comp.correlativo, numero: comp.numero },
-    cliente: comp.cliente.nombre, direccion: comp.cliente.direccion, venta_local_id: comp.venta_local_id, pedido_id: comp.pedido_id, motivo });
-  nc.cliente.tipo_doc = comp.cliente.tipo_doc; comp.anulado = true; comp.nc = nc.numero;
-  DB.comps.push(nc); DB.colaS.push({ id: nc.local_id });
-  if (venta) venta.estado = "ANULADA";
-  if (comp.pedido_id) DB.colaV.push({ tipo: "anular", id: comp.pedido_id, motivo: `Nota de crédito ${nc.numero} (${motivo})` });
-  saveNow(); imprimirComp(nc, false);
-  toast(`Nota de crédito ${nc.numero} emitida · se devuelve el inventario`); sync();
 }
 
 /* =====================================================================
@@ -7210,13 +7319,6 @@ function vHistorialViejo(m) {
   </table><p class="muted" style="margin-top:8px">* Aceptación simulada (modo prueba). Para enviar de verdad a SUNAT falta instalar el PSE.</p></div>`;
 }
 function reimprimir(id) { const c = DB.comps.find(c => c.local_id === id); if (c) imprimir([{ printer: impParaComp(c.tipo), doc: docComprobante(c), que: "Reimpresión " + c.numero, tipo: "caja" }]); }
-async function pedirAnulacion(id) {
-  const c = DB.comps.find(c => c.local_id === id); if (!c) return;
-  if (c.tipo === "nota_venta") { if (await confirmar(`¿Anular la nota de venta ${c.numero}? Se devuelve el inventario.`)) { anularComprobante(c, "ANULACIÓN DE NOTA DE VENTA"); render(); } return; }
-  modal(`<h3>Anular ${esc(c.numero)}</h3><p class="muted">Se emitirá una <b>Nota de Crédito</b> (${c.tipo === "factura" ? CFG.serieNCF : CFG.serieNCB}) por ${S(c.total)}. El pedido ${esc(c.pedido_id)} pasa a <b>anulado</b> y se <b>devuelve al inventario</b> lo que el Recetario descontó.</p>
-   <label>Motivo</label><select id="nMot"><option>ANULACIÓN DE LA OPERACIÓN</option><option>ERROR EN EL RUC/DNI DEL CLIENTE</option><option>DEVOLUCIÓN TOTAL</option><option>ERROR EN EL PEDIDO</option></select>
-   <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Volver</button><button class="btn r" onclick="anularComprobante(DB.comps.find(x=>x.local_id==='${id}'),$('#nMot').value);cerrarModal();render()">Emitir Nota de Crédito</button></div>`);
-}
 
 /* ---------- CAJA ---------- */
 async function abrirGaveta(silencioso) {
@@ -7462,13 +7564,14 @@ function modalGuarniciones(p, gs) {
   const MS = modsDe(p), modsT = () => MS.filter(m => sel.mods.has(m.id)).reduce((a, m) => a + m.precio, 0);
   const im = CFG.app.mostrarImagenes ? pImg(p) : "";
   const pint = () => {
-    const taperU = sal && sel.llevar && conTaper ? tp : 0;
-    const total = r2((pPrecio(p) + (sel.ob ? sel.ob.precio : 0) + modsT() + taperU) * cant + Object.values(sel.op).reduce((a, x) => a + x.precio * x.q, 0));   /* acompañamientos: cantidad total */
-    modal(`<div class="ag-hd">${im ? `<img src="${esc(cld(im))}" onerror="this.remove()">` : `<div class="ag-ph">🍜</div>`}<div class="ag-tt"><h3>${esc(p.nombre)}</h3><span>${S(pPrecio(p))}</span></div><button class="ag-x" onclick="cerrarModal()">${ico("x")}</button></div>
+    const enTaper = (sal ? sel.llevar : (o && (o.canal === "recojo" || o.canal === "delivery"))) && tp > 0;   /* recojo y delivery: el taper va siempre */
+    const taperU = enTaper && conTaper ? tp : 0, tpG = g => enTaper && esPorcion(g.nombre) ? tp : 0;   /* cada porción lleva su taper */
+    const total = r2((pPrecio(p) + (sel.ob ? sel.ob.precio : 0) + modsT() + taperU) * cant + Object.values(sel.op).reduce((a, x) => a + (x.precio + tpG(x)) * x.q, 0));   /* acompañamientos: cantidad total */
+    modal(`<div class="ag-hd">${im ? `<img src="${esc(cld(im))}" onerror="this.remove()">` : `<div class="ag-ph">🍜</div>`}<div class="ag-tt"><h3>${esc(p.nombre)}</h3><span>${S(pPrecio(p) + taperU)}${taperU ? ` <small class="prTp" style="display:inline">incluye taper ${S(taperU)}</small>` : ""}</span></div><button class="ag-x" onclick="cerrarModal()">${ico("x")}</button></div>
       <div class="ag-bd">
       ${ob.length ? `<section class="ag-sec"><div class="ag-t">🍚 Elige el acompañamiento <span class="ag-req">Obligatorio</span></div><div class="ag-ops">${ob.map((g, k) => `<button class="ag-op ${sel.ob === g ? "on" : ""}" onclick="GSEL('ob',${k})"><span>${esc(g.nombre)}</span><small>${g.precio ? "+" + S(g.precio) : "Incluido"}</small></button>`).join("")}</div><div class="err" id="gErr"></div></section>` : ""}
       ${op.length ? `<section class="ag-sec"><div class="ag-t">🍚 Acompañamientos <span class="ag-opt">Opcional</span></div>${op.map((g, k) => { const q = sel.op[k]?.q || 0;
-        return `<div class="ag-ex ${q ? "on" : ""}"><span class="n">${esc(g.nombre)}</span><span class="pr ${g.precio ? "" : "free"}">${g.precio ? "+" + S(g.precio) : "Gratis"}</span><div class="ag-st"><button onclick="GSEL('op',${k},-1)" ${q ? "" : "disabled"}>−</button><b>${q}</b><button onclick="GSEL('op',${k},1)">+</button></div></div>`; }).join("")}</section>` : ""}
+        return `<div class="ag-ex ${q ? "on" : ""}"><span class="n">${esc(g.nombre)}</span><span class="pr ${g.precio ? "" : "free"}">${g.precio ? "+" + S(g.precio + tpG(g)) + (tpG(g) ? " <small>con taper</small>" : "") : (tpG(g) ? "+" + S(tpG(g)) + " taper" : "Gratis")}</span><div class="ag-st"><button onclick="GSEL('op',${k},-1)" ${q ? "" : "disabled"}>−</button><b>${q}</b><button onclick="GSEL('op',${k},1)">+</button></div></div>`; }).join("")}</section>` : ""}
       ${MS.length ? `<section class="ag-sec"><div class="ag-t">🔧 Modificadores <span class="ag-opt">Cambian el plato</span></div><div class="ag-chips ag-mods">${MS.map(m => `<button class="${sel.mods.has(m.id) ? "on" : ""}" onclick="GSEL('mod','${js(m.id)}')">${sel.mods.has(m.id) ? "✓ " : ""}${esc(m.nombre)} <b>${m.precio ? `(+ S/. ${m.precio.toFixed(2)})` : "(sin costo)"}</b></button>`).join("")}</div></section>` : ""}
       ${sal ? `<section class="ag-sec ag-ll ${sel.llevar ? "on" : ""}" onclick="GSEL('llevar')"><div class="ag-lli">🥡</div><div style="flex:1"><b>Para llevar</b><small>${conTaper ? `Se suma el taper: +${S(tp)} por plato` : "Este producto no lleva taper"}</small></div><span class="ag-sw ${sel.llevar ? "on" : ""}"><i></i></span></section>` : ""}
       <section class="ag-sec"><div class="ag-t">📝 Nota para cocina</div>
@@ -7687,11 +7790,11 @@ function vSalon(m) {
       <div class="mz">${esc(os[0].mozo || "—")}${os.length > 1 ? ` · ${os.length} ctas` : ""}</div><div class="pd">${n} Pedidos · ${S(tot)}</div><div class="tm">🕒 ${durStr(os[0].creado)}${pc ? " · precuenta" : ""}</div>${capTile(code)}</button>`;
   }
   const ocu = DB.ordenes.filter(o => o.canal === "salon" && (o.items.length || o.anticipos?.length || o.precuenta)), tot = ocu.reduce((a, o) => a + totalOrden(o), 0);
-  const esp = esperas();
+  const esp = esperas(), P = planoDe(s, SALON);
   m.innerHTML = `${esp.length ? `<div class="alert" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;background:#f5f3ff;border-color:#ddd6fe"><span style="flex:1">🪑 <b>${esp.length} cliente(s) esperando mesa</b> · siguiente: <b>${esc(esp[0].cliente?.nombre || "")}</b> (${esp[0].personas || "?"} pers., ${durStr(esp[0].creado)}). Toca una mesa libre para sentarlo.</span><button class="btn sm p" onclick="ir('espera')">Ver lista</button></div>` : ""}<div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap"><div class="tabsalon" style="flex:1">${sls.map((x, i) => `<button class="${i === SALON ? "act" : ""}" onclick="SALON=${i};render()">${esc(x.nombre)}</button>`).join("")}</div>
     <div class="mfil">${(() => { const tot_ = sls.reduce((a, x) => a + x.n, 0), lib = mesasLibres().length; return [["todas", "Todas", tot_], ["libres", "🟢 Libres", lib], ["ocupadas", "🟠 Ocupadas", tot_ - lib]].map(([k, t, n]) => `<button class="${MFILT === k ? "act" : ""}" onclick="MFILT='${k}';render()">${t} <b>${n}</b></button>`).join(""); })()}</div>
-    <span class="muted" style="padding-bottom:10px">${ocu.length} mesas ocupadas · ${S(tot)} por cobrar</span></div><div class="mesas">${h || `<div class="muted" style="padding:30px">${MFILT === "libres" ? "No hay mesas libres en este salón" : "No hay mesas ocupadas en este salón"}</div>`}</div>
-  <div class="leyenda"><span><i style="background:#f5f6f8;border:1px solid #ddd"></i>Libre</span><span><i style="background:#fff2ea;border:1px solid #f6a57a"></i>Ocupada</span><span><i style="background:#fffbe6;border:1px solid #e5c25a"></i>Precuenta impresa</span><span><i style="background:var(--ok)"></i>Listo en cocina</span><span><i style="background:#a78bfa"></i>Reservada</span></div>`;
+    ${P ? `<div class="vsal"><button class="${VSAL === "plano" ? "act" : ""}" onclick="VSAL='plano';LS.set('otosan_vsal','plano');render()">🗺️ Plano</button><button class="${VSAL !== "plano" ? "act" : ""}" onclick="VSAL='cuadros';LS.set('otosan_vsal','cuadros');render()">▦ Cuadros</button></div>` : ""}<span class="muted" style="padding-bottom:10px">${ocu.length} mesas ocupadas · ${S(tot)} por cobrar</span></div>${P && VSAL === "plano" ? planoSalonHtml(s, P) : `<div class="mesas">${h || `<div class="muted" style="padding:30px">${MFILT === "libres" ? "No hay mesas libres en este salón" : "No hay mesas ocupadas en este salón"}</div>`}</div>`}
+  <div class="leyenda leyP"><span class="lgO"><i></i>Ocupada</span><span class="lgP"><i></i>Precuenta</span><span class="lgL"><i></i>Libre</span><span class="lgK"><i></i>Listo en cocina</span><span class="lgF"><i></i>Falta enviar a cocina</span><span class="lgR"><i></i>Reservada</span><span class="lgQ"><i></i>Pedido QR</span></div>`;
 }
 function clickMesa(code) {
   const os = DB.ordenes.filter(o => o.canal === "salon" && o.mesa === code);
@@ -7880,7 +7983,7 @@ const PH = `<div class="ph">${'<svg viewBox="0 0 24 24">' + I.ph + "</svg>"}</di
 function cardProd(p) {
   const im = CFG.app.mostrarImagenes ? pImg(p) : "", ag = agotado(p);
   return `<div class="pc ${ag ? "off" : ""}" onclick="clickProd('${js(p.id)}')"><div class="im">${im ? `<img loading="lazy" src="${esc(cld(im))}" onerror="this.parentNode.innerHTML=PH">` : PH}</div>
-    ${ag ? '<div class="agt">AGOTADO</div>' : ""}<b>${esc(p.nombre)}</b><span class="pr">S/ ${pPrecio(p).toFixed(2)}</span><button class="ag">${MODO_AGOTAR ? (ag ? "ACTIVAR" : "AGOTAR") : "AGREGAR"}</button></div>`;
+    ${ag ? '<div class="agt">AGOTADO</div>' : ""}<b>${esc(p.nombre)}</b><span class="pr">S/ ${pPrecioV(p).toFixed(2)}${tpV(p) ? '<small class="prTp">con taper</small>' : ""}</span><button class="ag">${MODO_AGOTAR ? (ag ? "ACTIVAR" : "AGOTAR") : "AGREGAR"}</button></div>`;
 }
 /* búsqueda por pedazos de palabras, en cualquier orden y sin conectores: "sopa esp" → Sopa de Espárragos */
 function busPuntos(p, q) {
@@ -7902,7 +8005,7 @@ function filtrarBus(L, q) { return L.map(p => [p, busPuntos(p, q)]).filter(x => 
 function pintarProds() {
   const box = $("#prods"); if (!box) return;
   const activos = CAT.productos.filter(visible), q = String(BUSQ || "").trim();
-  const filaP = p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecio(p).toFixed(2)}</span></div>`;
+  const filaP = p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecioV(p).toFixed(2)}</span></div>`;
   if (q) {
     const base = EDTAB === "fav" ? (() => { const cnt = {}; DB.ventas.forEach(v => v.items.forEach(i => { if (i.producto_id) cnt[i.producto_id] = (cnt[i.producto_id] || 0) + i.cantidad; })); return Object.keys(cnt).map(prodById).filter(p => p && visible(p)); })()
       : EDTAB === "cat" && EDCAT ? activos.filter(p => plain(catNombre(p)) === plain(EDCAT)) : activos;
@@ -7917,12 +8020,12 @@ function pintarProds() {
   box.classList.toggle("list", EDTAB === "menu"); box.style.display = EDTAB === "menu" ? "block" : "";
   if (EDTAB === "menu") {
     box.innerHTML = categoriasPOS().map(c => { const ps = activos.filter(p => plain(catNombre(p)) === plain(c)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)); if (!ps.length) return "";
-      return `<h4 style="color:var(--az2);text-transform:uppercase">${esc(c)}</h4>${ps.map(p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecio(p).toFixed(2)}</span></div>`).join("")}`; }).join("") || vacio("No hay carta cargada");
+      return `<h4 style="color:var(--az2);text-transform:uppercase">${esc(c)}</h4>${ps.map(p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecioV(p).toFixed(2)}</span></div>`).join("")}`; }).join("") || vacio("No hay carta cargada");
     return;
   }
   if (EDTAB === "bus") { const q = plain(BUSQ); if (q.length < 2) { box.innerHTML = vacio("No hay productos.", "Ingresa el nombre del producto que necesitas buscar."); return; }
     const r = activos.filter(p => plain(p.nombre).includes(q) || plain(catNombre(p)).includes(q)).slice(0, 80);
-    box.innerHTML = r.length ? `<div class="muted" style="margin:4px 0 6px">Cant. Prod: ${r.length}</div>` + r.map(p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecio(p).toFixed(2)}</span></div>`).join("") : vacio("No hay productos.", "Ingresa el nombre del producto que necesitas buscar."); return; }
+    box.innerHTML = r.length ? `<div class="muted" style="margin:4px 0 6px">Cant. Prod: ${r.length}</div>` + r.map(p => `<div class="row1" onclick="clickProd('${js(p.id)}')"><b style="${agotado(p) ? "color:var(--err);text-decoration:line-through" : ""}">${esc(p.nombre)}</b><span>S/ ${pPrecioV(p).toFixed(2)}</span></div>`).join("") : vacio("No hay productos.", "Ingresa el nombre del producto que necesitas buscar."); return; }
   if (EDTAB === "fav") { const cnt = {}; DB.ventas.forEach(v => v.items.forEach(i => { if (i.producto_id) cnt[i.producto_id] = (cnt[i.producto_id] || 0) + i.cantidad; }));
     box.innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id]) => prodById(id)).filter(p => p && visible(p)).slice(0, 24).map(cardProd).join("") || vacio("Aún no hay favoritos", "Se llenan solos con lo más vendido."); return; }
   if (EDCAT) { box.innerHTML = activos.filter(p => plain(catNombre(p)) === plain(EDCAT)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map(cardProd).join("") || vacio("Sin productos"); return; }
@@ -8476,7 +8579,7 @@ function modalDelivery(medio, edit) {
     <label>¿Por qué medio hizo el pedido?</label>${segMedio(NV.medio, "NVmed", ["whatsapp", "llamada", "persona"])}
     <label>Cliente</label>${cliCard(NV.cli)}${dirsChips()}
     <label>📍 Ubicación — pega el enlace de Google Maps que mandó el cliente</label>
-    <div class="row"><input id="nvMapa" placeholder="https://maps.app.goo.gl/…  ó  -9.5278, -77.5283" value="${esc(NV.mapa)}" onpaste="setTimeout(()=>NVmapa(this.value),30)"><button class="btn sm p" style="flex:0 0 auto;padding:10px 14px" onclick="NVmapa($('#nvMapa').value)">📍 Obtener dirección</button>${NV.mapa ? `<button class="btn sm" style="flex:0 0 auto;color:var(--err)" onclick="Object.assign(NV,{mapa:'',lat:null,lng:null,geo:'',lugar:'',mapaErr:''});NV.pint()">✕</button>` : ""}</div>
+    <div class="row"><span class="mapaIn"><input id="nvMapa" placeholder="https://maps.app.goo.gl/…  ó  -9.5278, -77.5283" value="${esc(NV.mapa)}" oninput="$('#nvMapaX').style.display=this.value?'':'none'" onpaste="setTimeout(()=>NVmapa(this.value),30)"><button type="button" id="nvMapaX" class="mapaX" title="Borrar el enlace" style="${NV.mapa ? "" : "display:none"}" onclick="NVlimpiarMapa()">✕</button></span><button class="btn sm p" style="flex:0 0 auto;padding:10px 14px" onclick="NVmapa($('#nvMapa').value)">📍 Obtener dirección</button></div>
     <div id="nvMapBox">${mapaBox(NV)}</div>
     <label>Dirección de entrega (calle, número, lote, manzana)</label><input id="nvDir" value="${esc(NV.dir)}" oninput="NV.dir=this.value" placeholder="Jr. Simón Bolívar 1015">
     <div class="row"><div><label>Referencia del lugar</label><input value="${esc(NV.ref)}" oninput="NV.ref=this.value" placeholder="Frente al parque, a media cuadra del mercado…"></div>
@@ -8709,7 +8812,7 @@ function formCliente(c0) {
     cargarTienda().then(() => { if (NV?.formCli && NV.dirSel == null) { if (NV.lat != null) aplicarTarifaNV(); else if ($("#nvTarifa")) $("#nvTarifa").innerHTML = tarifaTxt(NV); } }); }
   const bloqueDel = () => !del ? "" : `<div class="delBox"><div class="delT">🛵 Dirección de entrega</div>${dirsChips()}
         <label>📍 Enlace de Google Maps o coordenadas</label>
-        <div class="row"><input id="nvMapa" placeholder="https://maps.app.goo.gl/…  ó  -9.5278, -77.5283" value="${esc(NV.mapa)}" onpaste="setTimeout(()=>NVmapa(this.value),30)" onkeydown="if(event.key==='Enter')NVmapa(this.value)"><button class="btn sm p lupa" style="flex:0 0 auto" title="Buscar la dirección" onclick="NVmapa($('#nvMapa').value)">🔍</button><a class="btn sm" style="flex:0 0 auto;text-decoration:none" target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent((NV.dir || "") + " Huaraz")}" title="Buscar en Google Maps">🗺️</a></div>
+        <div class="row"><span class="mapaIn"><input id="nvMapa" placeholder="https://maps.app.goo.gl/…  ó  -9.5278, -77.5283" value="${esc(NV.mapa)}" oninput="$('#nvMapaX').style.display=this.value?'':'none'" onpaste="setTimeout(()=>NVmapa(this.value),30)" onkeydown="if(event.key==='Enter')NVmapa(this.value)"><button type="button" id="nvMapaX" class="mapaX" title="Borrar el enlace" style="${NV.mapa ? "" : "display:none"}" onclick="NVlimpiarMapa()">✕</button></span><button class="btn sm p lupa" style="flex:0 0 auto" title="Buscar la dirección" onclick="NVmapa($('#nvMapa').value)">🔍</button><a class="btn sm" style="flex:0 0 auto;text-decoration:none" target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent((NV.dir || "") + " Huaraz")}" title="Buscar en Google Maps">🗺️</a></div>
         <div id="nvMapBox">${mapaBox(NV)}</div>
         <label>Dirección (calle, número, lote, manzana) *</label><input id="nvDir" value="${esc(NV.dir)}" oninput="NV.dir=this.value" placeholder="Jr. Simón Bolívar 1015">
         <div class="row"><div><label>Referencia del lugar</label><input id="nvRef" value="${esc(NV.ref)}" oninput="NV.ref=this.value" placeholder="Frente al parque…"></div><div><label>Referencia de la casa</label><input id="nvCasa" value="${esc(NV.refCasa)}" oninput="NV.refCasa=this.value" placeholder="Puerta negra, 2do piso…"></div></div>
@@ -8737,9 +8840,9 @@ function formCliente(c0) {
       if (td === "ruc" && d.length !== 11) { e.className = "err"; return e.textContent = "El RUC tiene 11 dígitos."; }
       if (td === "dni" && d.length !== 8) { e.className = "err"; return e.textContent = "El DNI tiene 8 dígitos."; }
       e.className = "muted"; e.textContent = td === "ruc" ? "🔍 Consultando SUNAT…" : "🔍 Consultando RENIEC…";
-      try { const s = await consultarDoc(d, !!v); if (c.doc !== d) return;
+      try { const s = await consultarDoc(d, true); if (c.doc !== d) return;
         c.sunat = s; c.nombre = s.razon_social || s.nombre || c.nombre; if (s.tipo === "ruc" && s.direccion) c.dir = s.direccion;
-        return pint(), (e = $("#ccE")) && (e.className = "okm", e.textContent = "✓ Datos de " + (s.tipo === "ruc" ? "SUNAT" : "RENIEC") + " cargados. Revisa y pulsa Guardar y usar.");
+        return pint(), (e = $("#ccE")) && (s.deBase ? (e.className = "err", e.textContent = "⚠️ " + (s.aviso || "Sin consulta") + ": es el nombre guardado, NO verificado con " + (s.tipo === "ruc" ? "SUNAT" : "RENIEC") + ".") : (e.className = "okm", e.textContent = "✓ Datos de " + (s.tipo === "ruc" ? "SUNAT" : "RENIEC") + " cargados. Revisa y pulsa Guardar y usar."));
       } catch (err) { e.className = "err"; e.textContent = err.message; $("#ccF").innerHTML = ""; } return; }
     if (t === "ok") {
       const e = $("#ccE"); e.className = "err";
@@ -8771,6 +8874,7 @@ function formCliente(c0) {
 /* guarda en Supabase (tabla clientes). Si la tabla no tiene alguna columna, reintenta solo con las básicas. */
 async function guardarClienteSB(c, silencio) {
   guardarCliente(c);
+  if (!c._verificado && c.doc && !(DB.docCache || {})[String(c.doc).replace(/\D/g, "")]?.oficial) setTimeout(() => verificarDocCliente({ ...c, _verificado: true }), 1500);
   if (!navigator.onLine) { if (!silencio) toast("Sin internet: el cliente quedó guardado en esta caja"); return; }
   if (!c.id) { const ex = (CLIS_SB || []).map(cliNorm).find(x => (c.tel && telN(x.tel) === telN(c.tel)) || (c.doc && x.doc === c.doc)); if (ex?.id) c.id = ex.id; }
   if (typeof MZT === "function" && MZT()) {
@@ -8919,9 +9023,15 @@ function llevaTaper(o, i) {
   const cat = plain(p ? catNombre(p) : ""), excl = lista(CFG.taperExcluir || "").map(plain);
   return !excl.some(x => x && (cat.includes(x) || plain(i.nombre).startsWith(x)));
 }
+/* precio que ve la caja en la carta: en recojo y delivery ya incluye el taper */
+function tpV(p) { const o = ORDEN; if (!o || !(o.canal === "recojo" || o.canal === "delivery")) return 0; const tp = precioTaper(); return tp > 0 && llevaTaper(o, { producto_id: p.id, nombre: p.nombre }) ? tp : 0; }
+const pPrecioV = p => r2(pPrecio(p) + tpV(p));
+/* cada porción de acompañamiento (Porción de Chaufa, de Arroz…) va en su propio taper */
+const esPorcion = n => /porci[oó]n/i.test(String(n || ""));
+function nPorc(i) { try { return desglose(i).ex.filter(x => !x.mod && esPorcion(x.n)).reduce((a, x) => a + (x.q || 1), 0); } catch (e) { return 0; } }
 function aplicarTaper(o) {
   if (!o) return; const tp = precioTaper();
-  o.items.forEach(i => { const v = tp > 0 && llevaTaper(o, i) ? tp : 0; if ((i.taper || 0) !== v) i.taper = v; });
+  o.items.forEach(i => { const v = tp > 0 && llevaTaper(o, i) ? r2(tp * (1 + nPorc(i))) : 0; if ((i.taper || 0) !== v) i.taper = v; });
 }
 
 /* =====================================================================
@@ -8933,16 +9043,19 @@ function coordsDe(txt) {
   for (const p of pats) { const m = t.match(p); if (m) { const lat = +m[1], lng = +m[2]; if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng }; } }
   return null;
 }
+/* "9°30'39.6\"S 77°31'47.1\"W", "-9.51, -77.52" o "Plus code" no son una dirección: no se usan como calle */
+const esCoordTxt = s => { const t = String(s || "").trim(); return !t || /°/.test(t) || /^[-+]?\d{1,3}([.,]\d+)?\s*[,;\s]\s*[-+]?\d{1,3}([.,]\d+)?$/.test(t) || /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/i.test(t) || /^\d+$/.test(t); };
+const lugarOk = n => n && n.lugar && !esCoordTxt(n.lugar) ? n.lugar : "";
 const esCorto = u => /goo\.gl|g\.co\/|maps\.app/i.test(u || "");
 function mapaLink(c) { if (!c) return ""; if (c.mapa && /^https?:/i.test(c.mapa)) return c.mapa; if (c.lat != null && c.lng != null) return `https://maps.google.com/?q=${c.lat},${c.lng}`; return ""; }
 function mapaBox(n) {
   if (n.geoBusy) return `<div class="alert info" style="margin-top:8px">⏳ ${esc(n.geoBusy)}</div>`;
-  const dirTxt = n.lugar || n.geo;
+  const lug = lugarOk(n), dirTxt = lug || n.geo;
   if (n.lat != null && n.lng != null) return `<div style="margin-top:8px;border:1px solid var(--borde);border-radius:10px;overflow:hidden">
       <iframe src="https://maps.google.com/maps?q=${n.lat},${n.lng}&z=17&output=embed" style="width:100%;height:230px;border:0" loading="lazy"></iframe>
-      <div style="padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f8fafc"><span style="flex:1">📍 ${dirTxt ? `<b>${esc(dirTxt)}</b>${n.lugar && n.geo && n.geo !== n.lugar ? `<br><span class="muted">${esc(n.geo)}</span>` : ""}` : `<span class="muted">Sin nombre de calle: escríbela abajo</span>`}<br><span class="muted">${n.lat.toFixed(6)}, ${n.lng.toFixed(6)}</span></span>
-      ${dirTxt ? `<button class="btn sm o" onclick="NV.dir=${n.lugar ? "NV.lugar" : "NV.geo"};$('#nvDir').value=NV.dir">Usar esta dirección</button>` : ""}<a class="btn sm" target="_blank" href="${esc(mapaLink(n))}">Abrir en Google Maps ↗</a></div></div>`;
-  if (n.lugar) return `<div class="alert info" style="margin-top:8px">📍 <b>${esc(n.lugar)}</b> <button class="btn sm o" onclick="NV.dir=NV.lugar;$('#nvDir').value=NV.dir">Usar esta dirección</button> <a target="_blank" href="${esc(n.mapa)}">Abrir enlace ↗</a></div>`;
+      <div style="padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f8fafc"><span style="flex:1">📍 ${dirTxt ? `<b>${esc(dirTxt)}</b>${lug && n.geo && n.geo !== lug ? `<br><span class="muted">${esc(n.geo)}</span>` : ""}` : `<span class="muted">Sin nombre de calle: escríbela abajo</span>`}<br><span class="muted">${n.lat.toFixed(6)}, ${n.lng.toFixed(6)}</span></span>
+      ${dirTxt ? `<button class="btn sm o" onclick="NV.dir=${lug ? "lugarOk(NV)" : "NV.geo"};NV._dirAuto=NV.dir;$('#nvDir').value=NV.dir">Usar esta dirección</button>` : ""}${lug && n.geo && n.geo !== lug ? `<button class="btn sm o" onclick="NV.dir=NV.geo;$('#nvDir').value=NV.dir" title="${esc(n.geo)}">Usar la calle</button>` : ""}<a class="btn sm" target="_blank" href="${esc(mapaLink(n))}">Abrir en Google Maps ↗</a></div></div>`;
+  if (lugarOk(n)) return `<div class="alert info" style="margin-top:8px">📍 <b>${esc(n.lugar)}</b> <button class="btn sm o" onclick="NV.dir=NV.lugar;NV._dirAuto=NV.dir;$('#nvDir').value=NV.dir">Usar esta dirección</button> <a target="_blank" href="${esc(n.mapa)}">Abrir enlace ↗</a></div>`;
   if (n.mapa) return `<div class="alert ${n.mapaErr ? "err" : ""}" style="margin-top:8px">${n.mapaErr ? esc(n.mapaErr) + "<br>" : ""}El enlace se guarda igual y sale como <b>QR en la comandita de despacho</b> para el motorizado. <a target="_blank" href="${esc(n.mapa)}">Abrir enlace ↗</a>
       ${n.mapaErr ? `<br>También puedes abrir el enlace, mantener presionado el punto rojo y pegar aquí los números (ej. <b>-9.5278, -77.5283</b>).` : ""}</div>`;
   return "";
@@ -8980,13 +9093,13 @@ function leerMapa(t) {
   let dec = s; try { dec = decodeURIComponent(s.replace(/%(?![0-9A-Fa-f]{2})/g, "%25")); } catch {}
   const out = {};
   const pm = dec.match(/\/maps\/place\/([^\/@"'?&]+)/) || s.match(/\/maps\/place\/([^\/@"'?&]+)/);
-  if (pm) { let p = pm[1]; try { p = decodeURIComponent(p); } catch {} p = p.replace(/\+/g, " ").trim(); if (p && !/^-?\d+\.\d+,/.test(p)) out.lugar = p; }
-  if (!out.lugar) { const q = dec.match(/[?&](?:q|query|daddr)=([^&"'#]+)/); if (q) { const v = q[1].replace(/\+/g, " ").trim(); if (v && !coordsDe(v)) out.lugar = v; } }
+  if (pm) { let p = pm[1]; try { p = decodeURIComponent(p); } catch {} p = p.replace(/\+/g, " ").trim(); if (p && !esCoordTxt(p)) out.lugar = p; }
+  if (!out.lugar) { const q = dec.match(/[?&](?:q|query|daddr)=([^&"'#]+)/); if (q) { const v = q[1].replace(/\+/g, " ").trim(); if (v && !coordsDe(v) && !esCoordTxt(v)) out.lugar = v; } }
   let c = null; const sc = s.match(/staticmap\?center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/i), ai = s.match(/APP_INITIALIZATION_STATE=\[\[\[[\d.]+,(-?\d+\.\d+),(-?\d+\.\d+)\]/);
   if (sc) c = { lat: +sc[1], lng: +sc[2] }; else if (ai) c = { lat: +ai[2], lng: +ai[1] }; else c = coordsDe(dec) || coordsDe(s);
   if (c) Object.assign(out, c);
   const ti = s.match(/property="og:title"[^>]*content="([^"]+)"/i) || s.match(/content="([^"]+)"[^>]*property="og:title"/i);
-  if (ti && !/^google maps$/i.test(ti[1]) && (!out.lugar || ti[1].length > out.lugar.length)) out.lugar = ti[1].replace(/&amp;/g, "&");
+  if (ti && !/^google maps$/i.test(ti[1]) && !esCoordTxt(ti[1]) && (!out.lugar || ti[1].length > out.lugar.length)) out.lugar = ti[1].replace(/&amp;/g, "&");
   return out;
 }
 async function geoInverso(lat, lng) {
@@ -8995,6 +9108,16 @@ async function geoInverso(lat, lng) {
     const calle = [a.road || a.pedestrian || a.footway || a.path || "", a.house_number || ""].filter(Boolean).join(" ");
     return [calle, a.neighbourhood || a.suburb || a.quarter || a.hamlet || "", a.city || a.town || a.village || ""].filter(Boolean).join(", ") || (r.display_name || "").split(",").slice(0, 3).join(",");
   } catch { return ""; }
+}
+/* ✕ del enlace: borra el enlace equivocado (y la dirección que se llenó sola con él) para pegar el correcto */
+function NVlimpiarMapa() {
+  if (!NV) return;
+  if (NV.dir && (NV.dir === NV._dirAuto || esCoordTxt(NV.dir))) { NV.dir = ""; if ($("#nvDir")) $("#nvDir").value = ""; }
+  Object.assign(NV, { mapa: "", mapaFinal: "", lat: null, lng: null, geo: "", lugar: "", mapaErr: "", geoBusy: "", tarifa: null, km: null, _dirAuto: "" });
+  if (!NV.costoManual && typeof tarifaBase === "function") { NV.costo = tarifaBase(); if ($("#nvCosto")) $("#nvCosto").value = NV.costo; }
+  const i = $("#nvMapa"); if (i) { i.value = ""; i.focus(); }
+  if ($("#nvMapBox")) $("#nvMapBox").innerHTML = mapaBox(NV); if ($("#nvTarifa")) $("#nvTarifa").innerHTML = tarifaTxt(NV);
+  const x = $("#nvMapaX"); if (x) x.style.display = "none";
 }
 /* botón "📍 Obtener dirección" (y al pegar el enlace) */
 async function NVmapa(v) {
@@ -9012,12 +9135,12 @@ async function NVmapa(v) {
     if (info.lat == null && !info.lugar) { NV.mapaErr = "No se pudo leer la dirección. " + (MAPA_DIAG || "Sin internet o Google no respondió."); if (MAPA_FINAL && /google\./.test(MAPA_FINAL) && !/consent/.test(MAPA_FINAL)) NV.mapa = MAPA_FINAL; }
   }
   if (!/^https?:/i.test(v)) NV.mapa = "";
-  if (info.lugar) NV.lugar = info.lugar;
+  if (info.lugar && !esCoordTxt(info.lugar)) NV.lugar = info.lugar;
   if (MAPA_FINAL && /google\./.test(MAPA_FINAL) && !/consent/.test(MAPA_FINAL) && (info.lat != null || info.lugar)) NV.mapaFinal = MAPA_FINAL;
   if (info.lat != null) { NV.lat = info.lat; NV.lng = info.lng; await cargarTienda(); aplicarTarifaNV(); NV.geoBusy = "Buscando el nombre de la calle…"; box(); NV.geo = await geoInverso(info.lat, info.lng); }
   NV.geoBusy = "";
-  const dir = NV.lugar || NV.geo;
-  if (dir && !NV.dir.trim()) { NV.dir = dir; if ($("#nvDir")) $("#nvDir").value = dir; }
+  const dir = lugarOk(NV) || NV.geo;
+  if (dir && (!NV.dir.trim() || esCoordTxt(NV.dir) || NV.dir === NV._dirAuto)) { NV.dir = dir; NV._dirAuto = dir; if ($("#nvDir")) $("#nvDir").value = dir; }
   box();
 }
 
@@ -9112,7 +9235,7 @@ function textoCompWA(c, url) {
   const nom = { boleta: "boleta de venta electrónica", factura: "factura electrónica", nota_credito: "nota de crédito", nota_venta: "nota de venta" }[c.tipo];
   const n = (c.cliente.nombre && c.cliente.nombre !== "CLIENTES VARIOS" ? c.cliente.nombre.split(" ")[0] : "");
   return `*${CFG.comercial || "OTOSAN ICHI"}*\n──────────────\nHola${n ? " *" + n.charAt(0) + n.slice(1).toLowerCase() + "*" : ""}, gracias por tu compra.\n\nTe enviamos tu ${nom} *${c.numero}* por *S/ ${c.total.toFixed(2)}*.\n` +
-    (url ? `\n➤ Descarga tu comprobante en PDF:\n${url}\n` : `\n➤ Te adjuntamos el PDF de tu comprobante.\n`) + (c.tipo !== "nota_venta" ? "\nTambién puedes consultarlo en www.sunat.gob.pe" : "") + "\n\n¡Te esperamos pronto!";
+    (url ? `\n➤ Descarga tu comprobante en PDF:\n${url}\n` : `\n➤ Te adjuntamos el PDF de tu comprobante.\n`) + (c.xml ? `\n➤ Archivo XML (SUNAT):\n${c.xml}\n` : "") + (c.cdr ? `\n➤ Constancia de SUNAT (CDR):\n${c.cdr}\n` : "") + (c.tipo !== "nota_venta" ? "\nTambién puedes consultarlo en www.sunat.gob.pe" : "") + "\n\n¡Te esperamos pronto!";
 }
 function telDeComp(c) { const v = DB.ventas.find(v => v.local_id === c.venta_local_id); return telN(EXITO?.comp_id === c.local_id ? EXITO.tel : "") || telN(v?.tel) || ""; }
 function enviarCompWA(id) {
@@ -9786,7 +9909,21 @@ async function revisarYape() {
     for (const a of L) { Y_ULT = Math.max(Y_ULT, a.id); procesarAviso(a); }
   } catch (e) { Y_ERR = /does not exist|42P01|404/.test(e.message) ? "Falta crear la tabla yape_avisos en Supabase." : "No se pudo leer los avisos de Yape: " + e.message; }
 }
+/* un mismo Yape no se procesa dos veces: ni el mismo aviso (dos lecturas a la vez), ni un aviso repetido por el celular
+   (mismo nombre + monto + código de seguridad; sin código: mismo texto en menos de 90 s) */
+const Y_PROC = new Set(), Y_KEYS = {};
+function claveYape(a) {
+  const tx = String(a.texto || ""), cod = (tx.match(/seguridad\s*(?:es)?\s*:?\s*(\d{3,})/i) || [])[1] || "";
+  return { cod, k: [String(nombreY(a)).toLowerCase().replace(/\W/g, ""), (Number(a.monto) || 0).toFixed(2), cod || tx.replace(/\s+/g, " ").trim().toLowerCase()].join("|") };
+}
+function yapeRepetido(a) {
+  if (Y_PROC.has(String(a.id))) return true;
+  const t = new Date(a.created_at).getTime() || Date.now(), { cod, k } = claveYape(a), prev = Y_KEYS[k];
+  if (prev && prev.id !== a.id && Math.abs(prev.t - t) < (cod ? 30 * 60000 : 90000)) { Y_PROC.add(String(a.id)); return true; }
+  Y_PROC.add(String(a.id)); Y_KEYS[k] = { id: a.id, t }; return false;
+}
 function procesarAviso(a) {
+  if (yapeRepetido(a)) return;
   const monto = Number(a.monto) || 0, quien = nombreY(a), t = new Date(a.created_at).getTime();
   if (!a.sospechoso && a.texto && !/te\s+envi[oó]\s+un\s+pago/i.test(a.texto)) { a.sospechoso = true; a.motivo_sospecha = "no es una notificación de pago (parece publicidad o promoción)"; }
   if (a.sospechoso) {   /* posible Yape FALSO: no se anuncia como recibido ni se aplica a ningún cobro */
@@ -9966,36 +10103,69 @@ function fichaDoc(s, act = "buscarDoc(true)") {
 }
 
 /* consulta SUNAT (RUC) o RENIEC (DNI) por la función consulta-doc; guarda 30 días en esta caja */
+/* RENIEC / SUNAT SIEMPRE primero: el nombre oficial manda.
+   La base de clientes solo se usa si no hay internet o la consulta no está disponible (y se avisa que no está verificado).
+   Si en la base hay un nombre distinto para ese DNI/RUC (escrito a mano y mal), se corrige en esta caja y en Supabase. */
+const nomOficial = s => String(s?.razon_social || s?.nombre || "").trim().toUpperCase();
+function clienteDeBase(d) {
+  const k = (typeof todosClientes === "function" ? todosClientes() : []).find(x => String(x.doc || "").replace(/\D/g, "") === d && x.nombre);
+  return k ? { nombre: k.nombre, razon_social: d.length === 11 ? k.nombre : "", direccion: k.dir || "", tipo: d.length === 11 ? "ruc" : "dni", numero: d, fecha: Date.now(), deBase: true, oficial: false } : null;
+}
 async function consultarDoc(d, forzar) {
   d = String(d || "").replace(/\D/g, "");
   if (d.length !== 8 && d.length !== 11) throw new Error("Escribe el DNI (8 dígitos) o el RUC (11 dígitos)");
   if (d.length === 11 && !rucValido(d)) throw new Error("RUC inválido: el dígito verificador no coincide. Revísalo con el cliente.");
   DB.docCache = DB.docCache || {};
   const c = DB.docCache[d];
-  if (!forzar && c && Date.now() - c.fecha < 30 * 86400000) return c;
-  /* ¿ya está en la base de clientes (POS, Admin, app de mozos)? entonces no se consulta SUNAT/RENIEC otra vez */
-  if (!forzar) { const k = (typeof todosClientes === "function" ? todosClientes() : []).find(x => String(x.doc || "").replace(/\D/g, "") === d && x.nombre);
-    if (k) return { nombre: k.nombre, razon_social: d.length === 11 ? k.nombre : "", direccion: k.dir || "", tipo: d.length === 11 ? "ruc" : "dni", numero: d, fecha: Date.now(), deBase: true }; }
-  if (!navigator.onLine) throw new Error("Sin internet: escribe los datos a mano.");
+  /* solo se reutiliza lo que vino de RENIEC/SUNAT (30 días) */
+  if (!forzar && c && c.oficial !== false && !c.deBase && Date.now() - c.fecha < 30 * 86400000) { corregirClientesDoc(d, nomOficial(c), c.direccion); return c; }
+  const deBase = msg => { const b = clienteDeBase(d); if (b) { b.aviso = msg; toast("⚠️ " + msg + ": se usa el nombre guardado (" + b.nombre + "), NO verificado.", 6000); return b; } return null; };
+  if (!navigator.onLine) { const b = deBase("Sin internet"); if (b) return b; throw new Error("Sin internet: escribe los datos a mano."); }
   let r;
   try { r = await sb(`/functions/v1/${CFG.docFn}`, { method: "POST", body: { tipo: d.length === 11 ? "ruc" : "dni", numero: d } }); }
   catch (err) {
     const t = String(err.message || "");
-    if (/requested function|function was not found/i.test(t) || (err.status === 404 && !/RUC|DNI/.test(t))) throw new Error("Falta instalar la función consulta-doc en Supabase. Escribe los datos a mano.");
-    if (/DECOLECTA_TOKEN|Token de Decolecta/i.test(t)) throw new Error("La consulta no tiene token o se acabó el saldo de Decolecta. Escribe los datos a mano.");
+    if (/requested function|function was not found/i.test(t) || (err.status === 404 && !/RUC|DNI/.test(t))) { const b = deBase("Falta instalar la consulta RENIEC/SUNAT"); if (b) return b; throw new Error("Falta instalar la función consulta-doc en Supabase. Escribe los datos a mano."); }
+    if (/DECOLECTA_TOKEN|Token de Decolecta|saldo|quota|401|403|5\d\d|timeout|Failed to fetch|NetworkError/i.test(t) || err.status >= 500) { const b = deBase("La consulta a " + (d.length === 11 ? "SUNAT" : "RENIEC") + " no respondió"); if (b) return b; throw new Error("La consulta no tiene token o se acabó el saldo de Decolecta. Escribe los datos a mano."); }
     throw new Error((d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI") + ". Revisa el número o escríbelo a mano.");
   }
   if (!r || r.error || !(r.razon_social || r.nombre)) throw new Error((d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI") + ".");
-  const s = { ...r, tipo: d.length === 11 ? "ruc" : "dni", numero: d, fecha: Date.now() };
+  const s = { ...r, tipo: d.length === 11 ? "ruc" : "dni", numero: d, fecha: Date.now(), oficial: true };
   if (s.direccion && s.direccion.trim() === "-") s.direccion = "";
   DB.docCache[d] = s;
-  try { if (typeof guardarClienteSB === "function") guardarClienteSB({ nombre: String(s.razon_social || s.nombre || "").toUpperCase(), doc: d, dir: s.direccion || "", tel: "" }, true); } catch (e) {}
+  corregirClientesDoc(d, nomOficial(s), s.direccion);
   const ks = Object.keys(DB.docCache); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete DB.docCache[k]);
   saveDB(); return s;
 }
+/* corrige el nombre de TODOS los clientes guardados con ese DNI/RUC (caja + Supabase) */
+const DOC_CORREGIDO = {};
+async function corregirClientesDoc(d, nom, dir) {
+  if (!d || !nom) return;
+  const igual = x => plain(String(x || "")).replace(/\s+/g, " ").trim() === plain(nom).replace(/\s+/g, " ").trim();
+  const loc = (DB.clientes || []).filter(k => String(k.doc || "").replace(/\D/g, "") === d), nube = (typeof CLIS_SB !== "undefined" && CLIS_SB ? CLIS_SB : []).filter(k => String(k.documento || k.doc || "").replace(/\D/g, "") === d);
+  const malos = [...loc.filter(k => !igual(k.nombre)).map(k => k.nombre), ...nube.filter(k => !igual(k.nombre)).map(k => k.nombre)].filter(Boolean);
+  if (!malos.length && DOC_CORREGIDO[d] === nom) return;
+  loc.forEach(k => { k.nombre = nom; if (d.length === 11 && dir && !k.dir) k.dir = dir; });
+  nube.forEach(k => { k.nombre = nom; });
+  if (malos.length) { saveDB(); toast(`✏️ Se corrigió el nombre guardado del ${d.length === 11 ? "RUC" : "DNI"} ${d}: «${malos[0]}» → «${nom}» (${d.length === 11 ? "SUNAT" : "RENIEC"})`, 7000); }
+  if (DOC_CORREGIDO[d] === nom || !navigator.onLine) return;
+  try {
+    if (typeof MZT === "function" && MZT()) await rpcM("cli_doc_oficial", { p_doc: d, p_nombre: nom, p_dir: d.length === 11 ? (dir || "") : "" });
+    else if (SES) await sb(`/rest/v1/clientes?documento=eq.${d}`, { method: "PATCH", body: { nombre: nom }, headers: { Prefer: "return=minimal" } });
+    DOC_CORREGIDO[d] = nom;
+  } catch (e) {
+    /* sin app_mozos_12.sql: se corrige al menos el primero con cli_guardar */
+    try { if (typeof MZT === "function" && MZT() && malos.length) { await rpcM("cli_guardar", { p_c: { doc: d, nombre: nom } }); DOC_CORREGIDO[d] = nom; } } catch (x) {}
+  }
+}
+/* al guardar un cliente con DNI/RUC escrito a mano: se verifica en segundo plano con RENIEC/SUNAT */
+async function verificarDocCliente(c) {
+  const d = String(c?.doc || "").replace(/\D/g, ""); if (d.length !== 8 && d.length !== 11) return;
+  try { const s = await consultarDoc(d); if (s && s.oficial) { const n = nomOficial(s); if (n && plain(n) !== plain(c.nombre || "")) { c.nombre = n; corregirClientesDoc(d, n, s.direccion); } } } catch (e) {}
+}
 /* compatibilidad: otras pantallas llaman buscarDoc() */
 async function buscarDoc(forzar) {
-  const c = PAGO?.cli; if (VIEW === "pago" && c?.doc) { try { const s = await consultarDoc(c.doc, forzar); PAGO.cli = { ...c, sunat: s }; render(); } catch (e) { toast(e.message, 4500); } }
+  const c = PAGO?.cli; if (VIEW === "pago" && c?.doc) { try { const s = await consultarDoc(c.doc, forzar); PAGO.cli = { ...c, sunat: s, ...(s.oficial ? { nombre: nomOficial(s), ...(s.tipo === "ruc" && s.direccion ? { dir: s.direccion } : {}) } : {}) }; render(); } catch (e) { toast(e.message, 4500); } }
 }
 
 /* ---------- Cliente del comprobante en la pantalla de cobro ---------- */
@@ -10004,10 +10174,10 @@ function syncDocPago(P) {
   const c = P.cli, d = String(c.doc || "").replace(/\D/g, ""), s = c.sunat || (DB.docCache || {})[d] || null;
   P.sunat = s && s.numero === d ? s : null; P.email = c.email || P.email || ""; P.tel = c.tel || P.tel || "";
   if (P.tipo === "factura") {
-    if (d.length === 11) { P.doc = d; P.nombre = c.nombre || P.sunat?.razon_social || ""; P.dir = c.dir || P.sunat?.direccion || ""; }
+    if (d.length === 11) { P.doc = d; P.nombre = (P.sunat?.oficial !== false && P.sunat?.razon_social) || c.nombre || ""; P.dir = c.dir || P.sunat?.direccion || ""; }
     else { P.doc = ""; P.nombre = ""; P.dir = ""; }
   } else if (P.tipo === "boleta") {
-    P.doc = d.length === 8 ? d : ""; P.nombre = d.length === 11 ? "" : (c.nombre || ""); P.dir = d.length === 11 ? "" : (c.dir || "");
+    P.doc = d.length === 8 ? d : ""; P.nombre = d.length === 11 ? "" : ((d.length === 8 && P.sunat && P.sunat.oficial !== false && !P.sunat.deBase && nomOficial(P.sunat)) || c.nombre || ""); P.dir = d.length === 11 ? "" : (c.dir || "");
   } else { P.doc = ""; P.nombre = c.nombre || ""; P.dir = ""; }
 }
 function tarjetaCliPago(P) {
@@ -10261,12 +10431,13 @@ function ajLocal(el) {
   const pint = () => {
     el.innerHTML = `<div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0;flex:1">Secciones y mesas</h2>
         <button class="btn o" onclick="LM('addSec')">+ Agregar sección</button><button class="btn g" onclick="LM('guardar')">Guardar</button></div>
-      <p class="muted">Crea una sección por cada zona del local (1er piso, 2do piso, palco, alberca, terraza…). En cada mesa elige <b>cuántas personas entran</b> y su <b>forma</b>. Con eso el POS sugiere la mejor mesa para los clientes que esperan.</p>
+      <p class="muted">🗺️ <b>Diseñar plano</b>: dibuja el salón como es en realidad (mueve mesas, cambia tamaño y forma: <b>cuadrada hasta 4</b>, <b>rectangular desde 4</b>, <b>redonda de cualquier número</b>). Crea una sección por cada zona del local (1er piso, 2do piso, palco, alberca, terraza…). En cada mesa elige <b>cuántas personas entran</b> y su <b>forma</b>. Con eso el POS sugiere la mejor mesa para los clientes que esperan.</p>
       ${S_.map((s, k) => `<div class="secm">
         <div class="secm-hd"><div><label>Nombre de la sección</label><input value="${esc(s.nombre)}" oninput="LM('nom',${k},this.value)" placeholder="Ej. 2DO PISO"></div>
           <div style="width:110px"><label>Prefijo</label><input value="${esc(s.pref)}" maxlength="3" oninput="LM('pref',${k},this.value)" style="text-transform:uppercase"></div>
           <div style="width:110px"><label>N° de mesas</label><input type="number" min="1" max="99" value="${s.n}" onchange="LM('n',${k},this.value)"></div>
           <div class="secm-all"><label>Aplicar a todas</label><div class="row"><select id="allF${k}">${Object.entries(FORMAS).map(([f, l]) => `<option value="${f}">${l}</option>`).join("")}</select><input id="allC${k}" type="number" min="1" value="4" style="width:70px"><button class="btn sm o" onclick="LM('all',${k})">Aplicar</button></div></div>
+          <button class="btn sm p" style="align-self:flex-end" onclick="LM('plano',${k})">🗺️ Diseñar plano</button>
           ${S_.length > 1 ? `<button class="btn sm" style="color:var(--err);align-self:flex-end" onclick="LM('delSec',${k})">Quitar sección</button>` : ""}</div>
         <div class="mesacfg">${Array.from({ length: s.n }, (_, i) => { const c = code(s, i + 1), m = MC[c] || {}, cap = Math.max(1, +m.cap || 4), f = m.forma || (cap <= 4 ? "cuadrada" : "rectangular");
           return `<div class="mcf"><div class="mcf-t"><b>${esc(c)}</b>${iconMesa(f, cap, 30)}</div>
@@ -10283,8 +10454,9 @@ function ajLocal(el) {
     if (t === "nom") { S_[a].nombre = b; return; }
     if (t === "pref") { S_[a].pref = String(b).toUpperCase().replace(/[^A-Z]/g, ""); return; }
     if (t === "n") { S_[a].n = Math.min(99, Math.max(1, +b || 1)); return pint(); }
-    if (t === "forma") { MC[a] = { ...(MC[a] || { cap: 4 }), forma: b }; return pint(); }
-    if (t === "cap") { MC[a] = { ...(MC[a] || {}), cap: Math.min(30, Math.max(1, b)) }; if (!MC[a].forma) MC[a].forma = MC[a].cap <= 4 ? "cuadrada" : "rectangular"; return pint(); }
+    if (t === "forma") { const c0 = Math.max(1, +(MC[a] || {}).cap || 4), r = normForma(b, b === "cuadrada" ? Math.min(c0, 4) : b === "rectangular" ? Math.max(c0, 4) : c0); if (r.cap !== c0) toast(b === "cuadrada" ? "Cuadrada es hasta 4 personas" : "Rectangular es desde 4 personas"); MC[a] = { ...(MC[a] || {}), ...r }; return pint(); }
+    if (t === "cap") { const f0 = (MC[a] || {}).forma || (Math.max(1, +(MC[a] || {}).cap || 4) <= 4 ? "cuadrada" : "rectangular"), r = normForma(f0, b); if (r.forma !== f0) toast(r.forma === "rectangular" ? "Más de 4 personas: pasa a rectangular" : "Menos de 4 personas: pasa a cuadrada"); MC[a] = { ...(MC[a] || {}), ...r }; return pint(); }
+    if (t === "plano") { const g = salones()[a]; if (!g || g.pref !== S_[a].pref || g.n !== S_[a].n) return toast("Primero pulsa Guardar secciones y mesas"); return diseñarPlano(a); }
     if (t === "all") { const f = $("#allF" + a).value, c = Math.max(1, +$("#allC" + a).value || 4); for (let i = 1; i <= S_[a].n; i++) MC[code(S_[a], i)] = { cap: c, forma: f }; return pint(); }
     if (t === "addSec") { const usados = new Set(S_.map(s => s.pref)); const pref = ["P", "S", "A", "T", "B", "V", "Z"].find(p => !usados.has(p)) || "X" + S_.length; S_.push({ nombre: "NUEVA SECCIÓN", pref, n: 4 }); return pint(); }
     if (t === "delSec") { const s = S_[a], usadas = DB.ordenes.some(o => o.canal === "salon" && String(o.mesa).startsWith(s.pref)); if (usadas) return toast("Esa sección tiene mesas ocupadas. Libéralas antes de quitarla."); confirmar(`¿Quitar la sección ${s.nombre}?`).then(ok => { if (ok) { S_.splice(a, 1); pint(); } }); return; }
@@ -10363,7 +10535,7 @@ function vHistorial(m) {
     <div class="kp card"><span class="t">Aceptados SUNAT</span><b>${val.filter(c => c.estado === "ACEPTADO" && !c.simulado).length}</b></div><div class="kp card"><span class="t">Pendientes</span><b style="color:${pend.length ? "var(--err)" : "inherit"}">${pend.length}</b></div></div>
   <div class="card" style="overflow:auto"><table class="regv"><tr><th>Comprobante</th><th>Hora</th><th>Cliente</th><th>Detalle</th><th>Total</th><th>SUNAT</th><th>Archivos</th><th></th></tr>
   ${cs.map(c => `<tr style="${c.anulado ? "opacity:.55" : ""}">
-     <td><b>${esc(c.numero)}</b>${c.prueba ? ' <span class="chip w">PRUEBA</span>' : ""}<br><span class="muted">${c.tipo === "nota_credito" ? "NC → " + esc(c.ref?.numero || "") : NOMT[c.tipo]}${c.mesa ? " · " + esc(c.mesa) : c.canal ? " · " + esc(c.canal) : ""}</span></td>
+     <td><b>${esc(c.numero)}</b>${c.prueba ? ' <span class="chip w">PRUEBA</span>' : ""}${c.reemplazado_por ? `<br><span class="chip b" title="Anulado y corregido">→ ${esc(c.reemplazado_por)}</span>` : c.corrige ? `<br><span class="chip ok" title="Corrige a">corrige ${esc(c.corrige)}</span>` : ""}<br><span class="muted">${c.tipo === "nota_credito" ? "NC → " + esc(c.ref?.numero || "") : NOMT[c.tipo]}${c.mesa ? " · " + esc(c.mesa) : c.canal ? " · " + esc(c.canal) : ""}</span></td>
      <td>${hora(c.fecha)}</td><td>${esc(c.cliente.nombre || "CLIENTES VARIOS")}<br><span class="muted">${esc(c.cliente.numero)}</span></td>
      <td class="muted" style="max-width:240px">${c.porConsumo ? '<span class="chip b">CONSUMO DE ALIMENTOS</span>' : esc(c.items.map(i => i.cantidad + "× " + i.descripcion).join(", ")).slice(0, 90)}</td>
      <td><b>${c.tipo === "nota_credito" ? "−" : ""}${S(c.total)}</b><br><span class="muted">${(c.pagos || []).map(p => p.metodo).join("+")}</span></td>
@@ -10372,7 +10544,7 @@ function vHistorial(m) {
        ${c.xml ? `<a class="btn sm" href="${esc(c.xml)}" target="_blank" title="XML firmado">XML</a>` : c.tipo !== "nota_venta" ? `<button class="btn sm" disabled title="El XML firmado lo genera el PSE al enviar a SUNAT">XML</button>` : ""}
        ${c.cdr ? `<a class="btn sm" href="${esc(c.cdr)}" target="_blank" title="Constancia de recepción de SUNAT">CDR</a>` : ""}</td>
      <td style="white-space:nowrap">${reenviable(c) ? `<button class="btn sm p" title="Enviar de verdad a Nubefact" onclick="reenviarPSE('${c.local_id}')">📤</button>` : ""}<button class="btn sm o" onclick="verComp('${c.local_id}')">Ver</button><button class="btn sm" onclick="reimprimir('${c.local_id}')">🖨️</button>
-       ${c.tipo !== "nota_credito" && !c.anulado ? `<button class="btn sm" style="color:var(--err)" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}'))">Anular</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="8" class="muted">Sin comprobantes en esta fecha.</td></tr>'}
+       ${c.tipo !== "nota_credito" && !c.anulado ? `<button class="btn sm" style="color:var(--err)" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}','anular'))">Anular</button><button class="btn sm" style="color:#1d4ed8" title="Anular y emitir otro (otro DNI/RUC o boleta → factura)" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}','corregir'))">Anular y corregir</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="8" class="muted">Sin comprobantes en esta fecha.</td></tr>'}
   </table><p class="muted" style="margin-top:8px">* Aceptación simulada (modo prueba). El <b>XML firmado</b> y el <b>CDR</b> (constancia de SUNAT) los entrega el PSE cuando el comprobante se envía de verdad.</p></div>`;
 }
 
@@ -10403,7 +10575,9 @@ function verComp(id) {
       ${c.xml ? `<a class="btn o" href="${esc(c.xml)}" target="_blank">🧾 XML</a>` : ""}${c.cdr ? `<a class="btn o" href="${esc(c.cdr)}" target="_blank">✅ CDR SUNAT</a>` : ""}
       ${reenviable(c) ? `<button class="btn p" onclick="reenviarPSE('${c.local_id}')">📤 Enviar a Nubefact</button>` : ""}
       ${c.estado === "ENVIADO" && !c.simulado ? `<button class="btn o" onclick="consultarSunat('${c.local_id}')">↻ Consultar estado</button>` : ""}
-      <button class="btn" onclick="reimprimir('${c.local_id}')">🖨️ Reimprimir</button>${c.cliente?.numero && typeof enviarCompWA === "function" ? `<button class="btn g" onclick="enviarCompWA('${c.local_id}')">WhatsApp</button>` : ""}</div>`, "w");
+      <button class="btn" onclick="reimprimir('${c.local_id}')">🖨️ Reimprimir</button>${typeof enviarCompWA === "function" ? `<button class="btn g" onclick="enviarCompWA('${c.local_id}')">WhatsApp</button>` : ""}
+      ${c.tipo !== "nota_credito" && !c.anulado ? `<button class="btn" style="color:var(--err)" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}','anular'))">🚫 Anular</button><button class="btn" style="color:#1d4ed8" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}','corregir'))">✏️ Anular y corregir</button>` : ""}</div>
+    ${c.anulado ? `<div class="alert err" style="margin-top:10px">ANULADO${c.nc ? " con nota de crédito <b>" + esc(c.nc) + "</b>" : ""}${c.reemplazado_por ? " · reemplazado por <b>" + esc(c.reemplazado_por) + "</b>" : ""}${c.motivo_detalle ? "<br>Motivo: " + esc(c.motivo_detalle) : ""}</div>` : c.corrige ? `<div class="alert" style="margin-top:10px">Corrige a <b>${esc(c.corrige)}</b>${c.motivo_detalle ? " · " + esc(c.motivo_detalle) : ""}</div>` : ""}`, "w");
 }
 
 /* cambia entre "CONSUMO DE ALIMENTOS" y el detalle de platos (solo si aún no se envió a SUNAT) */
@@ -10434,6 +10608,7 @@ async function consultarSunat(id) {
 /* ---------- Ajustes → Empresa y SUNAT: tarjeta del PSE ---------- */
 function ajEmpresa(el) {
   ajEmpresaViejo(el);
+  if (typeof tarjetaCarpeta === "function") { const k = document.createElement("div"); k.innerHTML = tarjetaCarpeta(); el.appendChild(k.firstElementChild); }
   const d = document.createElement("div"); d.className = "card"; d.style.marginTop = "14px";
   d.innerHTML = `<h2>Facturación electrónica (envío a SUNAT)</h2>
     <p class="muted">El POS envía boletas, facturas y notas de crédito a tu <b>PSE (Nubefact)</b> por la función <b>${esc(CFG.pseFn)}</b> de Supabase. El PSE firma el XML, lo manda a SUNAT y devuelve el <b>PDF</b>, el <b>XML</b> y el <b>CDR</b>.</p>
@@ -10518,7 +10693,10 @@ function yapesCaja() {
   const d = new Date(desdeCaja()).getTime(), m = new Map();
   [...YAPES_CAJA, ...Y_LISTA].forEach(a => { if (a && a.id && new Date(a.created_at).getTime() >= d) m.set(a.id, { ...(m.get(a.id) || {}), ...a }); });
   /* los avisos marcados como SOSPECHOSOS (posible Yape falso) no cuentan ni se pueden usar en un cobro */
-  return [...m.values()].filter(a => !a.sospechoso && !(a.texto && !/te\s+envi[oó]\s+un\s+pago/i.test(a.texto))).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  /* sin duplicados: el mismo Yape que el celular mandó dos veces cuenta una sola vez */
+  const vistos = {};
+  return [...m.values()].filter(a => !a.sospechoso && !(a.texto && !/te\s+envi[oó]\s+un\s+pago/i.test(a.texto))).sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .filter(a => { const { cod, k } = claveYape(a), t = new Date(a.created_at).getTime(), p = vistos[k]; if (p != null && Math.abs(t - p) < (cod ? 30 * 60000 : 90000)) return false; vistos[k] = t; return true; });
 }
 async function cargarYapesCaja(forzar) {
   if (!navigator.onLine || (!forzar && Date.now() - YC_CARGA < 60000)) return;
@@ -10706,7 +10884,7 @@ function estadoParaMozos() {
   /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
   const guar = {}; (CAT.productos || []).forEach(p => { const gs = guarnicionesDe(p); if (gs.length) guar[p.id] = gs.map(g => ({ id: g.id, n: g.nombre, p: Number(g.precio) || 0, ob: g.tipo === "Obligatoria" ? 1 : 0 })); });
   return { guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300),
-    caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
+    caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), taperEx: CFG.taperExcluir || "", taperId: prodTaper()?.id ?? null, tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi" };
 }
 /* ===== UNA sola caja principal =====
@@ -11085,6 +11263,742 @@ async function qzDesdeAdmin(silencio) {
   } catch (e) { return false; }
 }
 if (!KIOSK) { setTimeout(() => qzDesdeAdmin(), 3500); setInterval(() => qzDesdeAdmin(true), 10 * 60000); }
+/* =====================================================================
+   🗺️ PLANO DEL SALÓN (V4.s): las mesas dibujadas como están en el local
+   - Cuadrada: hasta 4 personas · Rectangular: desde 4 · Redonda: cualquier número
+   - Ajustes → Local y mesas → 🗺️ Diseñar plano: mover, cambiar tamaño, forma y sillas
+   - Decoración: caja, entrada, escalera, paredes, vista/ventana, baño, cocina, barra, texto
+   ===================================================================== */
+const PLANO_BASE = { cols: 40, rows: 31,
+  mesas: { "01": { x: 4, y: 2, w: 3.5, h: 3.5 }, "02": { x: 10, y: 1, w: 4.5, h: 3 }, "08": { x: 18, y: 0.5, w: 7.5, h: 3.5 },
+    "03": { x: 30, y: 0.5, w: 7, h: 3 }, "04": { x: 29.5, y: 5, w: 7, h: 3 }, "15": { x: 2.5, y: 8, w: 4.5, h: 4.5 },
+    "14": { x: 1.5, y: 14, w: 4, h: 6 }, "13": { x: 1.5, y: 22, w: 3.5, h: 5.5 }, "09": { x: 10, y: 15, w: 2.5, h: 5 },
+    "05": { x: 30, y: 12.5, w: 8.5, h: 3.5 }, "12": { x: 9.5, y: 24.5, w: 7.5, h: 3.5 }, "11": { x: 19, y: 24.5, w: 8.5, h: 3.5 }, "10": { x: 29, y: 25, w: 9, h: 3.5 } },
+  cfg: { "01": ["cuadrada", 4], "02": ["rectangular", 4], "08": ["rectangular", 8], "03": ["rectangular", 6], "04": ["rectangular", 6], "15": ["cuadrada", 4],
+    "14": ["rectangular", 6], "13": ["rectangular", 4], "09": ["rectangular", 4], "05": ["rectangular", 6], "12": ["rectangular", 6], "11": ["rectangular", 6], "10": ["rectangular", 6] },
+  deco: [
+    { id: "d1", t: "entrada", x: 0, y: 1.5, w: 2.5, h: 5 }, { id: "d2", t: "pared", x: 0, y: 7.5, w: 8.5, h: 0.5 },
+    { id: "d3", t: "pared", x: 15.5, y: 0, w: 0.5, h: 6 }, { id: "d4", t: "pared", x: 27, y: 0, w: 0.5, h: 8 },
+    { id: "d5", t: "pared", x: 8.5, y: 7.5, w: 0.5, h: 21 }, { id: "d6", t: "escalera", x: 9, y: 10, w: 3, h: 2.5 },
+    { id: "d7", t: "caja", x: 14.5, y: 10.5, w: 12.5, h: 10 }, { id: "d8", t: "pared", x: 27, y: 10.5, w: 0.5, h: 11 },
+    { id: "d9", t: "pared", x: 27, y: 21, w: 13, h: 0.5 }, { id: "d10", t: "pared", x: 8.5, y: 22, w: 4, h: 0.5 },
+    { id: "d11", t: "pared", x: 0, y: 28.5, w: 8.5, h: 0.5 }, { id: "d12", t: "vista", txt: "Vista", x: 18, y: 29.5, w: 10, h: 1.2 }] };
+/* adapta un plano a la forma de la pantalla (más ancho o más alto) sin deformar las mesas */
+function adaptarPlano(P0, aspecto) {
+  const P = JSON.parse(JSON.stringify(P0)), k = Math.sqrt(aspecto / (P.cols / P.rows)), r = v => Math.round(v * 2) / 2;
+  const nc = Math.round(P.cols * k), nr = Math.round(P.rows / k);
+  const mov = (o, estira) => {
+    const cx = (o.x + o.w / 2) * k, cy = (o.y + o.h / 2) / k;
+    if (estira === "ambos") { o.w *= k; o.h /= k; }
+    else if (estira === "largo") { if (o.w >= o.h) o.w *= k; else o.h /= k; }
+    o.w = Math.max(0.5, r(o.w)); o.h = Math.max(0.5, r(o.h));
+    o.x = Math.max(0, Math.min(nc - o.w, r(cx - o.w / 2))); o.y = Math.max(0, Math.min(nr - o.h, r(cy - o.h / 2)));
+  };
+  Object.values(P.mesas).forEach(o => mov(o));
+  P.deco.forEach(d => mov(d, d.t === "pared" || d.t === "vista" ? "largo" : d.t === "caja" || d.t === "cocina" || d.t === "barra" ? "ambos" : ""));
+  P.cols = nc; P.rows = nr; return P;
+}
+const PLANO_DEF = Object.assign(unirParedes(adaptarPlano({ cols: PLANO_BASE.cols, rows: PLANO_BASE.rows, mesas: PLANO_BASE.mesas, deco: PLANO_BASE.deco }, 2.2)), { cfg: PLANO_BASE.cfg });
+const DECO = { caja: ["💰", "Caja"], entrada: ["🚪", "Entrada"], escalera: ["🪜", "Escalera"], pared: ["▬", "Pared"], vista: ["🪟", "Vista / ventana"],
+  bano: ["🚻", "Baño"], cocina: ["🍳", "Cocina"], barra: ["🍹", "Barra"], planta: ["🪴", "Planta"], texto: ["🔤", "Texto"] };
+const FORMA_REGLA = { cuadrada: "hasta 4 personas", rectangular: "desde 4 personas", redonda: "cualquier número" };
+
+/* regla de formas: cuadrada ≤ 4 · rectangular ≥ 4 · redonda libre */
+function normForma(forma, cap) {
+  cap = Math.min(30, Math.max(1, Math.round(+cap || 4)));
+  if (forma === "cuadrada" && cap > 4) forma = "rectangular";
+  if (forma === "rectangular" && cap < 4) forma = "cuadrada";
+  if (!FORMAS[forma]) forma = cap <= 4 ? "cuadrada" : "rectangular";
+  return { forma, cap };
+}
+const numMesa = (s, c) => c.slice(s.pref.length);
+function planoDe(s, k) {
+  const P = CFG.planos || {};
+  if (P[s.pref]) return P[s.pref];
+  if (!CFG.planos && k === 0) return PLANO_DEF;        // el 1er salón trae el plano del dibujo hasta que se guarde uno propio
+  return null;
+}
+let VSAL = LS.get("otosan_vsal", "plano");
+
+/* ---------- estado de una mesa (mismo criterio que la vista en cuadros) ---------- */
+function estadoMesa(code, rsv) {
+  const os = DB.ordenes.filter(o => o.canal === "salon" && o.mesa === code && (o.items.length || o.anticipos?.length || o.precuenta || o.id === ORDEN?.id));
+  const web = WEB.filter(p => p.tipo === "mesa" && norm(p.mesa) === norm(code) && esActivo(p) && !String(p.id).startsWith("POS-"));
+  const rs = (rsv || reservasHoy()).find(r => r.mesa === code && !r.llego);
+  const e = { code, os, web, rs, libre: !os.length && !web.length };
+  if (os.length) {
+    e.n = os.reduce((a, o) => a + o.items.reduce((x, i) => x + i.cantidad, 0), 0); e.tot = os.reduce((a, o) => a + totalOrden(o), 0);
+    e.pc = os.some(o => o.precuenta); e.listo = os.some(o => ordenLista(o.id));
+    e.sinEnv = os.reduce((a, o) => a + o.items.reduce((x, it) => x + Math.max(0, it.cantidad - (it.enviado || 0)), 0), 0);
+    e.pers = os.reduce((a, o) => a + (+o.personas || 0), 0);
+    const o0 = os[0], mz = o0.mozo || o0.tomadoPor || (o0.items.find(i => i.por) || {}).por || "";
+    e.mozo = typeof nomCorto === "function" && mz ? nomCorto(mz) : mz;
+    const ts = os.flatMap(o => o.items.map(i => i.t)).filter(Boolean).sort(); e.desde = ts[0] || o0.creado;
+  }
+  /* lo que el cliente pide por el QR de su mesa */
+  e.qr = (typeof QRP !== "undefined" ? QRP : []).filter(q => norm(q.mesa || "") === norm(code));
+  e.ll = (typeof LLAM !== "undefined" ? LLAM : []).filter(l => l.de === "mesa" && l.estado === "pendiente" && norm(l.mesa || "") === norm(code));
+  return e;
+}
+
+/* ---------- persona sentada vista desde arriba (cabello, hombros, brazos sobre la mesa) ---------- */
+const ROPA = ["#475569", "#0f766e", "#4338ca", "#9a3412", "#3f6212", "#7e22ce", "#0369a1", "#a16207"];
+const PIEL = ["#f1c7a5", "#d9a47c", "#b97f58", "#e8b894"], PELO = ["#2b211c", "#3d2b1f", "#1f1a17", "#5a3b24", "#141414"];
+function persona(k) {
+  const r = ROPA[k % ROPA.length], p = PIEL[(k * 3 + 1) % PIEL.length], h = PELO[(k * 2) % PELO.length];
+  return `<svg class="pP" viewBox="0 0 40 34" aria-hidden="true"><rect x="7" y="1" width="26" height="7" rx="2.5" fill="#fff" stroke="#64748b" stroke-width="1.4"/>
+    <rect x="3" y="13" width="7.5" height="17" rx="3.7" fill="${r}"/><rect x="29.5" y="13" width="7.5" height="17" rx="3.7" fill="${r}"/>
+    <circle cx="6.8" cy="30.5" r="3.2" fill="${p}"/><circle cx="33.2" cy="30.5" r="3.2" fill="${p}"/>
+    <ellipse cx="20" cy="15" rx="15" ry="7.5" fill="${r}"/><ellipse cx="20" cy="16.5" rx="11" ry="4" fill="#000" opacity=".08"/>
+    <ellipse cx="20" cy="13.5" rx="6.8" ry="7.2" fill="${p}"/><ellipse cx="20" cy="12.6" rx="6.6" ry="6.7" fill="${h}"/><ellipse cx="18" cy="10.4" rx="2.4" ry="1.6" fill="#fff" opacity=".16"/></svg>`;
+}
+/* ---------- sillas alrededor de la mesa (dibujo de líneas) ---------- */
+function sillasHtml(forma, cap, ocup) {
+  const n = Math.min(cap, 24), out = [], on = new Set(), q = Math.min(n, Math.max(0, ocup || 0));
+  for (let k = 0; k < q; k++) on.add(Math.floor((k + 0.5) * n / q));
+  let idx = 0, sent = 0; const cls = () => on.has(idx++) ? "pS on" : "pS";
+  if (forma === "redonda") {
+    for (let k = 0; k < n; k++) { const a = (2 * Math.PI * k) / n - Math.PI / 2, deg = a * 180 / Math.PI + 90;
+      out.push(`<i class="${cls()}" style="left:${50 + 50 * Math.cos(a)}%;top:${50 + 50 * Math.sin(a)}%;transform:translate(-50%,-50%) rotate(${deg}deg) translateY(calc(-50% - 5px))">${idx - 1 >= 0 && on.has(idx - 1) ? persona(sent++) : ""}</i>`); }
+    return out.join("");
+  }
+  const rect = forma === "rectangular";
+  const L = rect ? [Math.ceil((n - 2) / 2), Math.floor((n - 2) / 2), n >= 2 ? 1 : 0, n >= 2 ? 1 : 0] : [Math.ceil(n / 4), Math.ceil((n - 1) / 4), Math.ceil((n - 2) / 4), Math.ceil((n - 3) / 4)];
+  if (rect && n < 4) { L[0] = Math.ceil(n / 2); L[1] = Math.floor(n / 2); L[2] = L[3] = 0; }
+  const pon = (q, f) => { for (let k = 0; k < q; k++) out.push(f((k + 1) / (q + 1) * 100)); };
+  pon(L[0], t => `<i class="${cls()}" style="left:${t}%;top:0;transform:translate(-50%,calc(-100% - 5px))">${idx - 1 >= 0 && on.has(idx - 1) ? persona(sent++) : ""}</i>`);
+  pon(L[1], t => `<i class="${cls()}" style="left:${t}%;top:100%;transform:translate(-50%,5px) rotate(180deg)">${idx - 1 >= 0 && on.has(idx - 1) ? persona(sent++) : ""}</i>`);
+  pon(L[2], t => `<i class="${cls()}" style="left:0;top:${t}%;transform:translate(calc(-100% - 2px),-50%) rotate(-90deg)">${idx - 1 >= 0 && on.has(idx - 1) ? persona(sent++) : ""}</i>`);
+  pon(L[3], t => `<i class="${cls()}" style="left:100%;top:${t}%;transform:translate(2px,-50%) rotate(90deg)">${idx - 1 >= 0 && on.has(idx - 1) ? persona(sent++) : ""}</i>`);
+  return out.join("");
+}
+const pct = (v, t) => (v / t * 100) + "%";
+const posCss = (o, P) => `left:${pct(o.x, P.cols)};top:${pct(o.y, P.rows)};width:${pct(o.w, P.cols)};height:${pct(o.h, P.rows)}`;
+const dataG = (o, f) => `data-g="${o.x},${o.y},${o.w},${o.h}" data-f="${f || ""}"`;
+/* ubica cada elemento en píxeles: el plano llena todo el espacio y las mesas cuadradas / redondas no se deforman */
+function layoutPlano(el, P) {
+  if (!el) return; const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+  const cw = W / P.cols, ch = H / P.rows;
+  el.querySelectorAll("[data-g]").forEach(e => layoutUno(e, cw, ch));
+}
+function layoutUno(e, cw, ch) {
+  const [x, y, w, h] = e.dataset.g.split(",").map(Number), f = e.dataset.f;
+  let L = x * cw, T = y * ch, Wd = w * cw, Hd = h * ch;
+  if (f === "cuadrada" || f === "redonda") { const s = Math.min(Wd, Hd); L += (Wd - s) / 2; T += (Hd - s) / 2; Wd = Hd = s; }
+  if (f === "pared") { const g = e.closest(".ed") ? 8 : 5;
+    if (w >= h) { T = (y + h / 2) * ch - g / 2; Hd = g; L = x * cw - g / 2; Wd = w * cw + g; }
+    else { L = (x + w / 2) * cw - g / 2; Wd = g; T = y * ch - g / 2; Hd = h * ch + g; } }
+  e.style.left = L + "px"; e.style.top = T + "px"; e.style.width = Wd + "px"; e.style.height = Hd + "px";
+}
+/* une las paredes a 90°: cada extremo cerca de otra pared se pega a su línea central (sin cruces ni sobrantes) */
+function unirParedes(P, tol) {
+  tol = tol == null ? 1.25 : tol;
+  const W = (P.deco || []).filter(d => d.t === "pared"), Hs = W.filter(d => d.w >= d.h), Vs = W.filter(d => d.h > d.w);
+  Hs.forEach(a => { const ay = a.y + a.h / 2;
+    Vs.forEach(b => { const bx = b.x + b.w / 2;
+      if (ay >= b.y - tol && ay <= b.y + b.h + tol) {
+        if (Math.abs(a.x - bx) <= tol) { const r = a.x + a.w; a.x = bx; a.w = Math.max(0.5, r - bx); }
+        else if (Math.abs(a.x + a.w - bx) <= tol) a.w = Math.max(0.5, bx - a.x);
+      }
+      if (bx >= a.x - tol && bx <= a.x + a.w + tol) {
+        if (Math.abs(b.y - ay) <= tol) { const r = b.y + b.h; b.y = ay; b.h = Math.max(0.5, r - ay); }
+        else if (Math.abs(b.y + b.h - ay) <= tol) b.h = Math.max(0.5, ay - b.y);
+      }
+    }); });
+  return P;
+}
+/* cuadrada y redonda se dibujan con lados iguales dentro de su espacio */
+function cajaMesa(o, forma, P) {
+  if (forma === "rectangular") return o;
+  const s = Math.min(o.w, o.h * 1), cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+  return { x: cx - s / 2, y: cy - s / 2, w: s, h: s };
+}
+function decoHtml(d, P, edit) {
+  const t = DECO[d.t] || DECO.texto, txt = d.txt != null && d.txt !== "" ? d.txt : (d.t === "pared" ? "" : t[1]);
+  const vert = d.h > d.w * 1.4;
+  return `<div class="pD d-${d.t}${vert ? " vt" : ""}${edit && PED?.multi?.has("d:" + d.id) ? " sel" : ""}" data-k="d:${d.id}" ${dataG(d, d.t === "pared" ? "pared" : "")} style="${posCss(d, P)}">${d.t === "pared" ? "" : d.t === "entrada" ? `<i class="pDoor"></i><span>${esc(txt)}</span>` : `<span>${esc(txt)}</span>`}${edit ? '<b class="pRz" data-rz="1"></b>' : ""}</div>`;
+}
+function mesaPlanoHtml(c, num, o, P, e, edit, f, cap) {
+  if (!f) { const r = normForma(formaMesa(c), capMesa(c)); f = r.forma; cap = r.cap; }
+  let cls = "pM f-" + f, inf = "", ocup = 0;
+  if (edit) { cls += PED?.multi?.has("m:" + num) ? " sel" : ""; inf = `<small>${cap} pers.</small>`; }
+  else if (e.libre) { cls += e.rs ? " rsv" : " lib"; inf = e.rs ? `<small class="pRs">Reserva ${hora(e.rs.fecha)}</small>` : `<small>${cap} pers.</small>`; }
+  else if (!e.os.length) { cls += " qr"; inf = `<small>Pedido por QR</small>`; }
+  else {
+    cls += " ocu" + (e.pc ? " prc" : "") + (e.listo ? " lst" : "") + (e.sinEnv ? " pendP" : "");
+    ocup = e.pers || 0;
+    inf = `<b class="pMoz">${esc(e.mozo || "Sin mozo")}</b><small><b>${e.pers ? e.pers + (e.pers > cap ? ` (+${e.pers - cap})` : "") : "?"}</b> pers. · <b>${durStr(e.desde)}</b></small>`;
+  }
+  const est = edit ? "" : e.libre ? (e.rs ? "Reservada" : "Libre") : !e.os.length ? "QR" : e.sinEnv ? "Falta enviar" : e.pc ? "Precuenta" : e.listo ? "Listo" : "Ocupada";
+  /* notitas de lo que el cliente pide por QR */
+  const notas = [];
+  if (!edit) {
+    if (e.qr?.length || (e.web?.length && e.os.length)) notas.push(`<span class="pNota qrn" onclick="event.stopPropagation();ir('${e.qr?.length ? "qr" : "web"}')">PEDIDO QR</span>`);
+    (e.ll || []).forEach(l => notas.push(`<span class="pNota ${/cuenta/i.test(l.motivo) ? "ctn" : "atn"}" onclick="event.stopPropagation();atenderLlamadoMesa('${l.id}','${c}')">${/cuenta/i.test(l.motivo) ? "PIDE LA CUENTA" : "SE PIDE ATENCIÓN"}</span>`));
+    if (notas.length) cls += " pVib";
+  }
+  const click = edit ? "" : ` onclick="${e.libre ? `abrirMesaOEspera('${c}')` : !e.os.length ? "ir('web')" : `clickMesa('${c}')`}"`;
+  return `<div class="${cls}" data-k="m:${num}" ${dataG(o, f)} style="${posCss(o, P)}"${click} title="Mesa ${c} · ${FORMAS[f]} · ${cap} personas">
+    <div class="pT">${sillasHtml(f, cap, ocup)}<div class="pTi"><span class="pNm">MESA</span><b class="pN">${esc(num)}</b>${inf}${est ? `<em class="pEs">${est}</em>` : ""}</div></div>${notas.length ? `<div class="pNotas">${notas.join("")}</div>` : ""}${edit ? '<b class="pRz" data-rz="1"></b>' : ""}</div>`;
+}
+async function atenderLlamadoMesa(id, mesa) {
+  const l = (LLAM || []).find(x => x.id === id);
+  if (!(await confirmar(`<b>Mesa ${esc(mesa)}</b>: ${esc(l?.motivo || "pide atención")}<br><small>${l ? "Hace " + durStr(l.created_at) : ""}</small><br><br>¿Ya se atendió?`, { si: "✅ Sí, ya se atendió", no: "Todavía no", icono: "🙋" }))) return;
+  try { await rpcM("pos_marcar", { p_tabla: "llamados", p_id: id, p_estado: "en_camino", p_res: {} }); } catch (e) { toast(e.message || "No se pudo marcar"); }
+  if (l) l.estado = "en_camino"; LLAM_VISTO[id] = "en_camino"; render();
+}
+/* aviso con voz cuando una mesa pide algo por el QR */
+let QR_AVISADOS = new Set();
+function avisosQRMesas() {
+  const L = (typeof LLAM !== "undefined" ? LLAM : []).filter(l => l.de === "mesa" && l.estado === "pendiente");
+  L.forEach(l => { if (QR_AVISADOS.has(l.id)) return; QR_AVISADOS.add(l.id);
+    const t = /cuenta/i.test(l.motivo) ? `La mesa ${l.mesa} pide la cuenta` : `La mesa ${l.mesa} pide atención`;
+    toast("🙋 " + t, 7000); try { pitido(); } catch (e) {} try { const u = new SpeechSynthesisUtterance(t); u.lang = "es-PE"; speechSynthesis.speak(u); } catch (e) {} });
+}
+setInterval(avisosQRMesas, 3000);
+
+/* ---------- vista del salón con plano ---------- */
+function planoSalonHtml(s, P) {
+  unirParedes(P); const rsv = reservasHoy(); let h = P.deco.map(d => decoHtml(d, P, false)).join(""), fuera = [];
+  for (let i = 1; i <= s.n; i++) {
+    const code = s.pref + String(i).padStart(2, "0"), num = numMesa(s, code), o = P.mesas[num], e = estadoMesa(code, rsv);
+    const oculta = (MFILT === "libres" && !e.libre) || (MFILT === "ocupadas" && e.libre);
+    if (!o) { if (!oculta) fuera.push(code); continue; }
+    const dc = P === PLANO_DEF && !CFG.mesaCfg?.[code] && PLANO_DEF.cfg[num];
+    h += mesaPlanoHtml(code, num, o, P, e, false, dc ? dc[0] : null, dc ? dc[1] : null).replace('class="pM', `class="pM${oculta ? " dim" : ""}`);
+  }
+  return `<div class="planoW" id="planoW"><div class="plano" id="plano" data-c="${P.cols}" data-r="${P.rows}">${h}</div></div>
+    ${fuera.length ? `<div class="pFuera">Sin ubicar en el plano: ${fuera.map(c => { const e = estadoMesa(c, rsv); return `<button class="${e.libre ? "" : "ocu"}" onclick="${e.libre ? `abrirMesaOEspera('${c}')` : `clickMesa('${c}')`}">${c}${e.libre ? "" : " · " + esc(e.mozo || "")}</button>`; }).join("")} <span class="muted">(ubícalas en Ajustes → Local y mesas → 🗺️ Diseñar plano)</span></div>` : ""}`;
+}
+/* el plano llena todo el espacio libre de la pantalla */
+function ajustarPlano() {
+  const w = $("#planoW"), p = $("#plano"), m = $("#main"); if (!w || !p || !m) return;
+  const z = m.getBoundingClientRect().height / (m.clientHeight || 1) || 1;
+  const top = (w.getBoundingClientRect().top - m.getBoundingClientRect().top) / z + m.scrollTop;
+  const extra = ($("#main .leyenda")?.offsetHeight || 0) + ($("#main .pFuera")?.offsetHeight || 0) + 36;
+  w.style.height = Math.max(320, m.clientHeight - top - extra) + "px";
+  layoutPlano(p, { cols: +p.dataset.c, rows: +p.dataset.r });
+}
+window.addEventListener("resize", () => setTimeout(ajustarPlano, 50));
+const _render0 = render;
+render = function () { _render0(); if (VIEW === "salon" || $("#plano")) requestAnimationFrame(ajustarPlano); };
+
+/* ==================== EDITOR DEL PLANO ====================
+   - Clic: elegir · Shift/Ctrl + clic: elegir varios · arrastrar: mover (varios a la vez)
+   - Guías de centro: al mover una mesa se alinea sola con el centro de las demás
+   - Ctrl+C / Ctrl+V: copiar y pegar mesas (toman el siguiente número) · Supr: quitar
+   - Paredes: se pegan a 90° con las otras paredes, sin cruces ni sobrantes            */
+let PED = null;
+function diseñarPlano(k) {
+  const sls = salones(), s = sls[k]; if (!s) return;
+  const base = planoDe(s, k) || { cols: 40, rows: 28, mesas: {}, deco: [] };
+  const P = JSON.parse(JSON.stringify({ cols: base.cols, rows: base.rows, mesas: base.mesas || {}, deco: base.deco || [] }));
+  const MC = JSON.parse(JSON.stringify(CFG.mesaCfg || {}));
+  if (base === PLANO_DEF) Object.entries(PLANO_DEF.cfg).forEach(([n, [f, c]]) => { const code = s.pref + n; if (!MC[code]) MC[code] = { forma: f, cap: c }; });
+  Object.keys(P.mesas).forEach(n => { if (+n > s.n) delete P.mesas[n]; });
+  unirParedes(P);
+  PED = { k, s: { ...s }, n0: s.n, P, MC, sel: null, multi: new Set(), sucio: false, clip: null };
+  let ov = $("#planoEd"); if (!ov) { ov = document.createElement("div"); ov.id = "planoEd"; document.body.appendChild(ov); }
+  ov.style.display = "flex"; pedPintar();
+}
+const pedCap = c => Math.max(1, +PED.MC[c]?.cap || 4);
+const pedForma = c => PED.MC[c]?.forma || (pedCap(c) <= 4 ? "cuadrada" : "rectangular");
+const pedCode = n => PED.s.pref + n;
+const pedNum = i => String(i).padStart(2, "0");
+function pedObj(k) { if (!k) return null; const id = k.slice(2); return k[0] === "m" ? PED.P.mesas[id] : PED.P.deco.find(d => d.id === id); }
+function pedItem() { return pedObj(PED?.sel); }
+function pedElegir(k, sumar) {
+  if (!k) { PED.sel = null; PED.multi = new Set(); return; }
+  if (sumar) { if (PED.multi.has(k) && PED.multi.size > 1) { PED.multi.delete(k); PED.sel = [...PED.multi].pop(); } else { PED.multi.add(k); PED.sel = k; } }
+  else if (!PED.multi.has(k) || PED.multi.size <= 1) { PED.multi = new Set([k]); PED.sel = k; }
+  else PED.sel = k;
+}
+function pedPintar() {
+  const { s, P } = PED, ov = $("#planoEd");
+  let h = P.deco.map(d => decoHtml(d, P, true)).join("");
+  for (let i = 1; i <= s.n; i++) { const n = pedNum(i), code = pedCode(n); if (P.mesas[n]) h += mesaPlanoHtml(code, n, P.mesas[n], P, { libre: true, os: [], web: [] }, true, pedForma(code), pedCap(code)); }
+  const sc = $(".pedSide")?.scrollTop || 0;
+  ov.innerHTML = `<div class="pedBar"><b>Plano · ${esc(s.nombre)}</b><span class="muted">Shift + clic: elegir varias · Ctrl+C / Ctrl+V: copiar y pegar · flechas: mover (Shift = tamaño) · Supr: quitar</span>
+      <span style="flex:1"></span><button class="btn sm o" onclick="pedPantalla()" title="Estira o encoge el plano para que llene la pantalla de la caja sin deformar las mesas">⛶ Ajustar a la pantalla</button><button class="btn sm o" onclick="pedEjemplo()">↩️ Plano del dibujo</button><button class="btn sm" onclick="pedSalir()">Cancelar</button><button class="btn sm g" onclick="pedGuardar()">💾 Guardar plano</button></div>
+    <div class="pedBody"><div class="pedLeft"><div class="planoW" id="pedW"><div class="plano ed" id="pedPlano">${h}</div></div></div>
+    <div class="pedSide">${pedPanel()}</div></div>`;
+  $(".pedSide").scrollTop = sc;
+  pedAjustar(); pedEventos();
+}
+function pedAjustar() { layoutPlano($("#pedPlano"), PED.P); }
+function pedSinUb() { const out = []; for (let i = 1; i <= PED.s.n; i++) { const n = pedNum(i); if (!PED.P.mesas[n]) out.push(pedCode(n)); } return out; }
+function pedPanel() {
+  const { s, P } = PED, it = pedItem(), sinUb = pedSinUb(), nSel = PED.multi.size;
+  let h = `<div class="pedSec"><h4>Mesas sin ubicar</h4>${sinUb.length ? `<div class="pedChips">${sinUb.map(c => `<button onclick="pedColocar('${numMesa(s, c)}')">＋ ${c}</button>`).join("")}</div><small class="muted">Toca una para ponerla en el plano.</small>` : '<small class="muted">Todas las mesas están en el plano ✅</small>'}
+      <div class="pedBtns"><button class="btn sm o" onclick="pedNueva()">＋ Mesa nueva (${pedCode(pedNum(s.n + 1))})</button></div></div>
+    <div class="pedSec"><h4>Agregar al plano</h4><div class="pedChips">${Object.entries(DECO).map(([k, [i, l]]) => `<button onclick="pedDeco('${k}')">${i} ${l}</button>`).join("")}</div></div>`;
+  const copiar = `<div class="pedBtns"><button class="btn sm" onclick="pedCopiar()">⧉ Copiar (Ctrl+C)</button><button class="btn sm" onclick="pedPegar()" ${PED.clip ? "" : "disabled"}>📋 Pegar (Ctrl+V)</button></div>`;
+  if (nSel > 1) {
+    h += `<div class="pedSec on"><h4>${nSel} elegidos</h4>
+      <label>Alinear por el centro</label>
+      <div class="pedAlin"><button onclick="pedAlinear('cy')" title="Todas a la misma altura (centro)"><i class="aI aH"></i>Misma fila</button><button onclick="pedAlinear('cx')" title="Todas en la misma columna (centro)"><i class="aI aV"></i>Misma columna</button>
+        <button onclick="pedDistribuir('x')" title="Misma distancia entre centros, de izquierda a derecha"><i class="aI dH"></i>Repartir ↔</button><button onclick="pedDistribuir('y')" title="Misma distancia entre centros, de arriba a abajo"><i class="aI dV"></i>Repartir ↕</button>
+        <button onclick="pedIgualar()" title="Mismo tamaño que la última elegida"><i class="aI iT"></i>Mismo tamaño</button></div>
+      <small class="muted">Se alinean con la última que elegiste (marcada).</small>${copiar}
+      <div class="pedBtns"><button class="btn sm" style="color:var(--err)" onclick="pedQuitar()">Quitar del plano</button></div></div>`;
+  } else if (it && PED.sel[0] === "m") {
+    const num = PED.sel.slice(2), c = pedCode(num), f = pedForma(c), cap = pedCap(c);
+    h += `<div class="pedSec on"><h4>Mesa ${esc(c)}</h4>
+      <label>Forma</label><div class="pedFormas">${Object.keys(FORMAS).map(x => `<button class="${x === f ? "act" : ""}" onclick="pedForm('${num}','${x}')">${iconMesa(x, x === "rectangular" ? 6 : 4, 34)}<b>${FORMAS[x]}</b><small>${FORMA_REGLA[x]}</small></button>`).join("")}</div>
+      <label>Personas</label><div class="pedCap"><button onclick="pedCapS('${num}',${cap - 1})">−</button><b>${cap}</b><button onclick="pedCapS('${num}',${cap + 1})">+</button></div>
+      ${pedMedidas(it)}${copiar}
+      <div class="pedBtns">${f === "rectangular" ? `<button class="btn sm o" onclick="pedGirar()">🔄 Girar (vertical / horizontal)</button>` : ""}<button class="btn sm" style="color:var(--err)" onclick="pedQuitar()">Quitar del plano</button></div></div>`;
+  } else if (it) {
+    const t = DECO[it.t] || DECO.texto;
+    h += `<div class="pedSec on"><h4>${t[0]} ${t[1]}</h4>${it.t === "pared" ? '<small class="muted">Arrastra sus puntas cerca de otra pared y se unen en ángulo recto (90°).</small>' : `<label>Texto</label><input value="${esc(it.txt != null ? it.txt : t[1])}" maxlength="30" oninput="pedItem().txt=this.value;PED.sucio=true;pedRefrescarPlano()">`}
+      ${pedMedidas(it)}${copiar}<div class="pedBtns">${it.t === "pared" || it.t === "vista" ? `<button class="btn sm o" onclick="pedGirar()">🔄 Girar 90°</button>` : ""}<button class="btn sm" style="color:var(--err)" onclick="pedQuitar()">🗑️ Quitar</button></div></div>`;
+  } else h += `<div class="pedSec"><small class="muted">👉 Toca una mesa o un elemento para cambiarlo. Con <b>Shift + clic</b> eliges varias para alinearlas por el centro.</small>${PED.clip ? copiar : ""}</div>`;
+  h += `<div class="pedSec"><h4>Paredes</h4><div class="pedBtns" style="margin:0"><button class="btn sm o" onclick="unirParedes(PED.P,1.6);PED.sucio=true;pedPintar();toast('Paredes unidas a 90°')">📐 Unir paredes a 90°</button></div></div>
+    <div class="pedSec"><h4>Tamaño del plano</h4><div class="pedNums"><label>Ancho<input type="number" min="16" max="80" value="${P.cols}" onchange="pedTam('cols',this.value)"></label><label>Alto<input type="number" min="12" max="80" value="${P.rows}" onchange="pedTam('rows',this.value)"></label></div></div>`;
+  return h;
+}
+function pedMedidas(it) {
+  const st = it.t === "pared" ? 0.25 : 0.5, n = (k, l) => `<label>${l}<input type="number" step="${st}" min="${k === "w" || k === "h" ? 0.5 : 0}" value="${it[k]}" onchange="pedSet('${k}',this.value)"></label>`;
+  return `<label>Posición y tamaño</label><div class="pedNums">${n("x", "X")}${n("y", "Y")}${n("w", "Ancho")}${n("h", "Alto")}</div>`;
+}
+function pedRefrescarPlano() { const f = document.activeElement; const id = f && f.closest(".pedSide") ? [...$$(".pedSide input")].indexOf(f) : -1;
+  pedPintar(); if (id >= 0) { const e = $$(".pedSide input")[id]; if (e) { e.focus(); try { e.setSelectionRange(e.value.length, e.value.length); } catch (x) {} } } }
+function pedEncajar(o, exacto) {
+  const P = PED.P, q = o.t === "pared" ? 4 : 2, r = v => exacto ? Math.round(v * 100) / 100 : Math.round(v * q) / q;
+  o.w = Math.max(0.5, Math.min(P.cols, r(o.w))); o.h = Math.max(0.5, Math.min(P.rows, r(o.h)));
+  o.x = Math.max(0, Math.min(P.cols - o.w, r(o.x))); o.y = Math.max(0, Math.min(P.rows - o.h, r(o.y)));
+}
+function pedCambio(paredes) { if (paredes) unirParedes(PED.P); PED.sucio = true; pedPintar(); }
+function pedSet(k, v) { const o = pedItem(); if (!o) return; o[k] = +v || 0; pedEncajar(o); pedCambio(o.t === "pared"); }
+function pedTam(k, v) { PED.P[k] = Math.max(k === "cols" ? 16 : 12, Math.min(80, Math.round(+v) || 30)); Object.values(PED.P.mesas).concat(PED.P.deco).forEach(pedEncajar); pedCambio(); }
+function pedForm(num, f) {
+  const c = pedCode(num), cap0 = pedCap(c); let cap = cap0;
+  if (f === "cuadrada" && cap > 4) { cap = 4; toast("La mesa cuadrada es hasta 4 personas: quedó en 4"); }
+  if (f === "rectangular" && cap < 4) { cap = 4; toast("La mesa rectangular es desde 4 personas: quedó en 4"); }
+  PED.MC[c] = { ...(PED.MC[c] || {}), forma: f, cap };
+  const o = PED.P.mesas[num];
+  if (f === "rectangular" && Math.abs(o.w - o.h) < 1) o.w = o.h * 1.8;
+  if (f !== "rectangular") { const m = Math.max(o.w, o.h) > 6 ? Math.min(o.w, o.h) : Math.max(o.w, o.h); o.w = o.h = Math.max(3, m); }
+  pedEncajar(o); pedCambio();
+}
+function pedCapS(num, cap) {
+  const c = pedCode(num), f0 = pedForma(c), r = normForma(f0, cap);
+  if (r.forma !== f0) toast(r.forma === "rectangular" ? "Más de 4 personas: pasa a mesa rectangular" : "Menos de 4 personas: pasa a mesa cuadrada");
+  PED.MC[c] = { ...(PED.MC[c] || {}), ...r };
+  const o = PED.P.mesas[num];
+  if (r.forma !== f0) { if (r.forma === "rectangular") o.w = Math.max(o.w, o.h) * 1.8; else o.w = o.h = Math.min(Math.max(o.w, o.h), 5); }
+  else if (r.forma === "rectangular" && r.cap > 6) { const largo = Math.max(o.w, o.h), nuevo = Math.max(largo, 3 + r.cap * 0.75); if (o.w >= o.h) o.w = nuevo; else o.h = nuevo; }
+  else if (r.forma === "redonda") { const m = Math.max(3, Math.min(10, 2.5 + r.cap * 0.45)); if (m > o.w) o.w = o.h = m; }
+  pedEncajar(o); pedCambio();
+}
+function pedGirar() { const o = pedItem(); if (!o) return; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; [o.w, o.h] = [o.h, o.w]; o.x = cx - o.w / 2; o.y = cy - o.h / 2; pedEncajar(o); pedCambio(o.t === "pared"); }
+function pedLibre(w, h, cerca) {
+  const P = PED.P, ocup = Object.values(P.mesas).concat(P.deco.filter(d => d.t !== "pared"));
+  const libre = (x, y) => x >= 0 && y >= 0 && x + w <= P.cols && y + h <= P.rows && ocup.every(o => x + w <= o.x || x >= o.x + o.w || y + h <= o.y || y >= o.y + o.h);
+  if (cerca) for (let d = 0; d <= 30; d += 0.5) for (const [x, y] of [[cerca.x + d, cerca.y], [cerca.x, cerca.y + d], [cerca.x - d, cerca.y], [cerca.x, cerca.y - d], [cerca.x + d, cerca.y + d]]) if (libre(x, y)) return { x, y };
+  for (let y = 0; y <= P.rows - h; y += 0.5) for (let x = 0; x <= P.cols - w; x += 0.5) if (libre(x, y)) return { x, y };
+  return { x: 0, y: 0 };
+}
+function pedColocar(num) {
+  const c = pedCode(num), f = pedForma(c), w = f === "rectangular" ? 6 : 3.5, h = f === "rectangular" ? 3 : 3.5, p = pedLibre(w + 1, h + 1);
+  PED.P.mesas[num] = { x: p.x + 0.5, y: p.y + 0.5, w, h }; pedElegir("m:" + num); pedCambio();
+}
+/* número para una mesa nueva: primero las que faltan ubicar, si no la siguiente (agranda el salón) */
+function pedNumLibre() { const sinUb = pedSinUb(); if (sinUb.length) return numMesa(PED.s, sinUb[0]); PED.s.n += 1; return pedNum(PED.s.n); }
+function pedNueva() { PED.s.n += 1; const n = pedNum(PED.s.n); PED.MC[pedCode(n)] = { forma: "cuadrada", cap: 4 }; pedColocar(n); toast(`Mesa ${pedCode(n)} creada`); }
+function pedDeco(t) {
+  const sz = { pared: [8, 0.5], vista: [8, 1], caja: [8, 6], entrada: [3, 4], escalera: [3, 3], texto: [6, 1.5] }[t] || [4, 3], p = pedLibre(sz[0], sz[1]);
+  const id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); PED.P.deco.push({ id, t, x: p.x, y: p.y, w: sz[0], h: sz[1] }); pedElegir("d:" + id); pedCambio();
+}
+function pedQuitar() {
+  if (!PED.multi.size) return;
+  PED.multi.forEach(k => { if (k[0] === "m") delete PED.P.mesas[k.slice(2)]; else PED.P.deco = PED.P.deco.filter(d => d.id !== k.slice(2)); });
+  pedElegir(null); pedCambio();
+}
+/* ---- copiar / pegar ---- */
+function pedCopiar() {
+  if (!PED.multi.size) return toast("Elige primero una mesa o elemento");
+  PED.clip = [...PED.multi].map(k => { const o = pedObj(k); if (!o) return null; return k[0] === "m" ? { m: true, ...o, cfg: { ...(PED.MC[pedCode(k.slice(2))] || { forma: pedForma(pedCode(k.slice(2))), cap: pedCap(pedCode(k.slice(2))) }) } } : { ...o }; }).filter(Boolean);
+  toast(`📋 Copiado: ${PED.clip.length} elemento(s). Pégalo con Ctrl+V`); $(".pedSide").innerHTML = pedPanel();
+}
+function pedPegar() {
+  if (!PED.clip?.length) return toast("No hay nada copiado (Ctrl+C)");
+  const x0 = Math.min(...PED.clip.map(o => o.x)), y0 = Math.min(...PED.clip.map(o => o.y));
+  const W = Math.max(...PED.clip.map(o => o.x + o.w)) - x0, H = Math.max(...PED.clip.map(o => o.y + o.h)) - y0;
+  const p = pedLibre(W, H, { x: x0 + 1, y: y0 + 1 }), dx = p.x - x0, dy = p.y - y0, nuevos = [];
+  PED.clip.forEach(o => {
+    if (o.m) { const n = pedNumLibre(); PED.P.mesas[n] = { x: o.x + dx, y: o.y + dy, w: o.w, h: o.h }; pedEncajar(PED.P.mesas[n]); PED.MC[pedCode(n)] = { ...o.cfg }; nuevos.push("m:" + n); }
+    else { const id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d = { ...o, id, x: o.x + dx, y: o.y + dy }; pedEncajar(d); PED.P.deco.push(d); nuevos.push("d:" + id); }
+  });
+  PED.multi = new Set(nuevos); PED.sel = nuevos[nuevos.length - 1];
+  const ms = nuevos.filter(k => k[0] === "m").map(k => pedCode(k.slice(2)));
+  toast(ms.length ? `Pegado: mesa(s) ${ms.join(", ")}` : "Pegado"); pedCambio(true);
+}
+/* ---- alinear por el centro ---- */
+function pedAlinear(eje) {
+  const ref = pedItem(); if (!ref) return; const c = eje === "cx" ? ref.x + ref.w / 2 : ref.y + ref.h / 2;
+  PED.multi.forEach(k => { const o = pedObj(k); if (!o || o === ref) return; if (eje === "cx") o.x = c - o.w / 2; else o.y = c - o.h / 2; pedEncajar(o, true); });
+  pedCambio();
+}
+function pedDistribuir(eje) {
+  const L = [...PED.multi].map(pedObj).filter(Boolean); if (L.length < 3) return toast("Elige 3 o más para repartir");
+  const cen = o => eje === "x" ? o.x + o.w / 2 : o.y + o.h / 2; L.sort((a, b) => cen(a) - cen(b));
+  const a = cen(L[0]), b = cen(L[L.length - 1]), paso = (b - a) / (L.length - 1);
+  L.forEach((o, i) => { const c = a + paso * i; if (eje === "x") o.x = c - o.w / 2; else o.y = c - o.h / 2; pedEncajar(o, true); });
+  pedCambio();
+}
+function pedIgualar() {
+  const ref = pedItem(); if (!ref) return;
+  PED.multi.forEach(k => { const o = pedObj(k); if (!o || o === ref) return; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; o.w = ref.w; o.h = ref.h; o.x = cx - o.w / 2; o.y = cy - o.h / 2; pedEncajar(o, true); });
+  pedCambio();
+}
+function pedEjemplo() {
+  confirmar("¿Usar el plano del dibujo del 1er piso (mesas 01 a 15, caja, escalera, entrada y vista)?<br><small>Las mesas también toman la forma y personas del dibujo.</small>", { si: "Sí, usar el dibujo" }).then(ok => {
+    if (!ok) return;
+    PED.P = JSON.parse(JSON.stringify({ cols: PLANO_DEF.cols, rows: PLANO_DEF.rows, mesas: PLANO_DEF.mesas, deco: PLANO_DEF.deco }));
+    Object.keys(PED.P.mesas).forEach(n => { if (+n > PED.s.n) delete PED.P.mesas[n]; });
+    Object.entries(PLANO_DEF.cfg).forEach(([n, [f, c]]) => { PED.MC[PED.s.pref + n] = { forma: f, cap: c }; });
+    pedElegir(null); pedCambio(true);
+  });
+}
+function pedPantalla() {
+  const ar = Math.max(1, Math.min(3.2, (window.innerWidth - 120) / Math.max(300, window.innerHeight - 260)));
+  PED.P = adaptarPlano(PED.P, ar); pedCambio(true); toast("Plano ajustado a la pantalla");
+}
+function pedSalir(forzar) {
+  const cerrar = () => { const ov = $("#planoEd"); if (ov) ov.style.display = "none"; PED = null; render(); };
+  if (forzar || !PED?.sucio) return cerrar();
+  confirmar("¿Salir sin guardar los cambios del plano?", { si: "Salir sin guardar", peligro: true }).then(ok => { if (ok) cerrar(); });
+}
+function pedGuardar() {
+  const { s, P, MC } = PED;
+  unirParedes(P);
+  CFG.planos = { ...(CFG.planos || {}) };
+  CFG.planos[s.pref] = { cols: P.cols, rows: P.rows, mesas: P.mesas, deco: P.deco };
+  Object.keys(MC).forEach(c => { MC[c] = normForma(MC[c].forma, MC[c].cap); });
+  CFG.mesaCfg = MC;
+  if (s.n !== PED.n0) { /* se pegaron o crearon mesas nuevas: el salón tiene más mesas */
+    const L = String(CFG.salones || "").split("\n"); let i = -1;
+    L.forEach((l, j) => { const a = l.split(";").map(x => x.trim()); if (a[0] && i < 0 && (a[1] || "M") === s.pref && a[0] === s.nombre) i = j; });
+    if (i >= 0) { const a = L[i].split(";").map(x => x.trim()); a[1] = a[1] || s.pref; a[2] = String(s.n); L[i] = a.join(";"); CFG.salones = L.join("\n"); }
+  }
+  saveCfg(); LIBRES_PREV = null;
+  toast("✅ Plano guardado"); pedSalir(true);
+}
+/* ---- arrastrar / agrandar con guías de centro ---- */
+function pedGuias(pl, gx, gy) {
+  $$("#pedPlano .pGuia").forEach(e => e.remove());
+  const lw = pl.clientWidth / PED.P.cols, lh = pl.clientHeight / PED.P.rows;
+  if (gx != null) pl.insertAdjacentHTML("beforeend", `<i class="pGuia v" style="left:${gx * lw}px"></i>`);
+  if (gy != null) pl.insertAdjacentHTML("beforeend", `<i class="pGuia h" style="top:${gy * lh}px"></i>`);
+}
+function pedEventos() {
+  const pl = $("#pedPlano"); if (!pl) return;
+  let D = null;
+  pl.onpointerdown = ev => {
+    const el = ev.target.closest("[data-k]"); if (!el) { if (PED.multi.size) { pedElegir(null); pedPintar(); } return; }
+    const k = el.dataset.k, rz = !!ev.target.dataset.rz, sumar = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+    pedElegir(k, sumar);
+    $$("#pedPlano [data-k]").forEach(x => x.classList.toggle("sel", PED.multi.has(x.dataset.k)));
+    $$("#pedPlano [data-k]").forEach(x => x.classList.toggle("ref", x.dataset.k === PED.sel && PED.multi.size > 1));
+    $(".pedSide").innerHTML = pedPanel();
+    if (sumar && !PED.multi.has(k)) return;
+    const o = pedItem(), r = pl.getBoundingClientRect();
+    const grupo = rz ? [] : [...PED.multi].filter(x => x !== k).map(x => ({ o: pedObj(x), el: pl.querySelector(`[data-k="${x}"]`) })).filter(g => g.o).map(g => ({ ...g, ox: g.o.x, oy: g.o.y }));
+    const otros = Object.entries(PED.P.mesas).filter(([n]) => !PED.multi.has("m:" + n)).map(([, m]) => m);
+    D = { o, el, rz, k, grupo, otros, sx: ev.clientX, sy: ev.clientY, ox: o.x, oy: o.y, ow: o.w, oh: o.h, cw: r.width / PED.P.cols, ch: r.height / PED.P.rows, lw: pl.clientWidth / PED.P.cols, lh: pl.clientHeight / PED.P.rows, mov: false };
+    try { pl.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  };
+  pl.onpointermove = ev => {
+    if (!D) return;
+    const dx = (ev.clientX - D.sx) / D.cw, dy = (ev.clientY - D.sy) / D.ch, o = D.o;
+    if (Math.abs(dx) + Math.abs(dy) > 0.2) D.mov = true; if (!D.mov) return;
+    const esM = D.k[0] === "m", f = esM ? pedForma(pedCode(D.k.slice(2))) : "";
+    let gx = null, gy = null;
+    if (D.rz) { o.w = D.ow + dx; o.h = D.oh + dy; if (esM && f !== "rectangular") o.w = o.h = Math.max(D.ow + dx, D.oh + dy); }
+    else {
+      o.x = D.ox + dx; o.y = D.oy + dy;
+      /* guía: se pega al centro de otra mesa */
+      if (esM) {
+        const cx = o.x + o.w / 2, cy = o.y + o.h / 2; let bx = 0.7, by = 0.7;
+        D.otros.forEach(m => { const mx = m.x + m.w / 2, my = m.y + m.h / 2; if (Math.abs(mx - cx) < bx) { bx = Math.abs(mx - cx); gx = mx; } if (Math.abs(my - cy) < by) { by = Math.abs(my - cy); gy = my; } });
+        if (gx != null) o.x = gx - o.w / 2; if (gy != null) o.y = gy - o.h / 2;
+      }
+    }
+    if (!(gx != null && esM)) pedEncajar(o); else { const r0 = o.x; pedEncajar(o); o.x = Math.max(0, Math.min(PED.P.cols - o.w, gx - o.w / 2)); }
+    if (gy != null && esM) o.y = Math.max(0, Math.min(PED.P.rows - o.h, gy - o.h / 2));
+    D.el.dataset.g = [o.x, o.y, o.w, o.h].join(","); layoutUno(D.el, D.lw, D.lh);
+    const mx = o.x - D.ox, my = o.y - D.oy;
+    D.grupo.forEach(g => { g.o.x = g.ox + mx; g.o.y = g.oy + my; pedEncajar(g.o); if (g.el) { g.el.dataset.g = [g.o.x, g.o.y, g.o.w, g.o.h].join(","); layoutUno(g.el, D.lw, D.lh); } });
+    pedGuias(pl, gx, gy);
+  };
+  const fin = () => { if (!D) return; const mov = D.mov, pared = D.o.t === "pared" || D.grupo.some(g => g.o.t === "pared"); D = null; pedGuias(pl); if (mov) pedCambio(pared); };
+  pl.onpointerup = fin; pl.onpointercancel = fin;
+}
+document.addEventListener("keydown", ev => {
+  if (!PED || $("#planoEd")?.style.display === "none") return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+  if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); if (PED.multi.size) { pedElegir(null); return pedPintar(); } return pedSalir(); }
+  const ctrl = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+  if (ctrl && k === "c") { ev.preventDefault(); return pedCopiar(); }
+  if (ctrl && k === "v") { ev.preventDefault(); return pedPegar(); }
+  if (ctrl && k === "d") { ev.preventDefault(); pedCopiar(); return pedPegar(); }
+  if (ctrl && k === "a") { ev.preventDefault(); PED.multi = new Set(Object.keys(PED.P.mesas).map(n => "m:" + n)); PED.sel = [...PED.multi].pop() || null; return pedPintar(); }
+  if (!PED.multi.size) return;
+  if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); return pedQuitar(); }
+  const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[ev.key]; if (!m) return;
+  ev.preventDefault(); let pared = false;
+  PED.multi.forEach(kk => { const o = pedObj(kk); if (!o) return; if (o.t === "pared") pared = true; const st = o.t === "pared" ? 0.25 : 0.5;
+    if (ev.shiftKey) { o.w += m[0] * st; o.h += m[1] * st; } else { o.x += m[0] * st; o.y += m[1] * st; } pedEncajar(o); });
+  pedCambio(pared);
+}, true);
+window.addEventListener("resize", () => { if (PED) pedAjustar(); });
+/* =====================================================================
+   ANULAR · ANULAR Y CORREGIR · HISTORIAL EN LA NUBE · CARPETA DE COMPROBANTES
+   - Anular: pide motivo (catálogo SUNAT) y detalle → Nota de Crédito a Nubefact,
+     el pedido queda anulado y se devuelve el inventario.
+   - Anular y corregir: otro DNI/RUC o boleta → factura. Se emite la Nota de Crédito
+     del comprobante antiguo y el comprobante NUEVO (misma venta, mismos pagos,
+     sin tocar el inventario). Una nota de venta se convierte sin nota de crédito.
+   - Todos los comprobantes (también notas de venta) se guardan en la nube para el
+     historial del Admin.
+   - Carpeta: en Ajustes se elige una carpeta de la PC y cada comprobante (PDF y XML)
+     se guarda ahí solo, ordenado por mes, sin pasar por "Descargas".
+   ===================================================================== */
+const MOTIVOS_NC = [
+  [1, "ANULACIÓN DE LA OPERACIÓN", "El cliente no se llevó / se canceló la venta"],
+  [6, "DEVOLUCIÓN TOTAL", "Se devolvió todo el pedido y el dinero"],
+  [2, "ANULACIÓN POR ERROR EN EL RUC", "El RUC o DNI del comprobante está mal"],
+  [3, "CORRECCIÓN POR ERROR EN LA DESCRIPCIÓN", "Se cobró algo mal escrito o equivocado"]];
+const docLabel = c => c.cliente?.numero && c.cliente.numero !== "-" ? `${c.cliente.tipo_doc === "6" ? "RUC" : "DNI"} ${c.cliente.numero}` : "sin documento";
+function itemsDeComp(c) {
+  /* se usan los platos originales (si se cobró "por consumo", el nuevo también lo será) */
+  const P = (c.platos || []).length ? c.platos : null;
+  if (P) return P.map(i => ({ producto_id: i.producto_id, nombre: i.nombre, cantidad: i.cantidad, precio: i.precio, total: i.total ?? r2(i.precio * i.cantidad), descuento: i.descuento || 0, extras: i.extras || "" }));
+  return c.items.map(i => ({ producto_id: i.producto_id, nombre: i.descripcion, precio: i.precio_lista ?? i.precio_unitario, cantidad: i.cantidad, total: i.total, descuento: i.descuento, extras: i.extras || "" }));
+}
+
+/* ---------- ventana: Anular / Anular y corregir ---------- */
+let ANU = null;
+async function pedirAnulacion(id, modo) {
+  const c = DB.comps.find(c => c.local_id === id); if (!c || c.anulado) return;
+  ANU = { id, modo: modo || "anular", tipo: c.tipo === "factura" ? "factura" : "boleta", doc: c.cliente?.numero !== "-" ? c.cliente.numero : "", nombre: c.cliente?.nombre === "CLIENTES VARIOS" ? "" : (c.cliente?.nombre || ""), dir: c.cliente?.direccion || "", mot: 1, det: "" };
+  pintarAnulacion();
+}
+function pintarAnulacion() {
+  const c = DB.comps.find(x => x.local_id === ANU.id); if (!c) return;
+  const esNV = c.tipo === "nota_venta", ncSerie = c.tipo === "factura" ? CFG.serieNCF : CFG.serieNCB;
+  const tabs = `<div class="anTabs"><button class="${ANU.modo === "anular" ? "act" : ""}" onclick="ANU.modo='anular';pintarAnulacion()">🚫 Anular</button><button class="${ANU.modo === "corregir" ? "act" : ""}" onclick="ANU.modo='corregir';pintarAnulacion()">✏️ Anular y corregir</button></div>`;
+  const cab = `<div class="anCab"><div><span class="muted">${esc(NOMC[c.tipo] || c.tipo)}</span><b>${esc(c.numero)}</b></div><div><span class="muted">Cliente</span><b>${esc(c.cliente?.nombre || "CLIENTES VARIOS")}</b><small>${esc(docLabel(c))}</small></div>
+    <div><span class="muted">Fecha</span><b>${fechaHora(new Date(c.fecha))}</b></div><div><span class="muted">Total</span><b>${S(c.total)}</b></div></div>`;
+  let cuerpo;
+  if (ANU.modo === "anular") {
+    cuerpo = `${esNV ? `<p class="muted">La nota de venta se anula (es un documento interno: no lleva nota de crédito) y se <b>devuelve al inventario</b>.</p>` :
+      `<p class="muted">Se emitirá una <b>Nota de Crédito</b> (${esc(ncSerie)}) por <b>${S(c.total)}</b> y se enviará a <b>Nubefact</b>. El pedido pasa a <b>anulado</b> y se <b>devuelve al inventario</b>.</p>
+      <label>Motivo (SUNAT)</label><div class="anMot">${MOTIVOS_NC.filter(m => m[0] !== 3 || true).map(([k, t, d]) => `<button class="${ANU.mot === k ? "act" : ""}" onclick="ANU.mot=${k};pintarAnulacion()"><b>${t}</b><small>${d}</small></button>`).join("")}</div>`}
+      <label>Explica el motivo <span style="color:var(--err)">*</span></label><textarea id="anDet" rows="2" maxlength="200" placeholder="Ej.: el cliente canceló el pedido porque demoró" oninput="ANU.det=this.value">${esc(ANU.det)}</textarea>
+      <div class="row" style="margin-top:16px"><button class="btn" onclick="cerrarModal()">Volver</button><button class="btn r" style="flex:1" onclick="confirmarAnular()">${esNV ? "Anular nota de venta" : "Emitir Nota de Crédito y anular"}</button></div>`;
+  } else {
+    const f = ANU.tipo === "factura";
+    cuerpo = `<p class="muted">${esNV ? "La nota de venta se reemplaza por una boleta o factura (sin nota de crédito)." : `Se anula <b>${esc(c.numero)}</b> con su <b>Nota de Crédito</b> y se emite el comprobante <b>nuevo</b> con los mismos platos, el mismo total y los mismos pagos. Los dos se envían a <b>Nubefact</b>.`} <b>No</b> se toca el inventario ni la caja.</p>
+      <label>Nuevo comprobante</label><div class="big2" style="margin-bottom:10px"><button class="bigb ${!f ? "act" : ""}" onclick="ANU.tipo='boleta';pintarAnulacion()">🧾 Boleta</button><button class="bigb ${f ? "act" : ""}" onclick="ANU.tipo='factura';pintarAnulacion()">🏢 Factura</button></div>
+      <div class="row"><div style="flex:1"><label>${f ? "RUC (11 dígitos)" : "DNI (8 dígitos) · opcional si es menos de S/ 700"}</label><input id="anDoc" inputmode="numeric" maxlength="${f ? 11 : 8}" value="${esc(ANU.doc)}" oninput="ANU.doc=this.value.replace(/\\D/g,'');this.value=ANU.doc" onkeydown="if(event.key==='Enter')anBuscar()"></div>
+        <button class="btn o" style="align-self:flex-end" onclick="anBuscar()">🔎 Buscar ${f ? "en SUNAT" : "en RENIEC"}</button></div>
+      <label>${f ? "Razón social" : "Nombre del cliente"}</label><input id="anNom" value="${esc(ANU.nombre)}" oninput="ANU.nombre=this.value" style="text-transform:uppercase">
+      <label>Dirección${f ? "" : " (opcional)"}</label><input id="anDir" value="${esc(ANU.dir)}" oninput="ANU.dir=this.value">
+      <label>Motivo de la corrección <span style="color:var(--err)">*</span></label><input id="anDet" maxlength="200" value="${esc(ANU.det)}" placeholder="Ej.: el cliente pidió factura con su RUC" oninput="ANU.det=this.value">
+      <div id="anMsg" class="muted" style="min-height:18px;margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="cerrarModal()">Volver</button><button class="btn p" style="flex:1" onclick="confirmarCorregir()">✏️ Anular y emitir ${f ? "factura" : "boleta"} nueva</button></div>`;
+  }
+  modal(`<h3>${ANU.modo === "anular" ? "Anular" : "Anular y corregir"} ${esc(c.numero)} <button onclick="cerrarModal()">${ico("x")}</button></h3>${tabs}${cab}${cuerpo}`, "w");
+  setTimeout(() => (ANU.modo === "corregir" ? $("#anDoc") : $("#anDet"))?.focus(), 40);
+}
+async function anBuscar() {
+  const m = $("#anMsg"); if (m) m.textContent = "Buscando…";
+  try { const r = await consultarDoc(ANU.doc, true); ANU.nombre = String(r.razon_social || r.nombre || "").toUpperCase(); ANU.dir = r.direccion || (ANU.tipo === "factura" ? "" : ANU.dir); ANU.verif = !r.deBase; pintarAnulacion();
+    $("#anMsg").innerHTML = r.deBase ? `<span style="color:#b45309">⚠️ ${esc(r.aviso || "Sin consulta")}: nombre de la base de clientes, <b>no verificado</b>. Revísalo con el cliente.</span>` : `✅ Datos de <b>${ANU.tipo === "factura" || ANU.doc.length === 11 ? "SUNAT" : "RENIEC"}</b>`; }
+  catch (e) { if ($("#anMsg")) $("#anMsg").innerHTML = `<span style="color:var(--err)">${esc(e.message)}</span>`; }
+}
+async function confirmarAnular() {
+  const c = DB.comps.find(x => x.local_id === ANU.id); if (!c) return;
+  const det = String(ANU.det || "").trim(); if (det.length < 5) { toast("Escribe el motivo de la anulación (mínimo 5 letras)"); return $("#anDet")?.focus(); }
+  const mot = MOTIVOS_NC.find(m => m[0] === ANU.mot) || MOTIVOS_NC[0];
+  if (!(await confirmar(`¿Anular <b>${esc(c.numero)}</b> por <b>${S(c.total)}</b>?<br><small>${c.tipo === "nota_venta" ? "" : esc(mot[1]) + " · "}${esc(det)}</small>`, { si: "Sí, anular", peligro: true, icono: "🚫" }))) return;
+  cerrarModal(); anularComprobante(c, c.tipo === "nota_venta" ? "ANULACIÓN DE NOTA DE VENTA" : mot[1], { codigo: mot[0], detalle: det }); render();
+}
+async function confirmarCorregir() {
+  const c = DB.comps.find(x => x.local_id === ANU.id); if (!c) return;
+  const f = ANU.tipo === "factura", doc = String(ANU.doc || "").replace(/\D/g, ""), nom = String(ANU.nombre || "").trim().toUpperCase(), det = String(ANU.det || "").trim();
+  if (f && (doc.length !== 11 || !rucValido(doc))) return toast("Para factura se necesita un RUC válido de 11 dígitos");
+  if (f && !nom) return toast("Escribe la razón social");
+  if (!f && doc && doc.length !== 8) return toast("El DNI tiene 8 dígitos");
+  if (!f && !doc && c.total >= 700) return toast("Desde S/ 700 la boleta debe llevar DNI");
+  if (det.length < 5) { toast("Escribe el motivo de la corrección"); return $("#anDet")?.focus(); }
+  if (!f && doc === (c.cliente?.numero || "") && c.tipo === "boleta" && nom === (c.cliente?.nombre || "")) return toast("Los datos son iguales al comprobante actual");
+  if (!(await confirmar(`${c.tipo === "nota_venta" ? "" : `Se anulará <b>${esc(c.numero)}</b> con su nota de crédito y `}se emitirá una <b>${f ? "factura" : "boleta"}</b> nueva por <b>${S(c.total)}</b><br>a nombre de <b>${esc(nom || "CLIENTES VARIOS")}</b>${doc ? ` (${f ? "RUC" : "DNI"} ${doc})` : ""}.`, { si: "Sí, corregir", icono: "✏️" }))) return;
+  cerrarModal(); corregirComprobante(c, { tipo: ANU.tipo, doc, nombre: nom, dir: String(ANU.dir || "").trim(), detalle: det }); render();
+}
+
+/* ---------- anular (reemplaza a la versión anterior) ---------- */
+function anularComprobante(comp, motivo, op = {}) {
+  const venta = DB.ventas.find(v => v.local_id === comp.venta_local_id), det = op.detalle ? ` — ${op.detalle}` : "";
+  comp.motivo_detalle = op.detalle || ""; comp.anuladoAt = new Date().toISOString(); comp.anuladoPor = quienCaja();
+  if (comp.tipo === "nota_venta") {
+    comp.anulado = true; comp.nubeOk = false; if (venta) venta.estado = "ANULADA";
+    if (comp.pedido_id) DB.colaV.push({ tipo: "anular", id: comp.pedido_id, motivo: `Nota de venta ${comp.numero} anulada (${motivo}${det})` });
+    saveNow(); toast(`Nota de venta ${comp.numero} anulada · se devuelve el inventario`); return sync();
+  }
+  const nc = notaCreditoDe(comp, motivo, op.codigo || 1, op.detalle);
+  if (venta) venta.estado = "ANULADA";
+  if (comp.pedido_id) DB.colaV.push({ tipo: "anular", id: comp.pedido_id, motivo: `Nota de crédito ${nc.numero} (${motivo}${det})` });
+  saveNow(); imprimirComp(nc, false); guardarCompEnCarpeta(nc);
+  toast(`Nota de crédito ${nc.numero} emitida · se envía a Nubefact · se devuelve el inventario`, 5000); sync();
+}
+function notaCreditoDe(comp, motivo, codigo, detalle) {
+  const nc = emitirComprobante("nota_credito", comp.cliente.numero === "-" ? "" : comp.cliente.numero, itemsDeComp(comp).map(i => ({ ...i })), comp.total, { ref: { tipo: comp.tipo, serie: comp.serie, correlativo: comp.correlativo, numero: comp.numero },
+    cliente: comp.cliente.nombre, direccion: comp.cliente.direccion, venta_local_id: comp.venta_local_id, pedido_id: comp.pedido_id, motivo, porConsumo: comp.porConsumo });
+  /* la NC lleva exactamente los mismos ítems que el comprobante (si fue "por consumo", también) */
+  nc.items = comp.items.map(i => ({ ...i })); nc.subtotal = comp.subtotal; nc.igv = comp.igv; nc.total = comp.total;
+  nc.cliente.tipo_doc = comp.cliente.tipo_doc; nc.tipo_nota = codigo; nc.motivo_detalle = detalle || ""; nc.mesa = comp.mesa; nc.canal = comp.canal;
+  comp.anulado = true; comp.nc = nc.numero; comp.nubeOk = false;
+  DB.comps.push(nc); DB.colaS.push({ id: nc.local_id });
+  return nc;
+}
+/* ---------- anular y corregir: NC del antiguo + comprobante nuevo ---------- */
+function corregirComprobante(comp, d) {
+  const esNV = comp.tipo === "nota_venta", cambiaTipo = !esNV && d.tipo !== comp.tipo;
+  let nc = null;
+  if (!esNV) nc = notaCreditoDe(comp, cambiaTipo ? "ANULACIÓN DE LA OPERACIÓN" : "ANULACIÓN POR ERROR EN EL RUC", cambiaTipo ? 1 : 2, d.detalle);
+  else { comp.anulado = true; comp.nubeOk = false; }
+  comp.motivo_detalle = d.detalle; comp.anuladoAt = new Date().toISOString(); comp.anuladoPor = quienCaja();
+  const nuevo = emitirComprobante(d.tipo, d.doc, itemsDeComp(comp), comp.total, { cliente: d.nombre, direccion: d.dir, venta_local_id: comp.venta_local_id, pedido_id: comp.pedido_id, pagos: comp.pagos,
+    recibido: comp.recibido, vuelto: comp.vuelto, mesa: comp.mesa, mozo: comp.mozo, canal: comp.canal, porConsumo: comp.porConsumo, propina: comp.propina });
+  nuevo.corrige = comp.numero; nuevo.motivo_detalle = d.detalle; comp.reemplazado_por = nuevo.numero;
+  DB.comps.push(nuevo); DB.colaS.push({ id: nuevo.local_id });
+  /* la venta sigue PAGADA, ahora con el comprobante nuevo */
+  const v = DB.ventas.find(x => x.local_id === comp.venta_local_id); if (v) { v.comp_id = nuevo.local_id; v.estado = "PAGADA"; }
+  if (comp.pedido_id && !CFG.prueba) DB.colaV.push({ tipo: "patch", id: comp.pedido_id, data: { comprobante: `${NOMC[nuevo.tipo]} ${nuevo.numero}${d.doc ? ` ${d.tipo === "factura" ? "RUC" : "DNI"} ${d.doc}` : ""}${d.nombre ? " - " + d.nombre : ""} (corrige ${comp.numero})`, comprobante_numero: nuevo.numero } });
+  if (d.doc) guardarCliente({ doc: d.doc, nombre: d.nombre, dir: d.dir });
+  saveNow();
+  if (nc) { imprimirComp(nc, false); guardarCompEnCarpeta(nc); }
+  imprimirComp(nuevo, false); guardarCompEnCarpeta(nuevo);
+  toast(`✅ ${nc ? `Nota de crédito ${nc.numero} + ` : ""}${NOMC[nuevo.tipo]} ${nuevo.numero} emitidas${esNV ? "" : " · se envían a Nubefact"}`, 6000);
+  sync();
+  setTimeout(() => { if (typeof verComp === "function") verComp(nuevo.local_id); }, 400);
+}
+function quienCaja() { return (DB.caja.abierta && DB.caja.cajero) || (SES?.user?.email || "").split("@")[0] || "Caja"; }
+
+/* ---------- historial en la nube (Admin) ---------- */
+function compNube(c) {
+  const v = DB.ventas.find(x => x.local_id === c.venta_local_id);
+  return { ...c, caja: CFG.caja || "", telefono: telN(v?.tel) || "", estado: c.estado, emisor: { ruc: CFG.ruc, razon: CFG.razon, comercial: CFG.comercial, direccion: CFG.direccion, telefono: CFG.telefono, regimen: CFG.regimen || "" } };
+}
+let NUBE_FALTA = false;
+async function subirCompsNube() {
+  if (CFG.prueba || NUBE_FALTA || !navigator.onLine) return;
+  const tok = typeof MZT === "function" ? MZT() : ""; if (!SES && !tok) return;
+  const desde = Date.now() - 120 * 86400000;
+  const L = DB.comps.filter(c => c.nubeOk !== true && !c.prueba && new Date(c.fecha).getTime() > desde).slice(0, 25);
+  for (const c of L) {
+    try { await sb("/rest/v1/rpc/pos_comp_guardar", { method: "POST", body: { p_token: tok || "", p_c: compNube(c) } }); c.nubeOk = true; }
+    catch (e) { if (/pos_comp_guardar|PGRST202|Could not find the function/i.test(e.message) || e.status === 404) NUBE_FALTA = true; break; }
+  }
+  if (L.length) saveDB();
+}
+setInterval(subirCompsNube, 45000); setTimeout(subirCompsNube, 15000);
+
+/* =====================================================================
+   CARPETA DE COMPROBANTES EN ESTA PC (Chrome / Edge)
+   ===================================================================== */
+const CarpetaDB = {
+  abrir: () => new Promise(res => { try { const r = indexedDB.open("otosan_carpeta", 1); r.onupgradeneeded = () => r.result.createObjectStore("h"); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }),
+  async get(k) { const db = await this.abrir(); if (!db) return null; return new Promise(res => { const q = db.transaction("h", "readonly").objectStore("h").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); },
+  async set(k, v) { const db = await this.abrir(); if (!db) return false; return new Promise(res => { const t = db.transaction("h", "readwrite"); if (v == null) t.objectStore("h").delete(k); else t.objectStore("h").put(v, k); t.oncomplete = () => res(true); t.onerror = () => res(false); }); }
+};
+let CARPETA = null, CARPETA_OK = false;
+const carpetaSoportada = () => typeof window.showDirectoryPicker === "function";
+async function carpetaCargar() {
+  if (!carpetaSoportada()) return;
+  CARPETA = await CarpetaDB.get("dir");
+  if (CARPETA) { try { CARPETA_OK = (await CARPETA.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { CARPETA_OK = false; } }
+  pintarAvisoCarpeta();
+}
+async function carpetaElegir() {
+  if (!carpetaSoportada()) return toast("Este navegador no deja elegir carpetas. Abre el POS en Google Chrome o Microsoft Edge.", 6000);
+  try {
+    const h = await window.showDirectoryPicker({ id: "otosan-comprobantes", mode: "readwrite", startIn: "documents" });
+    CARPETA = h; CARPETA_OK = true; await CarpetaDB.set("dir", h); CFG.carpetaNombre = h.name; saveCfg();
+    toast(`✅ Los comprobantes se guardarán en la carpeta «${h.name}»`, 5000); pintarAvisoCarpeta(); render();
+  } catch (e) { if (e.name !== "AbortError") toast("No se pudo usar esa carpeta: " + e.message, 6000); }
+}
+async function carpetaQuitar() {
+  if (!(await confirmar("¿Dejar de guardar los comprobantes en la carpeta? Volverán a ir a Descargas.", { si: "Sí, quitar" }))) return;
+  CARPETA = null; CARPETA_OK = false; await CarpetaDB.set("dir", null); CFG.carpetaNombre = ""; saveCfg(); pintarAvisoCarpeta(); render();
+}
+async function carpetaPermiso() {
+  if (!CARPETA) return false;
+  try { CARPETA_OK = (await CARPETA.queryPermission({ mode: "readwrite" })) === "granted" || (await CARPETA.requestPermission({ mode: "readwrite" })) === "granted"; }
+  catch (e) { CARPETA_OK = false; }
+  pintarAvisoCarpeta(); if (CARPETA_OK) { toast(`📁 Guardando en «${CARPETA.name}»`); pendientesCarpeta(); }
+  return CARPETA_OK;
+}
+/* después de reiniciar la PC, Chrome pide permiso otra vez: un botón pequeño abajo lo da con un clic */
+function pintarAvisoCarpeta() {
+  let b = $("#carpAviso");
+  if (!(CARPETA && !CARPETA_OK)) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("button"); b.id = "carpAviso"; b.className = "carpAviso"; b.onclick = carpetaPermiso; document.body.appendChild(b); }
+  b.innerHTML = `📁 Toca para guardar los comprobantes en «${esc(CARPETA.name)}»`;
+}
+const nombreArchivo = s => String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#%&{}$!'@+`=]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+function archivoComp(c) { return `${hoy(c.fecha)} ${c.numero} ${nombreArchivo(c.cliente?.nombre && c.cliente.nombre !== "CLIENTES VARIOS" ? c.cliente.nombre : "")}`.trim(); }
+async function carpetaEscribir(sub, nombre, blob) {
+  if (!CARPETA || !CARPETA_OK) return false;
+  try {
+    let d = CARPETA; for (const s of sub) d = await d.getDirectoryHandle(s, { create: true });
+    const f = await d.getFileHandle(nombre, { create: true }), w = await f.createWritable(); await w.write(blob); await w.close(); return true;
+  } catch (e) { console.warn("carpeta", e); if (/NotAllowed|permission|SecurityError/i.test(e.name + " " + e.message)) { CARPETA_OK = false; pintarAvisoCarpeta(); } return false; }
+}
+/* guarda el PDF (y el XML / CDR cuando Nubefact los devuelve) del comprobante en la carpeta */
+async function guardarCompEnCarpeta(c) {
+  if (!c || !CARPETA || !CARPETA_OK) return false;
+  c.carpeta = c.carpeta || {};
+  const sub = [String(hoy(c.fecha)).slice(0, 7)], base = archivoComp(c);
+  if (!c.carpeta.pdf) { try { const b = await pdfComprobante(c); if (b && await carpetaEscribir(sub, base + ".pdf", b)) c.carpeta.pdf = true; } catch (e) { console.warn(e); } }
+  for (const [k, ext] of [["xml", ".xml"], ["cdr", "-CDR" + (/\.zip(\?|$)/i.test(c.cdr || "") ? ".zip" : ".xml")]]) {
+    if (!c[k] || c.carpeta[k]) continue;
+    try { const r = await fetch(c[k]); if (r.ok && await carpetaEscribir(sub, base + ext, await r.blob())) c.carpeta[k] = true; } catch (e) { /* el PSE no deja descargar desde el navegador: se queda el enlace */ }
+  }
+  saveDB(); return !!c.carpeta.pdf;
+}
+/* comprobantes de hoy que aún no están en la carpeta (p. ej. después de dar permiso) */
+async function pendientesCarpeta() {
+  if (!CARPETA_OK) return;
+  const h = hoy(new Date()), L = DB.comps.filter(c => hoy(c.fecha) === h && (!c.carpeta?.pdf || (c.xml && !c.carpeta?.xml))).slice(-40);
+  for (const c of L) await guardarCompEnCarpeta(c);
+}
+setInterval(pendientesCarpeta, 60000);
+/* al cobrar, el comprobante se guarda solo en la carpeta */
+const _trasCobro0 = trasCobro;
+trasCobro = function (comp, cob) { _trasCobro0(comp, cob); setTimeout(() => guardarCompEnCarpeta(comp), 400); };
+/* "PDF con logo": si hay carpeta se guarda ahí en vez de Descargas */
+const _descargarPDF0 = descargarPDF;
+descargarPDF = async function (id) {
+  const c = DB.comps.find(x => x.local_id === id);
+  if (c && CARPETA && (CARPETA_OK || await carpetaPermiso())) { c.carpeta = { ...(c.carpeta || {}), pdf: false }; if (await guardarCompEnCarpeta(c)) return toast(`📁 Guardado en «${CARPETA.name}/${String(hoy(c.fecha)).slice(0, 7)}»`); }
+  return _descargarPDF0(id);
+};
+function tarjetaCarpeta() {
+  const sop = carpetaSoportada();
+  return `<div class="card" style="margin-top:14px"><h2>📁 Carpeta de comprobantes en esta PC</h2>
+    <p class="muted">Cada boleta, factura, nota de crédito y nota de venta se guarda <b>sola</b> en esta carpeta (PDF y, cuando Nubefact lo entrega, XML y CDR), ordenada por mes: <code>2026-12/2026-12-15 B001-00000012 CLIENTE.pdf</code>. Ya no va a "Descargas".</p>
+    ${!sop ? `<div class="alert err">Este navegador no permite elegir carpetas. Abre el POS en <b>Google Chrome</b> o <b>Microsoft Edge</b>.</div>` :
+      CARPETA ? `<div class="tgl"><div><b>📁 ${esc(CARPETA.name)}</b><span class="muted">${CARPETA_OK ? "✅ Guardando aquí" : "⚠️ Chrome pide permiso otra vez (pasa al reiniciar la PC)"}</span></div>
+        <div class="row" style="gap:6px">${CARPETA_OK ? "" : `<button class="btn g sm" onclick="carpetaPermiso().then(()=>render())">Dar permiso</button>`}<button class="btn o sm" onclick="carpetaElegir()">Cambiar carpeta</button><button class="btn sm" onclick="carpetaQuitar()">Quitar</button></div></div>
+        ${CARPETA_OK ? `<button class="btn sm o" style="margin-top:8px" onclick="pendientesCarpeta().then(()=>toast('Comprobantes de hoy guardados'))">Guardar ahora los comprobantes de hoy</button>` : ""}` :
+      `<button class="btn p" onclick="carpetaElegir()">📁 Elegir carpeta…</button><span class="muted" style="margin-left:8px">Ej.: Documentos\\Otosan\\Comprobantes</span>`}</div>`;
+}
+carpetaCargar();
 
 /* =====================================================================
    GESTIÓN DE IMPRESIÓN — Impresoras / Área donde se prepara / Comprobantes / Precuentas
