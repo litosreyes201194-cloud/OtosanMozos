@@ -7656,7 +7656,7 @@ function modalGuarniciones(p, gs) {
   const im = CFG.app.mostrarImagenes ? pImg(p) : "";
   const pint = () => {
     const enTaper = (sal ? sel.llevar : (o && (o.canal === "recojo" || o.canal === "delivery"))) && tp > 0;   /* recojo y delivery: el taper va siempre */
-    const taperU = enTaper && conTaper ? tp : 0, tpG = g => enTaper && esPorcion(g.nombre) ? tp : 0;   /* cada porción lleva su taper */
+    const taperU = enTaper && conTaper ? tp : 0, tpG = g => enTaper && guarTaperG(g) ? tp : 0;   /* cada porción lleva su taper */
     const total = r2((pPrecio(p) + (sel.ob ? sel.ob.precio : 0) + modsT() + taperU) * cant + Object.values(sel.op).reduce((a, x) => a + (x.precio + tpG(x)) * x.q, 0));   /* acompañamientos: cantidad total */
     modal(`<div class="ag-hd">${im ? `<img src="${esc(cld(im))}" onerror="this.remove()">` : `<div class="ag-ph">🍜</div>`}<div class="ag-tt"><h3>${esc(p.nombre)}</h3><span>${S(pPrecio(p) + taperU)}${taperU ? ` <small class="prTp" style="display:inline">incluye taper ${S(taperU)}</small>` : ""}</span></div><button class="ag-x" onclick="cerrarModal()">${ico("x")}</button></div>
       <div class="ag-bd">
@@ -9172,7 +9172,12 @@ function tpV(p) { const o = ORDEN; if (!o || !(o.canal === "recojo" || o.canal =
 const pPrecioV = p => r2(pPrecio(p) + tpV(p));
 /* cada porción de acompañamiento (Porción de Chaufa, de Arroz…) va en su propio taper */
 const esPorcion = n => /porci[oó]n/i.test(String(n || ""));
-function nPorc(i) { try { return desglose(i).ex.filter(x => !x.mod && esPorcion(x.n)).reduce((a, x) => a + (x.q || 1), 0); } catch (e) { return 0; } }
+/* cada guarnición aparte va en su propio taper: las "Porción de…" siempre y cualquier otra guarnición con precio
+   (papas, wantán…). No llevan: cremas, salsas, bebidas ni el acompañamiento obligatorio (va en el taper del plato) */
+const NO_TAPER_G = /crema|salsa|\baj[ií]\b|mayonesa|ketchup|bebida|gaseosa|refresco|jugo|chicha|limonada|agua|inca|coca/i;
+const guarTaperG = g => !!g && g.tipo !== "Obligatoria" && (esPorcion(g.nombre) || (Number(g.precio) > 0 && !NO_TAPER_G.test(g.nombre)));
+function nPorc(i) { try { const p = prodById(i.producto_id), ob = new Set((p ? guarnicionesDe(p) : []).filter(g => g.tipo === "Obligatoria").map(g => plain(g.nombre)));
+  return desglose(i).ex.filter(x => !x.mod && !ob.has(plain(x.n)) && (esPorcion(x.n) || (x.t > 0 && !NO_TAPER_G.test(x.n)))).reduce((a, x) => a + (x.q || 1), 0); } catch (e) { return 0; } }
 function aplicarTaper(o) {
   if (!o) return; const tp = precioTaper();
   o.items.forEach(i => { const v = tp > 0 && llevaTaper(o, i) ? r2(tp * (1 + nPorc(i))) : 0; if ((i.taper || 0) !== v) i.taper = v; });
