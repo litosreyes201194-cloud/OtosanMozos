@@ -468,6 +468,30 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .ecAt button.act{background:#0f172a;border-color:#0f172a;color:#fff}
 .ecPP{margin-top:10px;padding:10px 12px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px;display:flex;flex-direction:column;gap:8px}.ecPP span{display:block;font-size:12.5px}
 .ecPP select{flex:0 0 130px}
+
+/* ===== tarjetas de recojo / delivery (rediseño) ===== */
+.oc{border:1px solid #e5e9f0;border-left-width:5px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.05)}
+.oc .ocH{align-items:center}.oc .ocH .ocTot{margin-left:auto}.ocH2{display:flex;align-items:center;gap:10px;margin-top:2px}.ocH2 .ocT{flex:1;min-width:0}.ocT b{font-size:16px;line-height:1.25}.ocT small{display:flex;align-items:center;gap:4px;font-size:12.5px;margin-top:1px}
+.ocMed{display:inline-flex;align-items:center;gap:4px}.ocMed .mIco{width:15px;height:15px;padding:0;border-radius:0;background:none}.ocMed .m-whatsapp{color:#16a34a}.ocMed .m-llamada{color:#1e3a8a}.ocMed .m-persona{color:#b91c1c}
+.ocTot{font-size:19px;line-height:1.1}
+.ocSt{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:.2px;padding:3px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap}
+.ocSt.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}.ocSt.late{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.ocSt.cam{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.ocB{gap:5px}.ocL{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#475569}.ocL b{color:#0f172a}
+.oci{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:#94a3b8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ocTom{display:inline-flex;align-items:center;gap:5px}.ocTom:not(:first-child){margin-left:6px;padding-left:8px;border-left:1px solid #e2e8f0}
+.ocDir{display:flex;gap:8px;align-items:flex-start;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:13px}.ocDir .oci{margin-top:2px;stroke:#dc2626}
+.ocDir>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ocDir b{color:#0f172a;line-height:1.3}.ocDir small{color:#64748b;display:flex;align-items:center;gap:4px}.ocDir small .oci{width:13px;height:13px;flex-basis:13px;stroke:#64748b;margin:0}
+.ocDir a{font-size:12px;font-weight:800;color:var(--az);text-decoration:none;white-space:nowrap;padding:3px 8px;border-radius:8px;background:#eff6ff}
+.ocP{padding:8px 10px;display:flex;flex-direction:column;gap:4px}.ocPi{display:flex;gap:6px;align-items:baseline;line-height:1.35}.ocPi .q{font-weight:900;color:#0f172a;min-width:22px}.ocPi .n{flex:1;min-width:0;color:#1e293b}
+.ocPi .n small{display:block;font-size:12px;color:#64748b}.ocMas{font-size:12px;font-weight:700;color:#64748b;padding-top:2px}
+.ocDet{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:1px solid #dbe3ee;background:#fff;color:#334155;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer}
+.ocDet:hover{border-color:var(--az);color:var(--az)}.ocDet .oci{width:14px;height:14px;flex-basis:14px}.ocDet span{background:#eef2f7;border-radius:999px;padding:0 7px;font-size:11px;font-weight:800}
+.mdDet{max-width:520px}.dpL{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto;padding-right:2px}
+.dpI{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#fff}.dpR{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dpQ{font-weight:900;color:var(--az2);min-width:26px}.dpN{flex:1;font-size:15px}.dpP{font-size:15px;white-space:nowrap}
+.dpS{margin:6px 0 0 26px;display:flex;flex-direction:column;gap:3px;font-size:13px;color:#475569}.dpT{display:inline-block;margin-top:3px;margin-right:4px;font-size:11.5px;font-weight:800;color:#1d4ed8;background:#eff6ff;border-radius:999px;padding:2px 8px}.dpT.ct{color:#047857;background:#ecfdf5}
+.dpNo{font-size:12.5px;color:#92400e;background:#fffbeb;border-radius:8px;padding:4px 8px;margin-top:3px}
+.dpTot{margin-top:10px;border-top:2px solid #0f172a;padding-top:8px;display:flex;flex-direction:column;gap:4px;font-size:14px}.dpG{font-size:18px;font-weight:900}.dpX{color:#475569}
 </style>
 </head>
 <body>
@@ -7928,19 +7952,31 @@ function vLista(canal) {
   filtrarLista();
 }
 /* tarjeta de recojo / delivery: ARRIBA todos los datos y el pedido · ABAJO todos los botones */
+const OCI = {
+  tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  usr: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  clk: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  casa: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  moto: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-6h3M9 11h4M15 6h3l1 5"/>',
+  lst: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>' };
+const oci = k => `<svg class="oci" viewBox="0 0 24 24">${OCI[k]}</svg>`;
 function tarjetaOrden(o) {
-  let cls = "", datos = "", estados = ""; const listoK = ordenLista(o.id), c = o.cliente || {};
+  let cls = "", datos = "", estados = "", pill = ""; const listoK = ordenLista(o.id), c = o.cliente || {};
   if (o.canal === "recojo" && o.recojo?.hora) {
     const mn = Math.round((new Date(o.recojo.hora) - Date.now()) / 60000), lst = o.listo || listoK;
     cls = lst ? "lista" : mn < 0 ? "late" : o.recojo.tipo === "programado" ? "prog" : "";
-    datos += `<div class="ocL">⏰ ${o.recojo.tipo === "programado" ? "Programado" : "Inmediato"} · recoge a las <b>${hora(o.recojo.hora)}</b> <span class="cd ${mn < 0 && !lst ? "late" : ""}">${lst ? "✅ LISTO" : mn < 0 ? `Atrasado ${-mn} min` : `Faltan ${mn} min`}</span></div>`;
+    pill = lst ? '<span class="ocSt ok">● Listo</span>' : mn < 0 ? `<span class="ocSt late">Atrasado ${-mn} min</span>` : `<span class="ocSt">Faltan ${mn} min</span>`;
+    datos += `<div class="ocL">${oci("clk")}<span>${o.recojo.tipo === "programado" ? "Programado" : "Inmediato"} · recoge a las <b>${hora(o.recojo.hora)}</b></span></div>`;
   }
   if (o.canal === "recojo" && o.items.length) { const er = estRec(o), idx = REC_EST.findIndex(x => x[0] === er);
     estados = `<div class="steps">${REC_EST.map(([k, l], n) => `<button type="button" class="${er === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoRec('${o.id}','${k}')">${n < idx ? "✓ " : ""}${l}</button>`).join("")}</div>`; }
   if (o.canal === "delivery") {
     const est = estDel(o); cls = est === "en_camino" ? "prog" : est === "listo" ? "lista" : "";
-    datos += `<div class="ocL">📍 <b>${esc(c.dir || "—")}</b>${c.ref ? " · " + esc(c.ref) : ""}${mapaLink(c) ? ` <a target="_blank" href="${esc(mapaLink(c))}">Ver mapa ›</a>` : ""}</div>${c.refCasa ? `<div class="ocL">🏠 ${esc(c.refCasa)}</div>` : ""}
-      <div class="ocL">🛵 ${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" : "Sin motorizado"} · envío ${S(o.delivery?.costo || 0)} · ${mins(o.creado)} min</div>`;
+    const lb = (DEL_EST.find(x => x[0] === est) || [, ""])[1];
+    pill = lb ? `<span class="ocSt ${est === "listo" ? "ok" : est === "en_camino" ? "cam" : ""}">${est === "listo" ? "● " : ""}${lb}</span>` : "";
+    datos += `<div class="ocDir">${oci("pin")}<div><b>${esc(c.dir || "Sin dirección")}</b>${c.ref ? `<small>${esc(c.ref)}</small>` : ""}${c.refCasa ? `<small>${oci("casa")} ${esc(c.refCasa)}</small>` : ""}</div>${mapaLink(c) ? `<a target="_blank" href="${esc(mapaLink(c))}" onclick="event.stopPropagation()">Mapa ›</a>` : ""}</div>
+      <div class="ocL">${oci("moto")}<span>${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" : '<span class="muted">Sin motorizado</span>'} · envío ${S(o.delivery?.costo || 0)} · hace ${mins(o.creado)} min</span></div>`;
     if (o.items.length) estados = `<div class="steps">${DEL_EST.map(([k, l], n) => { const idx = DEL_EST.findIndex(x => x[0] === est); return `<button type="button" class="${est === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoDel('${o.id}','${k}')">${n < idx ? "✓ " : ""}${l}</button>`; }).join("")}</div>`;
     if (o.motoDebe && o.delivery?.motorizado) datos += `<div class="ocL" style="color:#b45309;font-weight:700">💰 Cobra después: ${esc(o.delivery.motorizado)} paga al volver</div>`;
   }
@@ -7949,14 +7985,17 @@ function tarjetaOrden(o) {
   if (esp) { const mn = mins(o.confEnviada || o.creado); cls = mn >= 15 ? "late" : "prog";
     alerta = `<div class="alert ${mn >= 15 ? "err" : ""}" style="margin:6px 0 0">⏳ ${esAdicional(o) && o.confirmacion !== "enviada" ? "Platos adicionales sin confirmar: manda la cuenta actualizada." : o.confirmacion === "enviada" ? `Cuenta enviada por WhatsApp hace ${mn} min. Esperando que el cliente confirme.` : "Aún no se confirma con el cliente. No está en cocina."}</div>`;
     acciones = `<div class="row"><button class="btn sm" style="color:var(--err)" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');noAcepto()">No aceptó</button><button class="btn sm g" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');enviarCuentaWA()">💬 Cuenta</button><button class="btn sm p" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');aceptoPedir()">✓ Aceptó · a cocina</button></div>`; }
-  const est = o.canal === "delivery" ? estDel(o) : "";
+  const MAXV = 3, nPl = o.items.reduce((a, i) => a + (Number(i.cantidad) || 0), 0), vis = o.items.slice(0, MAXV), resto = o.items.length - vis.length;
+  const med = o.medio && MEDIOS[o.medio] ? (typeof medIco === "function" ? `<span class="ocMed">${medIco(o.medio)}${esc(MEDIOS[o.medio][0])}</span>` : MEDIOS[o.medio][0] + " " + MEDIOS[o.medio][1]) : "";
   return `<div class="oc ${cls}" data-cod="${esc(codNorm(o.codigo))}" data-q="${esc(plain([o.codigo, codNorm(o.codigo), codOrden(o), o.nro, "n" + o.nro, "#" + o.num, o.num, o.pedidoId, c.nombre, c.tel, c.dir, c.ref, c.refCasa, c.geo, o.comp].filter(Boolean).join(" ")))}" data-nro="${o.nro || ""}" data-num="${o.num}">
-    <div class="ocH"><span class="ocC">${esc(codOrden(o))}</span>${o.codigo ? `<span class="ocCod" title="Código del pedido">${esc(o.codigo)}</span>` : ""}<div class="ocT"><b>${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))}</b><small>${o.nro ? "Orden N° " + o.nro + " · " : ""}${o.medio && MEDIOS[o.medio] ? MEDIOS[o.medio][0] + " " + MEDIOS[o.medio][1] : ""}${o.adicionalDe ? " · Adic. de N° " + esc(o.adicionalDe) : ""}</small></div><span class="ocTot">${S(totalOrden(o))}</span></div>
+    <div class="ocH"><span class="ocC">${esc(codOrden(o))}</span>${o.codigo ? `<span class="ocCod" title="Código del pedido">${esc(o.codigo)}</span>` : ""}<span class="ocTot">${S(totalOrden(o))}</span></div>
+    <div class="ocH2"><div class="ocT"><b>${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))}</b><small>${o.nro ? "Orden N° " + o.nro + " · " : ""}${med}${o.adicionalDe ? " · Adic. de N° " + esc(o.adicionalDe) : ""}</small></div>${pill}</div>
     <div class="ocB">
-      ${c.tel || o.tomadoPor ? `<div class="ocL">${c.tel ? "📞 " + esc(c.tel) : ""}${c.tel && o.tomadoPor ? " · " : ""}${o.tomadoPor ? "tomó: " + esc(o.tomadoPor) : ""}</div>` : ""}${datos}
-      <div class="ocP">${o.items.map(i => `<div>${i.cantidad > (i.enviado || 0) && i.enviado ? `<b style="color:var(--warn)">${i.cantidad}× ${esc(i.nombre)} (+${i.cantidad - i.enviado} sin confirmar)</b>` : `<b>${i.cantidad}×</b> ${esc(i.nombre)}`}${i.extras ? `<small> · ${esc(i.extras.replace(/\s*\(\+S\/[^)]*\)/g, ""))}</small>` : ""}</div>`).join("") || '<span class="muted">Sin platos</span>'}</div>
+      ${c.tel || o.tomadoPor ? `<div class="ocL">${c.tel ? oci("tel") + `<span>${esc(c.tel)}</span>` : ""}${o.tomadoPor ? `<span class="ocTom">${oci("usr")}${esc(o.tomadoPor)}</span>` : ""}</div>` : ""}${datos}
+      <div class="ocP">${vis.map(i => `<div class="ocPi">${i.cantidad > (i.enviado || 0) && i.enviado ? `<b style="color:var(--warn)">${i.cantidad}× ${esc(i.nombre)} (+${i.cantidad - i.enviado} sin confirmar)</b>` : `<span class="q">${i.cantidad}×</span><span class="n">${esc(i.nombre)}${i.extras ? `<small>${esc(i.extras.replace(/\s*\(\+S\/[^)]*\)/g, ""))}</small>` : ""}</span>`}</div>`).join("") || '<span class="muted">Sin platos</span>'}${resto > 0 ? `<div class="ocMas">+ ${resto} plato${resto === 1 ? "" : "s"} más…</div>` : ""}</div>
+      ${o.items.length ? `<button type="button" class="ocDet" onclick="event.stopPropagation();detallePlatos('${o.id}')">${oci("lst")}Detalle de platos <span>${nPl}</span></button>` : ""}
       ${cremasTxt(o) ? `<div class="ocL"><i>Cremas: ${esc(cremasTxt(o))}</i></div>` : ""}
-      <div style="margin-top:4px">${o.entregado && !o.pagado ? `<span class="chip e">FALTA PAGAR · ${esc(o.delivery?.motorizado || "")} DEBE ${S(r2(totalOrden(o) - (o.anticipos?.length ? pagadoAnt(o) : 0)))}</span>` : o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
+      <div>${o.entregado && !o.pagado ? `<span class="chip e">FALTA PAGAR · ${esc(o.delivery?.motorizado || "")} DEBE ${S(r2(totalOrden(o) - (o.anticipos?.length ? pagadoAnt(o) : 0)))}</span>` : o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
       ${o.notaPago ? `<div class="notapago">📝 ${esc(o.notaPago)}</div>` : ""}${alerta}
     </div>
     <div class="ocF">${estados}${acciones}
@@ -7968,6 +8007,25 @@ function tarjetaOrden(o) {
         ${o.pagado ? "" : `<button class="btn sm p" onclick="irPago('${o.id}')" ${o.items.length && !pend ? "" : "disabled"}>Pagar</button>`}</div>
       ${enCocina && !pend && !estados && !o.entregado ? `<button class="btn g ocE" onclick="entregarYa('${o.id}')">✓ Entregado</button>` : ""}
     </div></div>`;
+}
+/* ventana "Detalle de platos": cada plato con su precio, guarniciones, taper, notas y el total */
+function detallePlatos(id) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return; const c = o.cliente || {}, tot = totalOrden(o), pa = o.anticipos?.length ? pagadoAnt(o) : 0;
+  const nPl = o.items.reduce((a, i) => a + (Number(i.cantidad) || 0), 0);
+  const filas = o.items.map(i => { const d = desglose(i), q = Number(i.cantidad) || 1, tp = Number(i.taper || 0);
+    return `<div class="dpI"><div class="dpR"><span class="dpQ">${q}×</span><b class="dpN">${esc(i.nombre)}</b><b class="dpP">${S(lineTot(i))}</b></div>
+      <div class="dpS">${d.conPrecio || tp ? `<div class="dpR"><span>Plato${q > 1 ? ` · ${S(d.base)} c/u` : ""}</span><span>${S(r2(d.base * q))}</span></div>` : ""}
+        ${d.ex.map(x => `<div class="dpR"><span>+ ${x.q * q > 1 ? x.q * q + "× " : ""}${esc(x.n)}</span><span>${x.t ? S(r2(x.t * q)) : "Incluido"}</span></div>`).join("")}
+        ${tp ? `<div class="dpR"><span>🥡 Taper${Math.round(tp * q / (precioTaper() || tp)) > 1 ? " ×" + Math.round(tp * q / (precioTaper() || tp)) : ""}</span><span>${S(r2(tp * q))}</span></div>` : ""}
+        ${i.desc ? `<div class="dpR" style="color:#b91c1c"><span>Descuento</span><span>-${S(i.desc)}</span></div>` : ""}
+        ${i.llevar ? '<span class="dpT">🥡 Para llevar</span>' : ""}${i.cortesia ? '<span class="dpT ct">Cortesía</span>' : ""}${i.nota ? `<div class="dpNo">📝 ${esc(i.nota)}</div>` : ""}</div></div>`; }).join("");
+  const env = o.canal === "delivery" && Number(o.delivery?.costo) ? `<div class="dpR dpX"><span>🛵 Delivery</span><span>${S(o.delivery.costo)}</span></div>` : "";
+  modal(`<h3>Detalle de platos <button onclick="cerrarModal()">${ico("x")}</button></h3>
+    <p class="muted" style="margin:-4px 0 10px">${esc(codOrden(o))}${o.codigo ? " · " + esc(o.codigo) : ""} · ${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))} · ${nPl} plato${nPl === 1 ? "" : "s"}</p>
+    <div class="dpL">${filas || '<p class="muted">Sin platos</p>'}</div>
+    <div class="dpTot">${env}<div class="dpR dpG"><span>TOTAL</span><span>${S(tot)}</span></div>
+      ${o.pagado ? `<div class="dpR" style="color:#047857"><span>Pagado ${esc(o.comp || "")}</span><span>✓</span></div>` : pa ? `<div class="dpR" style="color:#047857"><span>Ya pagó</span><span>${S(pa)}</span></div><div class="dpR" style="color:#b91c1c;font-weight:800"><span>Falta cobrar</span><span>${S(r2(tot - pa))}</span></div>` : ""}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cerrar</button>${o.pagado ? "" : `<button class="btn p" onclick="cerrarModal();abrirOrden('${o.id}')">Abrir pedido</button>`}</div>`, "mdDet");
 }
 let HQ = "";
 function vEntregados(m) {
