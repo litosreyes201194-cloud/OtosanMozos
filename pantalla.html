@@ -9759,7 +9759,7 @@ const enPersona = (o, cobro) => {
 };
 const esLlevarD = o => ["recojo", "delivery", "rapida"].includes(o?.canal);
 let _dispVisto = false;
-const itemsDisp = its => its.map(i => ({ q: i.q, n: i.n, x: i.extras || "", ll: !!i.ll, t: r2(i.t) }));
+const itemsDisp = its => its.map(i => ({ q: i.q, n: i.n, x: i.extras || "", ll: !!i.ll, dv: i.n === "Servicio de delivery", t: r2(i.t) }));
 try { _dispBC = new BroadcastChannel("oto_pos_disp"); } catch (e) {}
 /* la pantalla del cliente recibe el estado por 3 caminos: misma PC (localStorage + BroadcastChannel) y por internet (otra PC o tablet) */
 function pubCliente(st) {
@@ -9786,7 +9786,7 @@ function estadoCliente() {
   }
   if (VIEW === "orden" && ORDEN && ORDEN.items.length && enPersona(ORDEN)) {
     _dispVisto = true;
-    return { modo: "pedido", llevar: esLlevarD(ORDEN), titulo: etiquetaOrden(ORDEN), items: ORDEN.items.map(i => ({ q: i.cantidad, n: i.nombre, x: i.extras || "", ll: !!i.llevar, t: r2(lineTot(i)) })), total: totalOrden(ORDEN) };
+    return { modo: "pedido", llevar: esLlevarD(ORDEN), titulo: etiquetaOrden(ORDEN), items: ORDEN.items.map(i => ({ q: i.cantidad, n: i.nombre, x: i.extras || "", ll: !!i.llevar, t: r2(lineTot(i)) })).concat(ORDEN.canal === "delivery" && Number(ORDEN.delivery?.costo) ? [{ q: 1, n: "Servicio de delivery", dv: true, t: r2(Number(ORDEN.delivery.costo)) }] : []), total: totalOrden(ORDEN) };
   }
   if (VIEW !== "exito") _dispVisto = false;
   return { modo: "idle" };
@@ -9864,6 +9864,7 @@ function iniciarPantallaCliente() {
     const qrCarta = () => { const u = st.carta || urlCarta(); const src = qrDataURL(u); return src ? `<div class="qc"><div class="qcb"><img src="${src}" style="image-rendering:pixelated"></div><div><b>📱 Escanea aquí</b><span>para ver la carta</span></div></div>` : ""; };
     /* cada plato con SU precio y debajo cada guarnición con el suyo: así el cliente entiende el total */
     const lista = (its) => its.map(i => {
+      if (i.dv) return `<div class="r"><div class="rw"><span class="nm1">🛵 Delivery</span><b>${S2(i.t)}</b></div></div>`;
       const q = Number(i.q) || 1, ex = String(i.x || "").split(/\s*[,;·]\s*(?![^(]*\))/).filter(Boolean).map(t => { const m = t.match(/\(\+\s*S\/\s*([\d.]+)\)/); return { n: t.replace(/\s*\(\+\s*S\/\s*[\d.]+\)/, "").trim(), p: m ? r2(Number(m[1]) * q) : 0 }; });
       const base = r2(Number(i.t) - ex.reduce((a, e) => a + e.p, 0));
       return `<div class="r"><div class="rw"><span class="nm1">${q} × ${esc(i.n)}${i.ll ? ' <span class="chip ll">🥡 Para llevar</span>' : ""}</span><b>${S2(base)}</b></div>
