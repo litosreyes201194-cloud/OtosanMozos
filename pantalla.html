@@ -7205,8 +7205,8 @@ function modalEnCamino(o) {
     <label>Detalle para el motorizado (opcional)</label>
     <div class="ecAt">${["💵 Paga con efectivo", "📱 Paga con Yape", "📲 Paga con Plin", "💳 Paga con tarjeta (pedir el POS a Otosan)", "🪙 Llevar sencillo"].map(t => `<button type="button" data-at="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <textarea id="ecD" rows="2" placeholder="Toca un atajo o escribe: tocar el timbre 2 veces…"></textarea>
-    <div class="alert info" style="margin-top:8px">Con 💬 se abre WhatsApp con los datos del cliente, la dirección, el mapa, los platos y cuánto cobrar.</div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="ecSolo">Solo marcar en camino</button><button class="btn g" id="ecWa" style="flex:1.4">💬 Enviar por WhatsApp y marcar en camino</button></div>`);
+    <div class="alert info" style="margin-top:8px">Con ${waI()} <b>WhatsApp</b> se abre el chat del motorizado con los datos del cliente, la dirección, el mapa, los platos y cuánto cobrar.</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="ecSolo">Solo marcar en camino</button><button class="btn g" id="ecWa" style="flex:1.4">${waI()} Enviar por WhatsApp y marcar en camino</button></div>`);
   /* elegir un motorizado registrado llena sus datos */
   const llenar = m => { $("#ecN").value = m?.name || ""; $("#ecE").value = m?.empresa || ""; $("#ecT").value = telN(m?.phone || "").slice(-9); };
   $$("#ecM [data-k]").forEach(b => b.onclick = () => { sel = +b.dataset.k; $$("#ecM [data-k]").forEach(x => x.classList.toggle("act", x === b)); llenar(ms[sel]); });
@@ -7668,7 +7668,7 @@ async function areaCategoria() {
 function ajEmpresaViejo(el) {
   el.innerHTML = `<div class="card"><div class="grid g2"><div>${inp("ruc", "RUC", "text", 'maxlength="11"')}${inp("razon", "Razón social")}${inp("comercial", "Nombre comercial")}${inp("direccion", "Dirección")}${inp("telefono", "Teléfono")}${inp("logo", "Logo (URL Cloudinary)")}</div>
    <div><label>Régimen tributario</label><select data-k="regimen"><option value="RER" ${CFG.regimen === "RER" ? "selected" : ""}>RER (boleta y factura)</option><option value="MYPE" ${CFG.regimen === "MYPE" ? "selected" : ""}>RMT / General (boleta y factura)</option><option value="NRUS" ${CFG.regimen === "NRUS" ? "selected" : ""}>Nuevo RUS (solo boleta)</option></select>
-   <label>IGV aplicado</label><select data-k="igvPct">${[18, 10.5].map(v => `<option value="${v}" ${Number(CFG.igvPct) === v ? "selected" : ""}>${v}%${v === 10.5 ? " · MYPE restaurante 2026 (8% IGV + 2.5% IPM)" : " · tasa general"}</option>`).join("")}</select>
+   <label>IGV aplicado</label><select data-k="igvPct">${[18, 10.5, 15].map(v => `<option value="${v}" ${Number(CFG.igvPct) === v ? "selected" : ""}>${v}%${v === 10.5 ? " · MYPE restaurante 2026 (8% IGV + 2.5% IPM)" : v === 15 ? " · MYPE restaurante 2027 (12% IGV + 3% IPM)" : " · tasa general"}</option>`).join("")}</select>
    <div class="row">${inp("serieB", "Serie boleta")}${inp("serieF", "Serie factura")}</div><div class="row">${inp("serieNCB", "Serie NC boleta")}${inp("serieNCF", "Serie NC factura")}${inp("serieNV", "Serie nota de venta")}</div>
    <h4>Correlativos (último número usado)</h4><p class="muted">Si ya emitías con la misma serie en Restaurant.pe, pon aquí <b>el último número que salió</b> el día del cambio (en el video: B001-00006759) para no repetir correlativos.</p>
    <div class="row">${[CFG.serieB, CFG.serieF, CFG.serieNCB, CFG.serieNCF, CFG.serieNV].map(s => `<div><label>${esc(s)}</label><input type="number" data-corr="${esc(s)}" value="${DB.corr[s] || 0}"></div>`).join("")}</div>
@@ -7846,8 +7846,10 @@ if (!KIOSK) document.addEventListener("mouseover", e => { const it = e.target.cl
 function cuentaPausa(id) {
   const o = DB.ordenes.find(x => x.id === id); if (!o) return;
   if (telN(o.cliente?.tel || "").length !== 9) return toast("Falta el celular del cliente");
+  ORDEN = o; if (!exigirDatos(o, "mandar la cuenta")) return;
+  if (necesitaTiempo(o)) return modalTiempo(o, () => cuentaPausa(id));
   window.open(waLink(o.cliente.tel, textoCuenta(o)), "_blank"); o.confEnviada = new Date().toISOString(); saveDB(); render();
-  toast("💬 Cuenta enviada. Sigue atendiendo: el pedido queda en espera con su tiempo.");
+  toast("✅ Cuenta enviada por WhatsApp. Sigue atendiendo: el pedido queda en espera con su tiempo.");
 }
 /* pedidos de recojo/delivery que se abrieron y quedaron sin platos: se limpian solos */
 (function () { const L = DB.ordenes.length; DB.ordenes = DB.ordenes.filter(o => !(["recojo", "delivery", "rapida", "salon"].includes(o.canal) && !o.items.length && !o.precuenta && !o.pagado && !o.anticipos?.length && Date.now() - new Date(o.creado) > 20 * 60000)); if (DB.ordenes.length !== L) saveDB(); })();
@@ -8451,6 +8453,13 @@ function reComanda() {
   imprimir(Object.entries(g).map(([a, its]) => ({ printer: impParaArea(a), doc: docComanda({ etiqueta: etiquetaOrden(o) + " (REIMPRESIÓN)", id: o.pedidoId, mozo: o.mozo, personas: o.personas }, its, a), que: "Reimpresión comanda", tipo: "comanda" })));
   toast("Comanda reimpresa");
 }
+/* precuenta: imprime la cuenta (no es comprobante) para que el cliente la revise */
+function precuenta() {
+  const o = ORDEN; if (!o || !o.items.length) return toast("Agrega productos primero");
+  o.precuenta = true; saveDB();
+  imprimir([{ printer: impPrecuenta(), doc: docPrecuenta(o), que: "Precuenta " + etiquetaOrden(o), tipo: "caja" }]);
+  toast("🧾 Precuenta impresa"); render();
+}
 function despacho() {
   const ts = kdsLeer().filter(t => t.ordenId === ORDEN.id && t.tipo !== "anulacion");
   modal(`<h3>Despacho · ${esc(etiquetaOrden(ORDEN))} <button onclick="cerrarModal()">${ico("x")}</button></h3>
@@ -8924,23 +8933,26 @@ function textoCuenta(o) {
     `${tit} · *${codOrden(o)}*`, lin, L,
     ds ? `🏷️ Descuento: -S/ ${ds.toFixed(2)}` : null, del ? `Subtotal: S/ ${sub.toFixed(2)}` : null, del ? `🛵 Delivery: S/ ${del.toFixed(2)}` : null,
     `💵 *TOTAL A PAGAR: S/ ${tot.toFixed(2)}*`, L,
-    o.canal === "delivery" ? `📍 *Entrega en:* ${o.cliente?.dir || ""}${o.cliente?.ref ? " (" + o.cliente.ref + ")" : ""}` : `🏪 *Recoges en:* ${CFG.direccion || "nuestro local"}\n⏰ *Listo aprox.:* ${o.recojo?.hora ? hora(o.recojo.hora) : "en 15 min"}`,
+    o.canal === "delivery" ? `📍 *Entrega en:* ${o.cliente?.dir || ""}${o.cliente?.ref ? " (" + o.cliente.ref + ")" : ""}${o.delivery?.hora ? `\n🛵 *Llega aprox.:* ${hora(o.delivery.hora)}${o.tiempoMin ? " (" + o.tiempoMin + " min)" : ""}` : ""}` : `🏪 *Recoges en:* ${CFG.direccion || "nuestro local"}${o.recojo?.hora ? `\n⏰ *Listo para recoger:* ${hora(o.recojo.hora)}${o.tiempoMin && o.recojo.tipo !== "programado" ? " (" + o.tiempoMin + " min)" : ""}` : ""}`,
     `💳 *Pago:* Yape / Plin${yn ? " al *" + yn + "*" + (y.nombre ? " (" + y.nombre + ")" : "") : ""} o efectivo ${o.canal === "delivery" ? "al recibir" : "al recoger"}.`, "",
     `✅ Responde *SÍ* para confirmar${adic ? " el adicional" : ""} y lo pasamos a cocina 👨‍🍳`, `¡Gracias por tu preferencia! 🙌`].filter(x => x !== null).filter((x, k, a) => x !== "" || (a[k - 1] !== "" && k)).join("\n");
 }
 /* manda la cuenta total al cliente por WhatsApp y deja el pedido EN ESPERA mientras responde: sigues vendiendo */
 function enviarCuentaYEspera() {
   const o = ORDEN; if (!o || !o.items.length) return toast("Agrega productos primero");
+  if (!exigirDatos(o, "mandar la cuenta")) return;
   if (telN(o.cliente?.tel).length !== 9) { toast("Para mandar la cuenta falta el celular del cliente"); CLI_CB = clienteElegido; return o.cliente?.nombre ? formCliente({ ...o.cliente }) : modalCliente(false); }
-  if (o.canal === "delivery" && !String(o.cliente?.dir || "").trim()) { toast("Falta la dirección de entrega"); return modalDelivery(null, o); }
+  if (necesitaTiempo(o)) return modalTiempo(o, () => enviarCuentaYEspera());   /* el mensaje lleva la hora de recojo / llegada */
   window.open(waLink(o.cliente.tel, textoCuenta(o)), "_blank");
   o.confEnviada = new Date().toISOString();
-  if (pendientesEnvio(o).length && !o.pagado) { o.confirmacion = "enviada"; ponerEnEspera(); toast(`💬 Cuenta enviada a ${o.cliente.nombre || o.cliente.tel}. ${codOrden(o)} queda EN ESPERA: cuando responda, pulsa ✅ Aceptó.`, 6000); }
-  else { saveDB(); render(); toast("💬 Cuenta enviada al cliente"); }
+  if (pendientesEnvio(o).length && !o.pagado) { o.confirmacion = "enviada"; ponerEnEspera(); toast(`✅ Cuenta enviada a ${o.cliente.nombre || o.cliente.tel}. ${codOrden(o)} queda EN ESPERA: cuando responda, pulsa ✅ Aceptó.`, 6000); }
+  else { saveDB(); render(); toast("✅ Cuenta enviada al cliente por WhatsApp"); }
 }
 function enviarCuentaWA() {
   const o = ORDEN; if (!o.items.length) return toast("Agrega productos primero");
   if (!exigirDatos(o, "mandar la cuenta")) return;
+  if (telN(o.cliente?.tel).length !== 9) return toast("Para mandar la cuenta falta el celular del cliente");
+  if (necesitaTiempo(o)) return modalTiempo(o, () => enviarCuentaWA());
   window.open(waLink(o.cliente.tel, textoCuenta(o)), "_blank");
   if (pendientesEnvio(o).length) { o.confirmacion = "enviada"; o.confEnviada = new Date().toISOString(); }
   saveDB(); render(); toast("Cuenta enviada. Cuando el cliente responda SÍ, pulsa “Aceptó”.");
@@ -8948,6 +8960,7 @@ function enviarCuentaWA() {
 function aceptoPedir() {
   const o = ORDEN; if (!pendientesEnvio(o).length) return;
   if (!exigirDatos(o, "mandar a cocina")) return;
+  if (necesitaTiempo(o)) return modalTiempo(o, () => aceptoPedir());   /* nunca a cocina sin la hora que se le dijo al cliente */
   preguntarDespacho(si => {
     o.confirmacion = "aceptada"; o.aceptadoAt = new Date().toISOString(); enviarComanda(o, true, si);
     o.confirmacion = ""; saveDB();   // la próxima vez que agreguen platos se vuelve a pedir confirmación
@@ -9641,9 +9654,10 @@ function crearPedidoMedio(canal, medio) {
 function faltanDatos(o) {
   if (o.canal !== "recojo" && o.canal !== "delivery") return "";
   const c = o.cliente || {}, f = [];
-  /* RECOJO en persona: nada obligatorio · RECOJO por WhatsApp/llamada: nombre y teléfono · DELIVERY (cualquier medio): nombre, teléfono y dirección */
-  if (o.canal === "recojo" && (o.medio || "persona") === "persona") return "";
-  if (!c.nombre) f.push("nombre"); if (telN(c.tel).length !== 9) f.push("teléfono"); if (o.canal === "delivery" && !String(c.dir || "").trim() && c.lat == null) f.push("dirección");
+  /* OBLIGATORIO (en la caja, la app de mozos y la web):
+     RECOJO → nombre (el teléfono es opcional) · DELIVERY → teléfono y dirección escrita (nunca un delivery sin dirección) */
+  if (o.canal === "recojo") { if (!String(c.nombre || "").trim()) f.push("nombre"); if (c.tel && telN(c.tel).length !== 9) f.push("teléfono válido (9 dígitos)"); }
+  else { if (telN(c.tel).length !== 9) f.push("teléfono"); if (String(c.dir || "").trim().length < 4) f.push("dirección"); }
   return f.join(", ");
 }
 function elegirClientePedido() { CLI_CB = clienteElegido; modalCliente(false); }
@@ -9917,17 +9931,15 @@ let _dispLast = "", _dispBC = null, _dispNube = null;
 const URL_PANTALLA = "https://litosreyes201194-cloud.github.io/OtosanMozos/pantalla.html";
 const URL_CARTA_DEF = "https://litosreyes201194-cloud.github.io/OtosanMozos/mesa.html";
 const urlCarta = () => { const u = CFG.urlCarta || URL_CARTA_DEF; return u + (u.includes("?") ? "&" : "?") + "ver=1"; };
-/* la pantalla muestra todo lo del local (mesas incluidas); solo se excluyen los pedidos web */
-/* Qué ve el cliente en la 2da pantalla: solo lo que hace la CAJA del punto de venta.
-   - recojo / delivery: solo si el pedido es EN PERSONA (no WhatsApp ni llamada)
-   - mesas: lo tomado en caja; lo de la app de mozos nunca (pero si la caja cobra la mesa, sí se muestra la cuenta)
-   - nunca los pedidos de la página web */
-const deCaja = o => !(o.items || []).length || o.items.some(i => !i.deMozo);
+/* Qué ve el cliente en la 2da pantalla:
+   - RECOJO: todos (en persona, WhatsApp, llamada, app de mozos o web)
+   - DELIVERY: solo los pedidos hechos EN PERSONA en el local
+   - MESAS: todas (las de la caja y las de la app de mozos) */
 const enPersona = (o, cobro) => {
-  if (!o || o.webId) return false;
-  if (o.canal === "recojo" || o.canal === "delivery") return o.medio === "persona" && (cobro || deCaja(o));
-  if (o.canal === "rapida") return true;
-  return cobro || deCaja(o);
+  if (!o) return false;
+  if (o.canal === "recojo") return true;
+  if (o.canal === "delivery") return o.medio === "persona" && !o.webId;
+  return !o.webId || o.canal === "salon";
 };
 const esLlevarD = o => ["recojo", "delivery", "rapida"].includes(o?.canal);
 let _dispVisto = false;
@@ -9948,7 +9960,7 @@ function estadoCliente() {
   if (VIEW === "exito" && EXITO) { const c = DB.comps.find(x => x.local_id === EXITO.comp_id);
     if (!_dispVisto) return { modo: "idle" };
     return c ? { modo: "gracias", total: r2(c.total + (EXITO.propina || 0)), vuelto: EXITO.vuelto || 0, doc: `${NOMC[c.tipo]} ${c.numero}`, nombre: c.cliente.nombre !== "CLIENTES VARIOS" ? c.cliente.nombre : "" } : { modo: "idle" }; }
-  if (VIEW === "pago" && PAGO && !PAGO.webId && enPersona(ORDEN, true)) {
+  if (VIEW === "pago" && PAGO && (!PAGO.webId || ORDEN?.canal === "recojo") && enPersona(ORDEN, true)) {
     _dispVisto = true;
     const its = itemsDisp(itemsPago());
     const yape = PAGO.qrYape || (PAGO.met === "Transferencia" && PAGO.sugerido !== "Plin") || PAGO.sugerido === "Yape";
@@ -11259,8 +11271,8 @@ function ordenDestino(c) {
   }
   const cliente = { nombre: String(cli.nombre || "CLIENTE").toUpperCase(), tel: telN(cli.tel), dir: cli.dir || "", ref: cli.ref || "", refCasa: "", geo: cli.distrito || "" };
   if (cliente.tel) guardarCliente({ nombre: cliente.nombre, tel: cliente.tel, dir: cliente.dir });
-  if (c.canal === "delivery") return nuevaOrden("delivery", { cliente, medio: MEDIOS[ex.medio] ? ex.medio : "persona", tomadoPor: c.mozo, mozo: c.mozo, delivery: { costo: Number(ex.costo || 0), km: null, motorizado: "", motorizadoTel: "" }, estadoPed: "confirmado" });
-  if (c.canal === "recojo") return nuevaOrden("recojo", { cliente, medio: MEDIOS[ex.medio] ? ex.medio : "persona", tomadoPor: c.mozo, mozo: c.mozo, recojo: { tipo: "instantaneo", hora: new Date(Date.now() + 15 * 60000).toISOString() } });
+  if (c.canal === "delivery") return nuevaOrden("delivery", { cliente, medio: MEDIOS[ex.medio] ? ex.medio : "persona", tomadoPor: c.mozo, mozo: c.mozo, delivery: { costo: Number(ex.costo || 0), km: null, motorizado: "", motorizadoTel: "", ...(ex.hora ? { hora: ex.hora, asignado: true } : {}) }, ...(ex.tiempoMin != null ? { tiempoMin: Number(ex.tiempoMin) } : {}), estadoPed: "confirmado" });
+  if (c.canal === "recojo") return nuevaOrden("recojo", { cliente, medio: MEDIOS[ex.medio] ? ex.medio : "persona", tomadoPor: c.mozo, mozo: c.mozo, recojo: ex.hora ? { tipo: ex.prog ? "programado" : "instantaneo", hora: ex.hora, asignado: true } : { tipo: "instantaneo", hora: new Date(Date.now() + 15 * 60000).toISOString() }, ...(ex.tiempoMin != null ? { tiempoMin: Number(ex.tiempoMin) } : {}) });
   return nuevaOrden("espera", { personas: Number(c.personas) || 2, mozo: c.mozo || "", cliente: { nombre: cliente.nombre, tel: cliente.tel }, cotizado: Number(ex.cotizado) || 15, prefs: ex.prefs || [], soloLista: !(c.items || []).length, deMozo: true });
 }
 function ingerirComanda(c) {
@@ -12489,6 +12501,15 @@ function autoAjuste() {
 }
 window.addEventListener("resize", () => { clearTimeout(window._ajT); window._ajT = setTimeout(autoAjuste, 120); });
 autoAjuste();
+/* aviso de la tasa de IGV para restaurantes MYPE (Ley 32219 + IPM Ley 32387): 2026 = 10.5 % · 2027 = 15 % (12 % IGV + 3 % IPM) */
+setTimeout(() => {
+  try {
+    if (KIOSK || CFG.regimen === "NRUS") return;
+    const f = new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" }), t = Number(CFG.igvPct);
+    if (f >= "2027-01-01" && f < "2028-01-01" && t === 10.5) toast("⚠️ Desde el 1 de enero de 2027 la tasa para restaurantes MYPE es 15 % (12 % IGV + 3 % IPM). Cámbiala en Ajustes, en «IGV aplicado» (opción 15 %), y en tu facturador.", 12000);
+    else if (f >= "2026-12-20" && f < "2027-01-01" && t === 10.5) toast("📅 Recuerda: el 1 de enero de 2027 la tasa para restaurantes MYPE sube a 15 % (12 % IGV + 3 % IPM).", 8000);
+  } catch (e) {}
+}, 4000);
 
 </script>
 </body>
