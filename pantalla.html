@@ -471,7 +471,7 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 
 /* ===== tarjetas de recojo / delivery (rediseño) ===== */
 .oc{border:1px solid #e5e9f0;border-left-width:5px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.05)}
-.oc .ocH{align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}.oc .ocH .ocC,.oc .ocH .ocCod{font-size:13px;padding:4px 8px;flex:0 0 auto}.oc .ocH .ocTot{font-size:17px;white-space:nowrap;flex:0 0 auto}.oc .ocH .ocClk{flex:0 1 auto}.oc .ocH .ocTot{margin-left:auto}.ocH2{display:flex;align-items:center;gap:10px;margin-top:2px}.ocH2 .ocT{flex:1;min-width:0}.ocT b{font-size:16px;line-height:1.25}.ocT small{display:flex;align-items:center;gap:4px;font-size:12.5px;margin-top:1px}
+.oc .ocH{align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}.oc .ocH .ocC,.oc .ocH .ocCod{font-size:13px;padding:4px 8px;flex:0 0 auto}.oc .ocH .ocTot{font-size:17px;white-space:nowrap;flex:0 0 auto}.oc .ocH .ocClk{flex:0 1 auto}.oc .ocH .ocTot{margin-left:auto}.ocH2{display:flex;align-items:center;gap:10px;margin-top:2px}.ocH2 .ocT{flex:1;min-width:0}.ocT b{font-size:16px;line-height:1.25}.ocT small{display:block;font-size:12.5px;margin-top:1px;line-height:1.5}.ocT small .ocMed{vertical-align:-3px}
 .ocMed{display:inline-flex;align-items:center;gap:4px}.ocMed .mIco{width:15px;height:15px;padding:0;border-radius:0;background:none}.ocMed .m-whatsapp{color:#16a34a}.ocMed .m-llamada{color:#1e3a8a}.ocMed .m-persona{color:#b91c1c}
 .ocTot{font-size:19px;line-height:1.1}
 .ocSt{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:.2px;padding:3px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap}
@@ -525,6 +525,19 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .waI{display:inline-flex;width:17px;height:17px;flex:0 0 auto;vertical-align:-3px}.waI svg{width:100%;height:100%}
 .btn.g .waI,.ctaCuenta .waI{color:#fff}.waB{color:#16a34a!important}.waB .waI{width:22px;height:22px;color:#25D366}
 .alert .waI{color:#16a34a}
+
+/* recojo / delivery: a tiempo (verde) · fuera de hora (rojo) · pago en la cabecera */
+.oc.tOk{border-color:#86efac;border-left-color:#16a34a;background:linear-gradient(#f0fdf4,#fff 90px)}
+.oc.tLate{border-color:#fca5a5;border-left-color:#dc2626;background:linear-gradient(#fef2f2,#fff 90px);box-shadow:0 0 0 2px #fecaca,0 4px 14px rgba(220,38,38,.12)}
+.oc.tSin{border-left-color:#94a3b8}
+.ocPay{flex:0 0 auto;font-size:11px;font-weight:900;letter-spacing:.3px;padding:4px 8px;border-radius:8px;white-space:nowrap;margin-left:auto}
+.ocPay.falta{background:#dc2626;color:#fff;animation:tVib 1.6s ease-in-out infinite;box-shadow:0 2px 6px rgba(220,38,38,.35)}
+.ocPay.ok{background:#dcfce7;color:#15803d;border:1px solid #86efac}
+.oc .ocH .ocPay+.ocTot{margin-left:0}.ocCod2{white-space:nowrap;display:inline-block;font-weight:900;color:#0f172a;background:#fef3c7;border-radius:6px;padding:0 6px;margin-right:6px;font-size:12px;letter-spacing:.3px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12.5px;font-weight:700;color:#475569;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:6px 14px}
+.lgd span{display:inline-flex;align-items:center;gap:6px}.lgd i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.lgd i.ok{background:#16a34a}.lgd i.late{background:#dc2626}.lgd i.sin{background:#94a3b8}
+@media (prefers-reduced-motion:reduce){.ocPay.falta{animation:none}}
 </style>
 </head>
 <body>
@@ -7112,6 +7125,8 @@ function render() {
   try { pubCliente(estadoCliente()); } catch (e) { console.warn(e); }
 }
 setInterval(() => { $("#reloj").textContent = hora(); }, 1000);
+/* recojo y delivery: cada 30 s se vuelve a ordenar (los que pasan a "fuera de hora" suben solos) si no hay nada abierto encima */
+setInterval(() => { try { if ((VIEW === "recojo" || VIEW === "delivery") && !$("#modalRoot").innerHTML.trim() && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) { const y = $("#main")?.scrollTop; render(); if ($("#main") && y) $("#main").scrollTop = y; } } catch (e) {} }, 30000);
 document.addEventListener("click", () => $("#umenu")?.classList.remove("on"));
 const vacio = (t, s = "") => `<div class="empty">${ico("vacio", 90)}<b>${t}</b>${s ? `<span>${s}</span>` : ""}</div>`;
 const tg = (on, fn) => `<span class="tog ${on ? "on" : ""}" onclick="${fn}"></span>`;
@@ -7135,7 +7150,7 @@ function quitaT(o, desde) { if (!o.t) return; ORDEN_T.slice(ORDEN_T.indexOf(desd
 function etapasOrden(o) {
   const t = o.t = o.t || {}, antes = JSON.stringify(t), now = new Date().toISOString();
   t.pedido = t.pedido || o.creado;
-  if (!t.cocina && o.items.some(i => i.enviado)) t.cocina = now;
+  if (!t.cocina && o.items.some(i => i.enviado)) t.cocina = [now, t.listo, t.camino, t.ent, o.listoAt].filter(Boolean).sort()[0];
   if (!t.listo && (o.listo || ordenLista(o.id))) t.listo = o.listoAt || now;
   if (!t.camino && o.estadoPed === "en_camino") t.camino = o.enCaminoAt || now;
   if (!t.ent && o.entregado && !o.entregaPend) t.ent = o.entregadoAt || now;
@@ -7152,7 +7167,7 @@ setInterval(() => { document.querySelectorAll(".rlj.vivo").forEach(e => { e.text
 /* duración de cada etapa: [{k, label, ms, vivo}] */
 function duracionesEtapas(o, t) {
   return (ETAPAS[o.canal] || []).map(([k, l, a, b]) => { const ini = t[a], fin = t[b] || (b === "listo" ? t.camino || t.ent : b === "camino" ? t.ent : null);
-    return { k, l, ini, fin, ms: ini ? (fin ? new Date(fin) - new Date(ini) : Date.now() - new Date(ini)) : null }; });
+    return { k, l, ini, fin, ms: ini ? Math.max(0, fin ? new Date(fin) - new Date(ini) : Date.now() - new Date(ini)) : null }; });
 }
 function estadoDel(id, est) {
   const o = DB.ordenes.find(o => o.id === id); if (!o) return;
@@ -8010,16 +8025,27 @@ function ventaManual() { const o = nuevaOrden("rapida", { manual: true }); abrir
 
 /* ---------- LISTAS: venta rápida / delivery / recojo (POS + web) ---------- */
 const DEL_EST = [["confirmado", "Preparando"], ["listo", "Listo"], ["en_camino", "En camino"], ["entregado", "Entregado"]];
+/* hora que se le prometió al cliente: recojo → hora de recojo · delivery → hora de llegada */
+const horaPromesa = o => o.canal === "recojo" ? (o.recojo?.asignado !== false || o.recojo?.tipo === "programado" ? o.recojo?.hora : null) : o.canal === "delivery" ? o.delivery?.hora || null : null;
+const fueraDeHora = o => { const h = horaPromesa(o); return !!h && !o.entregado && Date.now() > new Date(h); };
+/* primero los fuera de hora (el más atrasado arriba), luego los que no tienen hora (hay que revisarlos), luego los a tiempo (el que vence antes arriba) */
+function ordenUrgencia(a, b) {
+  const g = o => fueraDeHora(o) ? 0 : !horaPromesa(o) && !o.entregado ? 1 : o.entregado ? 3 : 2, ga = g(a), gb = g(b);
+  if (ga !== gb) return ga - gb;
+  const k = o => new Date(horaPromesa(o) || o.creado).getTime(); return k(a) - k(b);
+}
 function vLista(canal) {
   const m = $("#main");
   const todos = DB.ordenes.filter(o => o.canal === canal).sort((a, b) => new Date(a.recojo?.hora || a.creado) - new Date(b.recojo?.hora || b.creado));
-  const pau = todos.filter(enPausa).sort((a, b) => new Date(a.pausa) - new Date(b.pausa)), deben = todos.filter(o => o.entregado && !o.pagado && o.motoDebe), os = todos.filter(o => !enPausa(o) && !(o.entregado && !o.pagado && o.motoDebe));
+  const pau = todos.filter(enPausa).sort((a, b) => new Date(a.pausa) - new Date(b.pausa)), deben = todos.filter(o => o.entregado && !o.pagado && o.motoDebe),
+    os = todos.filter(o => !enPausa(o) && !(o.entregado && !o.pagado && o.motoDebe)).sort(ordenUrgencia);
   const web = []; /* los pedidos de la página web solo se ven y se trabajan en "Pedidos web" */
   const titulo = { rapida: "Venta rápida", delivery: "Delivery", recojo: "Recojo en local" }[canal];
   const botones = canal === "rapida" ? `<button class="btn p" onclick="abrirRapida()">+ Nueva venta rápida</button>` : canal === "delivery" ? `<button class="btn p" onclick="modalDelivery()">+ Nuevo delivery</button>`
     : `<button class="btn p" onclick="modalRecojo()">+ Nuevo pedido para recojo</button>`;
   const rech = (DB.rechazos || []).filter(r => r.canal === canal && hoy(r.fecha) === hoy());
-  m.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h1 style="margin:0;flex:1">${titulo}</h1>
+  m.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h1 style="margin:0">${titulo}</h1>
+    ${canal === "recojo" || canal === "delivery" ? `<div class="lgd" title="Según la hora que se le dijo al cliente"><span><i class="ok"></i>A tiempo</span><span><i class="late"></i>Fuera de hora · van primero</span><span><i class="sin"></i>Sin hora asignada</span></div>` : ""}<span style="flex:1"></span>
     <div class="srch" style="width:330px;background:#fff"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#9ca3af;stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="lq" placeholder="Buscar código (PV-1, APPM 5), N° pedido, cliente o teléfono" value="${esc(LQ)}" oninput="LQ=this.value;filtrarLista()" onkeydown="if(event.key==='Enter'){const v=[...$$('.ol>[data-q]')].filter(x=>x.style.display!=='none');if(v.length===1)v[0].querySelector('button')?.click()}"></div>${botones}</div>
   ${web.length ? `<h4>🌐 Desde la página web (${web.length})</h4><div class="ol" style="margin-bottom:16px">${web.map(tarjetaWeb).join("")}</div><h4>🧾 Tomados en el POS (${os.length})</h4>` : ""}
   ${pau.length ? `<div class="pauBox"><h3>⏸ En espera del cliente (${pau.length}) <span class="muted" style="font-size:13px;font-weight:500">· aún no van a cocina</span></h3><div class="ol">${pau.map(tarjetaPausa).join("")}</div></div>` : ""}
@@ -8045,14 +8071,14 @@ function tarjetaOrden(o) {
   const stT = k => { const d = DUR.find(x => x.k === k); return d && d.ms != null ? `<small class="stT ${d.fin ? "" : "on"}">${d.fin ? fmtMin(d.ms) : reloj(d.ini)}</small>` : ""; };
   if (o.canal === "recojo" && o.recojo?.hora) {
     const mn = Math.round((new Date(o.recojo.hora) - Date.now()) / 60000), lst = o.listo || listoK;
-    cls = lst ? "lista" : mn < 0 ? "late" : o.recojo.tipo === "programado" ? "prog" : "";
-    pill = lst ? '<span class="ocSt ok">● Listo</span>' : mn < 0 ? `<span class="ocSt late">Atrasado ${-mn} min</span>` : `<span class="ocSt">Faltan ${mn} min</span>`;
+    cls = "";
+    pill = lst ? '<span class="ocSt ok">● Listo</span>' : !horaPromesa(o) ? '<span class="ocSt">Sin hora</span>' : mn < 0 ? `<span class="ocSt late">Atrasado ${-mn} min</span>` : `<span class="ocSt">Faltan ${mn} min</span>`;
     datos += `<div class="ocL">${oci("clk")}<span>${o.recojo.tipo === "programado" ? "Programado" : "Inmediato"} · recoge a las <b>${hora(o.recojo.hora)}</b></span></div>`;
   }
   if (o.canal === "recojo" && o.items.length) { const er = estRec(o), idx = REC_EST.findIndex(x => x[0] === er);
     estados = `<div class="steps">${REC_EST.map(([k, l], n) => `<button type="button" class="${er === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoRec('${o.id}','${k}')"><span>${n < idx ? "✓ " : ""}${l}</span>${stT(k)}</button>`).join("")}</div>`; }
   if (o.canal === "delivery") {
-    const est = estDel(o); cls = est === "en_camino" ? "prog" : est === "listo" ? "lista" : "";
+    const est = estDel(o); cls = "";
     const lb = (DEL_EST.find(x => x[0] === est) || [, ""])[1];
     pill = lb ? `<span class="ocSt ${est === "listo" ? "ok" : est === "en_camino" ? "cam" : ""}">${est === "listo" ? "● " : ""}${lb}</span>` : "";
     datos += `<div class="ocDir">${oci("pin")}<div><b>${esc(c.dir || "Sin dirección")}</b>${c.ref ? `<small>${esc(c.ref)}</small>` : ""}${c.refCasa ? `<small>${oci("casa")} ${esc(c.refCasa)}</small>` : ""}</div>${mapaLink(c) ? `<a target="_blank" href="${esc(mapaLink(c))}" onclick="event.stopPropagation()">Mapa ›</a>` : ""}</div>
@@ -8065,17 +8091,19 @@ function tarjetaOrden(o) {
   if (esp) { const mn = mins(o.confEnviada || o.creado); cls = mn >= 15 ? "late" : "prog";
     alerta = `<div class="alert ${mn >= 15 ? "err" : ""}" style="margin:6px 0 0">⏳ ${esAdicional(o) && o.confirmacion !== "enviada" ? "Platos adicionales sin confirmar: manda la cuenta actualizada." : o.confirmacion === "enviada" ? `Cuenta enviada por WhatsApp hace ${mn} min. Esperando que el cliente confirme.` : "Aún no se confirma con el cliente. No está en cocina."}</div>`;
     acciones = `<div class="row"><button class="btn sm" style="color:var(--err)" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');noAcepto()">No aceptó</button><button class="btn sm g" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');enviarCuentaWA()">${waI()} Cuenta</button><button class="btn sm p" onclick="ORDEN=DB.ordenes.find(x=>x.id==='${o.id}');aceptoPedir()">✓ Aceptó · a cocina</button></div>`; }
+  if (!esp && (o.canal === "recojo" || o.canal === "delivery")) cls = o.entregado ? "lista" : fueraDeHora(o) ? "late tLate" : horaPromesa(o) ? "lista tOk" : "tSin";
+  const payP = !o.items.length ? "" : o.pagado ? `<span class="ocPay ok">PAGADO</span>` : `<span class="ocPay falta">FALTA PAGAR</span>`;
   const MAXV = 3, nPl = o.items.reduce((a, i) => a + (Number(i.cantidad) || 0), 0), vis = o.items.slice(0, MAXV), resto = o.items.length - vis.length;
   const med = o.medio && MEDIOS[o.medio] ? (typeof medIco === "function" ? `<span class="ocMed">${medIco(o.medio)}${esc(MEDIOS[o.medio][0])}</span>` : MEDIOS[o.medio][0] + " " + MEDIOS[o.medio][1]) : "";
   return `<div class="oc ${cls}" data-cod="${esc(codNorm(o.codigo))}" data-q="${esc(plain([o.codigo, codNorm(o.codigo), codOrden(o), o.nro, "n" + o.nro, "#" + o.num, o.num, o.pedidoId, c.nombre, c.tel, c.dir, c.ref, c.refCasa, c.geo, o.comp].filter(Boolean).join(" ")))}" data-nro="${o.nro || ""}" data-num="${o.num}">
-    <div class="ocH"><span class="ocC">${esc(codOrden(o))}</span>${o.codigo ? `<span class="ocCod" title="Código del pedido">${esc(o.codigo)}</span>` : ""}<span class="ocClk" title="Tiempo desde que se hizo el pedido (${hora(T.pedido)})">${oci("clk")}${reloj(T.pedido, T.ent)}</span><span class="ocTot">${S(totalOrden(o))}</span></div>
-    <div class="ocH2"><div class="ocT"><b>${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))}</b><small>${o.nro ? "Orden N° " + o.nro + " · " : ""}${med}${o.adicionalDe ? " · Adic. de N° " + esc(o.adicionalDe) : ""}</small></div>${pill}</div>
+    <div class="ocH"><span class="ocC">${esc(codOrden(o))}</span><span class="ocClk" title="Tiempo desde que se hizo el pedido (${hora(T.pedido)})">${oci("clk")}${reloj(T.pedido, T.ent)}</span>${payP}<span class="ocTot">${S(totalOrden(o))}</span></div>
+    <div class="ocH2"><div class="ocT"><b>${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))}</b><small>${o.codigo ? `<span class="ocCod2" title="Código del pedido">${esc(o.codigo)}</span>` : ""}${o.nro ? "Orden N° " + o.nro + " · " : ""}${med}${o.adicionalDe ? " · Adic. de N° " + esc(o.adicionalDe) : ""}</small></div>${pill}</div>
     <div class="ocB">
       ${c.tel || o.tomadoPor ? `<div class="ocL">${c.tel ? oci("tel") + `<span>${esc(c.tel)}</span>` : ""}${o.tomadoPor ? `<span class="ocTom">${oci("usr")}${esc(o.tomadoPor)}</span>` : ""}</div>` : ""}${datos}
       <div class="ocP">${vis.map(i => `<div class="ocPi">${i.cantidad > (i.enviado || 0) && i.enviado ? `<b style="color:var(--warn)">${i.cantidad}× ${esc(i.nombre)} (+${i.cantidad - i.enviado} sin confirmar)</b>` : `<span class="q">${i.cantidad}×</span><span class="n">${esc(i.nombre)}${i.extras ? `<small>${esc(i.extras.replace(/\s*\(\+S\/[^)]*\)/g, ""))}</small>` : ""}</span>`}</div>`).join("") || '<span class="muted">Sin platos</span>'}${resto > 0 ? `<div class="ocMas">+ ${resto} plato${resto === 1 ? "" : "s"} más…</div>` : ""}</div>
       ${o.items.length ? `<button type="button" class="ocDet" onclick="event.stopPropagation();detallePlatos('${o.id}')">${oci("lst")}Detalle de platos <span>${nPl}</span></button>` : ""}
       ${cremasTxt(o) ? `<div class="ocL"><i>Cremas: ${esc(cremasTxt(o))}</i></div>` : ""}
-      <div>${o.entregado && !o.pagado ? `<span class="chip e">FALTA PAGAR · ${esc(o.delivery?.motorizado || "")} DEBE ${S(r2(totalOrden(o) - (o.anticipos?.length ? pagadoAnt(o) : 0)))}</span>` : o.pagado ? `<span class="chip ok">PAGADO ${esc(o.comp || "")}</span>` : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : enCocina ? '<span class="chip e">FALTA PAGAR</span>' : ""}</div>
+      <div>${o.entregado && !o.pagado ? `<span class="chip e">FALTA PAGAR · ${esc(o.delivery?.motorizado || "")} DEBE ${S(r2(totalOrden(o) - (o.anticipos?.length ? pagadoAnt(o) : 0)))}</span>` : o.pagado ? (o.comp ? `<span class="chip ok">${esc(o.comp)}</span>` : "") : o.anticipos?.length ? `<span class="chip w">PAGÓ ${S(pagadoAnt(o))} · FALTA ${S(r2(totalOrden(o) - pagadoAnt(o)))}</span>` : ""}</div>
       ${o.notaPago ? `<div class="notapago">📝 ${esc(o.notaPago)}</div>` : ""}${alerta}
     </div>
     <div class="ocF">${estados}${acciones}
