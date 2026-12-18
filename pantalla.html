@@ -43,8 +43,8 @@ a{color:var(--az2)}
 body.w-m .top .brand small{display:none}body.w-m .top .modo{padding-left:8px}body.w-m .user .nm{display:none}body.w-m .top{gap:8px}
 body.w-s #bLlamar .lbl,body.w-s .top .bqP .lbl{display:none}body.w-s .tst .pill{max-width:120px}body.w-s .top .modo>div{font-size:11px}
 .user img{width:34px;height:34px;border-radius:50%;object-fit:contain;border:1px solid var(--borde)}
-.umenu{position:absolute;top:48px;right:0;background:#fff;border-radius:12px;box-shadow:0 10px 30px #0002;min-width:220px;z-index:60;padding:6px;display:none}
-.umenu.on{display:block}.umenu button{display:flex;gap:8px;width:100%;padding:10px 12px;border-radius:8px;text-align:left}.umenu button:hover{background:var(--fondo)}
+.umenu{position:fixed;top:62px;right:12px;background:#fff;border-radius:12px;box-shadow:0 10px 30px #0002;min-width:220px;z-index:60;padding:6px;display:none}
+.umenu.on{display:block}.umenu{z-index:400}.umenu button{display:flex;gap:8px;width:100%;padding:10px 12px;border-radius:8px;text-align:left}.umenu button:hover{background:var(--fondo)}
 /* ===== LAYOUT ===== */
 .wrap{flex:1;display:flex;min-height:0}
 .side{width:78px;background:#fff;border-right:1px solid var(--borde);overflow-y:auto;padding:8px 6px;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
@@ -558,9 +558,9 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
   <button id="yapePill" class="pill yapeP" style="display:none" onclick="modalYapesDia()"></button>
   <div class="tst"><div id="netPill" class="pill"></div><div id="qzPill" class="pill" style="display:none"></div><div id="tiendaPill" class="pill" style="display:none"></div></div>
   <div class="clock" id="reloj"></div>
-  <div class="user" onclick="$('#umenu').classList.toggle('on');event.stopPropagation()">
+  <div class="user" onclick="event.stopPropagation();if(event.target.closest('.umenu'))$('#umenu').classList.remove('on');else $('#umenu').classList.toggle('on')">
     <div class="nm">Hola, <span id="userLbl">—</span><br><span class="rol" id="rolLbl">Cajero</span></div><img id="logoUser" alt="" onerror="this.style.visibility='hidden'">
-    <div class="umenu" id="umenu"><button onclick="ir('conf')">⚙️ Ajustes del sistema</button><button onclick="ir('conf_con')">🔌 Conexión y sesión</button><button onclick="cargarCatalogo(true)">↻ Actualizar carta</button><button onclick="SES=null;LS.set('oto_pos_ses',null);render();toast('Sesión cerrada')" style="color:var(--err)">⏻ Cerrar sesión</button></div>
+    <div class="umenu" id="umenu"><button id="umLogin" onclick="modalLogin()" style="font-weight:800;color:var(--az2)">🔑 Iniciar sesión</button><button onclick="ir('conf')">⚙️ Ajustes del sistema</button><button onclick="ir('conf_con')">🔌 Conexión y sesión</button><button onclick="cargarCatalogo(true)">↻ Actualizar carta</button><button id="umLogout" onclick="SES=null;LS.set('oto_pos_ses',null);render();toast('Sesión cerrada')" style="color:var(--err)">⏻ Cerrar sesión</button></div>
   </div>
 </header>
 <div class="wrap"><nav class="side" id="side"></nav><main class="main" id="main"></main></div>
@@ -6166,6 +6166,7 @@ const CFG_DEF = {
   regimen: "RER", igvPct: 10.5,
   serieB: "B001", serieF: "F001", serieNCB: "BC01", serieNCF: "FC01", serieNV: "NV01",
   caja: "Caja 01", autoPrint: true, autoComanda: true,
+  hubUrl: "http://localhost:8787",   // OTOSAN LOCAL: servidor de la red local (en la caja del piso 2 se pone la IP de la PC de la caja 1)
   salones: "SALÓN 1ER PISO;M;17",
   pseFn: "emitir-comprobante", docFn: "consulta-doc",
   mozos: "JULIO MALDONADO, PAOLA CELINA", motorizados: "",
@@ -6190,16 +6191,36 @@ const saveNow = () => { if (KIOSK) return; clearTimeout(_svT); LS.set("oto_pos_d
 let CAT = Object.assign({ categorias: [], productos: [], guarniciones: [], empleados: [], impresoras: [], cfgImp: { areas: [], comprobantes: [], precuenta: {} }, ts: 0, ok: {} }, LS.get("oto_pos_cat3", {}));
 let SES = LS.get("oto_pos_ses", null);
 
+/* ---------------- OTOSAN LOCAL: servidor de la red local (N-1) ----------------
+   Si el servidor local responde, todo pasa por él (sigue funcionando sin internet por el WiFi del local).
+   Si se apaga, se va directo a Supabase por internet. Si fallan los dos, la caja sigue guardando aquí y sube después. */
+const HUB = { url: "", ok: false, info: null, t: 0 };
+const hubDir = () => (location.protocol === "http:" && location.port === "8787" ? location.origin : String(CFG.hubUrl || "").trim().replace(/\/+$/, ""));
+async function hubCheck() {
+  const u = hubDir(), antes = HUB.ok; HUB.url = u;
+  if (!u || CFG.hubOff) { HUB.ok = false; HUB.info = null; }
+  else try { const r = await fetch(u + "/salud", { cache: "no-store", signal: AbortSignal.timeout(1800) }); const j = await r.json(); HUB.ok = !!(r.ok && j && j.app === "otosan-local"); HUB.info = HUB.ok ? j : null; }
+  catch (e) { HUB.ok = false; HUB.info = null; }
+  HUB.t = Date.now(); if (antes !== HUB.ok) { try { renderNet(); if (["salon", "orden", "recojo", "delivery", "conf_con"].includes(VIEW)) render(); } catch (e) {} }
+  return HUB.ok;
+}
+async function fetchSB(path, opt = {}) {
+  if (HUB.ok) { try { return await fetch(HUB.url + "/sb" + path, opt); } catch (e) { HUB.ok = false; setTimeout(hubCheck, 3000); } }
+  return fetch(CFG.sbUrl + path, opt);
+}
+const imgHub = u => HUB.ok && /^https:\/\/res\.cloudinary\.com\//.test(u || "") ? HUB.url + "/img?u=" + encodeURIComponent(u) : u;
+const sinInternet = () => HUB.ok && HUB.info && HUB.info.nube === false;
+
 /* ---------------- Supabase REST (sin librerías: sigue funcionando sin internet) ---------------- */
 async function refreshSession() {
   if (!SES?.refresh_token) throw new Error("Sesión vencida");
-  const r = await fetch(CFG.sbUrl + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: CFG.sbKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: SES.refresh_token }) });
+  const r = await fetchSB("/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: CFG.sbKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: SES.refresh_token }) });
   if (!r.ok) { SES = null; LS.set("oto_pos_ses", null); throw new Error("Sesión vencida: vuelve a ingresar en Ajustes"); }
   SES = await r.json(); LS.set("oto_pos_ses", SES);
 }
 async function sb(path, { method = "GET", body, headers = {} } = {}, retry = true) {
   if (SES && SES.expires_at && SES.expires_at * 1000 < Date.now() + 60000) await refreshSession().catch(() => {});
-  const r = await fetch(CFG.sbUrl + path, { method, body: body ? JSON.stringify(body) : undefined,
+  const r = await fetchSB(path, { method, body: body ? JSON.stringify(body) : undefined,
     headers: { apikey: CFG.sbKey, Authorization: "Bearer " + (SES?.access_token || CFG.sbKey), "Content-Type": "application/json", ...headers } });
   if (r.status === 401 && retry && SES) { await refreshSession(); return sb(path, { method, body, headers }, false); }
   const t = await r.text();
@@ -6208,7 +6229,7 @@ async function sb(path, { method = "GET", body, headers = {} } = {}, retry = tru
 }
 const colErr = e => /column|schema cache|PGRST204/i.test(e?.message || "");
 async function login(email, password) {
-  const r = await fetch(CFG.sbUrl + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CFG.sbKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+  const r = await fetchSB("/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CFG.sbKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
   const d = await r.json();
   if (!r.ok) throw new Error(d.error_description || d.msg || "Correo o clave incorrectos");
   SES = d; LS.set("oto_pos_ses", SES);
@@ -6249,7 +6270,7 @@ function cld(url, w = 320) {
   const m = String(url || "").match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/);
   if (!m) return url || "";
   const parts = m[2].split("/"); if (parts.length > 1 && /^[a-z]{1,3}_[^/]*$/.test(parts[0])) parts.shift();
-  return m[1] + `c_fill,w_${w},h_${Math.round(w * .75)},f_auto,q_auto/` + parts.join("/");
+  return imgHub(m[1] + `c_fill,w_${w},h_${Math.round(w * .75)},f_auto,q_auto/` + parts.join("/"));
 }
 function categoriasPOS() {
   const cats = CAT.categorias.filter(c => c.activa !== false).sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99));
@@ -7077,9 +7098,9 @@ function renderSide() {
 function renderNet() {
   const p = $("#netPill"), pend = DB.colaS.length + DB.colaV.length;
   if (CFG.prueba) { p.className = "pill prueba"; p.innerHTML = `<span class="dot"></span>MODO PRUEBA`; p.title = "Lee la carta real pero no guarda ventas en Supabase. Cámbialo en Ajustes → Conexión."; p.onclick = () => ir("conf_con"); }
-  else if (!navigator.onLine) { p.className = "pill off"; p.innerHTML = `<span class="dot"></span>Sin internet · ${pend} por enviar`; p.onclick = null; }
+  else if (!navigator.onLine || sinInternet()) { p.className = "pill off"; p.innerHTML = `<span class="dot"></span>${HUB.ok ? "Sin internet · red local ✓" : "Sin internet"}${pend ? " · " + pend + " por enviar" : ""}`; p.title = HUB.ok ? "Los mozos y la cocina siguen funcionando por la red local. Las ventas se suben solas al volver internet." : ""; p.onclick = () => ir("conf_con"); }
   else if (pend) { p.className = "pill off"; p.innerHTML = `<span class="dot"></span>${syncing ? "Enviando…" : pend + " por enviar"}`; p.title = lastErr; p.onclick = () => sync(); }
-  else { p.className = "pill ok"; p.innerHTML = `<span class="dot"></span>Actualizado`; p.title = ""; p.onclick = () => { cargarCatalogo(true); cargarWeb(); }; }
+  else { p.className = "pill ok"; p.innerHTML = `<span class="dot"></span>Actualizado${HUB.ok ? " · red local ✓" : ""}`; p.title = HUB.ok ? "Conectado al servidor de la red local (Otosan Local)" : ""; p.onclick = () => { cargarCatalogo(true); cargarWeb(); }; }
   renderSide();
 }
 function ir(v) {
@@ -7116,7 +7137,7 @@ function irAtras() {
 function render() {
   try { navTrack(); } catch (e) {}
   $("#logoTop").src = CFG.logo; $("#logoUser").src = CFG.logo; $("#cajaLbl").textContent = CFG.caja + (DB.caja.abierta ? "" : " (cerrada)");
-  $("#userLbl").textContent = SES?.user?.email ? SES.user.email.split("@")[0] : "sin sesión"; $("#rolLbl").textContent = SES?.rol ? SES.rol[0].toUpperCase() + SES.rol.slice(1) : "Cajero";
+  $("#userLbl").textContent = SES?.user?.email ? SES.user.email.split("@")[0] : "sin sesión"; { const on = !!SES?.user?.email, li = $("#umLogin"), lo = $("#umLogout"); if (li) li.style.display = on ? "none" : ""; if (lo) lo.style.display = on ? "" : "none"; } $("#rolLbl").textContent = SES?.rol ? SES.rol[0].toUpperCase() + SES.rol.slice(1) : "Cajero";
   document.body.classList.toggle("dark", VIEW === "cocina" && !!CFG.app.cocinaDark);
   renderNet(); renderQZ();
   const f = VISTAS()[VIEW] || vEscritorio;
@@ -7715,6 +7736,12 @@ function ajConexion(el) {
     <div style="margin-top:14px"><button class="btn sm" onclick="cargarCatalogo(true)">↻ Actualizar carta e impresoras</button>
     <div class="muted" style="margin-top:6px">${CAT.productos.length} productos · ${CAT.categorias.length} categorías · ${CAT.guarniciones.length} guarniciones · ${CAT.impresoras.length} impresoras · ${areasAdmin().length} áreas${CAT.ts ? " · " + fechaHora(CAT.ts) : ""}</div>
     <div class="muted">${Object.entries(CAT.ok).filter(([, v]) => !v).map(([k]) => "⚠️ no se pudo leer " + k).join(" · ")}</div></div></div></div>
+   <div class="card" style="margin-top:14px"><h2>🏠 Red local (trabajar sin internet)</h2>
+    <p class="muted" style="margin-top:-4px">El programa <b>Otosan Local</b> en la PC de la caja guarda una copia de Supabase y de las fotos, y pasa las comandas de los mozos por el WiFi del local aunque no haya internet. Si se apaga, esta caja sigue directo por internet.</p>
+    <div class="grid g2" style="align-items:end"><div><label>Dirección del servidor local</label><input data-k="hubUrl" value="${esc(CFG.hubUrl || "")}" placeholder="http://localhost:8787">
+      <div class="muted" style="font-size:12px;margin-top:4px">En la PC donde está instalado: <b>http://localhost:8787</b>. En la caja del piso 2: la dirección que muestra el servidor, por ejemplo <b>http://192.168.1.50:8787</b>.</div></div>
+      <div><div class="${HUB.ok ? "okm" : "alert"}" style="margin:0">${HUB.ok ? `✅ Conectado a Otosan Local ${esc(HUB.info?.version || "")} · ${HUB.info?.nube ? "con internet" : "<b>sin internet: trabajando por la red local</b>"}${HUB.info?.colaPendiente ? " · " + HUB.info.colaPendiente + " por subir" : ""}<br><small>Celulares y caja del piso 2: <b>${esc((HUB.info?.urls || []).join(" · ") || "—")}</b> · ${HUB.info?.fotos || 0} fotos guardadas</small>` : hubDir() ? "⚠️ No responde el servidor local en " + esc(hubDir()) + ". Esta caja trabaja directo por internet." : "Sin servidor local configurado."}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" onclick="guardarCampos();hubCheck().then(o=>{toast(o?'✅ Servidor local conectado':'⚠️ No responde el servidor local');render()})">Guardar y probar</button>${HUB.ok ? `<button class="btn sm" onclick="window.open(HUB.url,'_blank')">Ver estado</button>` : ""}</div></div></div></div>
    <div class="card" style="margin-top:14px"><h2>Avanzado</h2><div class="grid g2"><div>${inp("sbUrl", "Supabase URL")}${inp("sbKey", "Clave pública (anon)")}</div><div>${inp("pseFn", "Función de facturación (PSE)")}${inp("docFn", "Función DNI/RUC")}</div></div>
    <button class="btn sm g" style="margin-top:10px" onclick="guardarCampos();toast('Guardado')">Guardar</button>
    <button class="btn sm" style="margin-top:10px" onclick="confirmar('¿Borrar ventas, pedidos y carta guardados en ESTE navegador? (no toca Supabase)').then(ok=>{if(ok){['oto_pos_db','oto_pos_cat3','oto_pos_kds','oto_pos_webpag'].forEach(k=>localStorage.removeItem(k));location.reload()}})">Borrar datos locales</button></div>`;
@@ -7725,7 +7752,16 @@ async function modoReal() {
   DB.colaV = []; DB.colaS = DB.colaS.filter(j => !DB.comps.find(c => c.local_id === j.id)?.prueba);
   CFG.prueba = false; saveCfg(); saveNow(); render(); toast("✅ Modo real activado" + (prueba ? " (se descartaron cambios de prueba)" : ""));
 }
-async function hacerLogin() { try { await login($("#lgE").value.trim(), $("#lgP").value); toast("Sesión iniciada"); await cargarCatalogo(true); cargarWeb(); sync(); render(); } catch (e) { toast("❌ " + e.message); } }
+/* iniciar sesión desde el menú de usuario (arriba a la derecha) */
+function modalLogin() {
+  $("#umenu")?.classList.remove("on");
+  modal(`<h3>🔑 Iniciar sesión <button onclick="cerrarModal()">${ico("x")}</button></h3><p class="muted">Usa el mismo correo y clave del Admin.</p>
+    <label>Correo</label><input id="lgE" type="email" autocomplete="username" placeholder="correo@ejemplo.com">
+    <label style="margin-top:8px">Clave</label><input id="lgP" type="password" autocomplete="current-password" placeholder="clave" onkeydown="if(event.key==='Enter')hacerLogin()">
+    <div class="row" style="margin-top:16px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" onclick="hacerLogin()">Entrar</button></div>`);
+  setTimeout(() => $("#lgE")?.focus(), 50);
+}
+async function hacerLogin() { try { await login($("#lgE").value.trim(), $("#lgP").value); if ($("#modalRoot").innerHTML.trim() && $("#modalRoot #lgE")) cerrarModal(); toast("Sesión iniciada"); await cargarCatalogo(true); cargarWeb(); sync(); render(); } catch (e) { toast("❌ " + e.message); } }
 
 /* ---------- modal + teclado ---------- */
 /* los recuadros NO se cierran al hacer click afuera (se perdían datos por error): solo con la ✕ o sus botones */
@@ -8684,19 +8720,56 @@ function docA4(c) {
       <div class="g"><span>TOTAL</span><span>S/ ${c.total.toFixed(2)}</span></div></div><p style="margin-top:6px;font-size:10pt">${esc(letras(c.total))}</p>
     <div class="ft">${qr ? `<img src="${qr}" style="width:30mm;height:30mm">` : ""}<div>${esNV ? "Documento interno de control. No es comprobante de pago electrónico." : `Representación impresa de la ${nom}.<br>Consulte su documento en <b>sunat.gob.pe</b>${c.hash ? "<br>Hash: " + esc(c.hash) : ""}`}<br>¡Gracias por su preferencia!</div></div></div>`;
 }
+/* ===== CAJA DE ESTE PISO Y SUS CAJEROS (Admin → Mozos y cajas · cajas_cajeros.sql) ===== */
+let CAJINFO = LS.get("oto_cajinfo", null);
+async function cargarCajas() {
+  if (KIOSK || !MZT()) return;
+  try { const r = await rpcM("caja_lista"); if (!r) return; CAJINFO = r; LS.set("oto_cajinfo", r);
+    if (r.caja && r.caja.nombre && CFG.caja !== r.caja.nombre) { CFG.caja = r.caja.nombre; CFG.cajaNombre = r.caja.nombre; saveCfg(); try { render(); } catch (e) {} } }
+  catch (e) { if (/does not exist|schema cache|PGRST202|404/i.test(e.message || "") || e.status === 404) { CAJINFO = null; LS.set("oto_cajinfo", null); } }
+}
+/* el PIN se revisa en Supabase (o en el servidor local). Sin ninguno de los dos: con el PIN que ya entró antes en esta caja */
+async function hashPinLocal(pin, sal) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const b = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode(sal), iterations: 60000, hash: "SHA-256" }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+async function verificarCajero(c, pin) {
+  const loc = LS.get("oto_cpins", {});
+  try {
+    const r = await rpcM("caja_login", { p_empleado: String(c.id), p_pin: pin });
+    if (r && r.ok) { const sal = uid() + uid(); loc[c.id] = { sal, h: await hashPinLocal(pin, sal), at: new Date().toISOString() }; LS.set("oto_cpins", loc); return "ok"; }
+    return r && r.motivo === "NO_PERMITIDO_EN_ESTA_CAJA" ? "noaqui" : "no";
+  } catch (e) {
+    const x = loc[c.id]; if (!x) return "sinred";
+    return (await hashPinLocal(pin, x.sal)) === x.h ? "ok" : "no";
+  }
+}
 
 /* =====================================================================
    CAJA — Apertura y cierre, arqueo, paloteo, movimientos, cierres, monitor
    ===================================================================== */
 function abrirCaja(next) {
   modal(`<h3>Apertura de caja <button onclick="cerrarModal()">${ico("x")}</button></h3><div class="row"><div><label>Caja</label><input value="${esc(CFG.caja)}" disabled></div><div><label>Turno</label><select id="aTur"><option>DÍA</option><option>NOCHE</option></select></div></div>
-   <label>Cajero responsable del turno</label><select id="aCaj" style="font-size:18px"><option value="">— Elige quién atiende la caja —</option>${(() => { const e = CAT.empleados.filter(x => x.activo !== false), c = e.filter(x => /caj/i.test(x.cargo || "")), o = e.filter(x => !/caj/i.test(x.cargo || "")); return [...c, ...o].map(x => `<option ${x.nombre === CFG.ultCajero ? "selected" : ""}>${esc(x.nombre)}</option>`).join(""); })()}</select>
+   ${CAJINFO?.cajeros?.length ? `<div class="row" style="gap:12px"><div style="flex:2"><label>Cajero responsable del turno</label><select id="aCaj" style="font-size:18px"><option value="">— Elige tu nombre —</option>${CAJINFO.cajeros.map(x => `<option value="${esc(x.id)}" ${x.nombre === CFG.ultCajero ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></div>
+     <div style="flex:1"><label>Tu PIN</label><input id="aPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="font-size:22px;letter-spacing:6px;text-align:center"></div></div>`
+   : `<label>Cajero responsable del turno</label><select id="aCaj" style="font-size:18px"><option value="">— Elige quién atiende la caja —</option>${(() => { const e = CAT.empleados.filter(x => x.activo !== false), c = e.filter(x => /caj/i.test(x.cargo || "")), o = e.filter(x => !/caj/i.test(x.cargo || "")); return [...c, ...o].map(x => `<option ${x.nombre === CFG.ultCajero ? "selected" : ""}>${esc(x.nombre)}</option>`).join(""); })()}</select>`}
    <div class="muted" style="font-size:12px;margin:4px 0 6px">Todo lo que se pida desde esta caja quedará a su nombre.</div>
    <div class="row" style="gap:12px;margin-top:4px"><div style="flex:1"><label>💵 Efectivo con el que abres (S/)</label><input id="aMonto" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].dejado ?? 100 : 100}" style="font-size:24px;font-weight:800"><div class="muted" style="font-size:12px">Lo que hay en la gaveta ahora.</div></div>
    <div style="flex:1"><label>📱 Saldo en Yape con el que abres (S/)</label><input id="aYape" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].yape_dejado ?? 0 : 0}" style="font-size:24px;font-weight:800;color:#742284"><div class="muted" style="font-size:12px">Lo que muestra la app de Yape ahora.</div></div></div>
    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Al cerrar, la caja te dirá cuánto debe haber en efectivo y cuánto en Yape.</p>
    <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn g" id="aOk">Abrir caja</button></div>`);
-  $("#aOk").onclick = () => { const caj = $("#aCaj").value; if (!caj && CAT.empleados.length) return toast("Elige el cajero responsable del turno"); CFG.ultCajero = caj; saveCfg(); DB.caja = { abierta: true, cajero: caj, apertura: new Date().toISOString(), monto_inicial: Number($("#aMonto").value || 0), yape_inicial: Number($("#aYape").value || 0), turno: $("#aTur").value, usuario: SES?.user?.email || "" }; saveNow(); cerrarModal(); render(); if (typeof next === "function") next(); };
+  $("#aOk").onclick = async () => {
+    let caj = $("#aCaj").value, cajId = ""; const V = { monto: Number($("#aMonto").value || 0), yape: Number($("#aYape").value || 0), turno: $("#aTur").value };
+    if (CAJINFO?.cajeros?.length) {   /* cajeros del Admin: nombre + PIN (funciona sin internet) */
+      const c = CAJINFO.cajeros.find(x => String(x.id) === String(caj)); if (!c) return toast("Elige tu nombre");
+      const pin = ($("#aPin").value || "").trim(); if (!/^\d{4}$/.test(pin)) { $("#aPin").focus(); return toast("Escribe tu PIN de 4 números"); }
+      $("#aOk").disabled = true; const v = await verificarCajero(c, pin); $("#aOk").disabled = false;
+      if (v === "no") { $("#aPin").value = ""; $("#aPin").focus(); return toast("❌ PIN incorrecto"); }
+      if (v === "noaqui") return toast("❌ " + c.nombre + " no tiene permiso para abrir esta caja (Admin → Mozos y cajas)");
+      if (v === "sinred") { toast("Sin internet y es la primera vez de " + c.nombre + " en esta caja: autoriza con el PIN de supervisor"); return conPIN("abrir_caja_sin_internet", () => abrirConCajero(c.nombre, c.id, V, "supervisor")); }
+      caj = c.nombre; cajId = c.id;
+    } else if (!caj && CAT.empleados.length) return toast("Elige el cajero responsable del turno");
+    abrirConCajero(caj, cajId, V);
+  };
+  function abrirConCajero(caj, cajId, V, via) { CFG.ultCajero = caj; saveCfg(); DB.caja = { abierta: true, cajero: caj, cajero_id: cajId || "", autorizo: via || "", apertura: new Date().toISOString(), monto_inicial: V.monto, yape_inicial: V.yape, turno: V.turno, usuario: SES?.user?.email || "" }; saveNow(); cerrarModal(); render(); if (typeof next === "function") next(); }
 }
 function resumenCaja() {
   const desde = DB.caja.apertura || hoy() + "T05:00:00.000Z", vs = DB.ventas.filter(v => v.fecha >= desde && v.caja === CFG.caja), pag = vs.filter(v => v.estado === "PAGADA");
@@ -9418,7 +9491,7 @@ async function expandirMapa(url) {
   const conTiempo = (p, ms = 9000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("tiempo")), ms))]);
   const intentos = [
     async () => {
-      let r; try { r = await fetch(`${CFG.sbUrl}/functions/v1/expandir-mapa`, { method: "POST", headers: { apikey: CFG.sbKey, Authorization: "Bearer " + (SES?.access_token || CFG.sbKey), "Content-Type": "application/json" }, body: JSON.stringify({ url }) }); }
+      let r; try { r = await fetchSB(`/functions/v1/expandir-mapa`, { method: "POST", headers: { apikey: CFG.sbKey, Authorization: "Bearer " + (SES?.access_token || CFG.sbKey), "Content-Type": "application/json" }, body: JSON.stringify({ url }) }); }
       catch (e) { MAPA_DIAG = "La función expandir-mapa no respondió (¿sin internet o no existe?)."; throw e; }
       if (r.status === 404) { MAPA_DIAG = "Falta crear la función “expandir-mapa” en Supabase (Edge Functions)."; throw 0; }
       if (r.status === 401 || r.status === 403) { MAPA_DIAG = "Supabase rechazó la llamada (HTTP " + r.status + "): en la función expandir-mapa → Details, APAGA “Enforce JWT Verification”."; throw 0; }
@@ -10067,7 +10140,7 @@ function iniciarPantallaCliente() {
   /* por internet: sirve si la pantalla está en otra PC, tablet o en otro navegador */
   document.body.insertAdjacentHTML("beforeend", '<div id="dEst" style="position:fixed;right:8px;bottom:6px;font:12px system-ui;color:#fff9;z-index:9"></div>');
   const est = (ok, t) => { const e = document.getElementById("dEst"); if (e) e.innerHTML = `<span style="color:${ok ? "#22c55e" : "#ef4444"}">●</span> ${t}`; };
-  const nube = async () => { try { const r = await fetch(CFG.sbUrl + "/rest/v1/pos_estado?select=data,updated_at&id=eq.2", { headers: { apikey: CFG.sbKey, Authorization: "Bearer " + CFG.sbKey }, cache: "no-store" }); const j = await r.json();
+  const nube = async () => { try { const r = await fetchSB("/rest/v1/pos_estado?select=data,updated_at&id=eq.2", { headers: { apikey: CFG.sbKey, Authorization: "Bearer " + CFG.sbKey }, cache: "no-store" }); const j = await r.json();
       if (j && j[0] && j[0].data) { nuevo(j[0].data); const u = j[0].updated_at ? new Date(j[0].updated_at) : null; est(true, "Caja " + (u ? u.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) : "")); } else est(false, "Sin datos de la caja"); } catch (e) { est(false, "Sin internet"); } };
   setInterval(nube, 2000); nube();
   /* si la caja dejó un pedido o cobro abierto y nadie lo toca hace 15 min, vuelve a la bienvenida */
@@ -11279,7 +11352,7 @@ function tomarCajaPrincipal() { MI_TOMA = Date.now(); try { sessionStorage.setIt
 async function publicarMozos(forzar) {
   if (KIOSK || !navigator.onLine || !MZT()) return;
   if (!(await revisarLider())) return;
-  let data; try { data = estadoParaMozos(); data.inst = INST; data.tomaAt = MI_TOMA || 0; data.instNom = (CFG.cajaNombre || "Caja") + " · " + (/Android|iPad|Tablet/i.test(navigator.userAgent) ? "tablet/celular" : /Windows/i.test(navigator.userAgent) ? "PC Windows" : "PC"); } catch (e) { MZ_ERR = "Error al preparar datos para la app: " + e.message; console.error(e); return; }
+  let data; try { data = estadoParaMozos(); data.inst = INST; data.tomaAt = MI_TOMA || 0; data.hub = HUB.ok && HUB.info ? (HUB.info.urls || []) : []; data.instNom = (CFG.cajaNombre || "Caja") + " · " + (/Android|iPad|Tablet/i.test(navigator.userAgent) ? "tablet/celular" : /Windows/i.test(navigator.userAgent) ? "PC Windows" : "PC"); } catch (e) { MZ_ERR = "Error al preparar datos para la app: " + e.message; console.error(e); return; }
   const j = JSON.stringify(data);
   if (!forzar && j === MZ_PUB && Date.now() - MZ_PUB_T < 45000) return;
   try { await rpcM("pos_publicar", { p_data: data }); MZ_PUB = j; MZ_PUB_T = Date.now(); MZ_ERR = ""; }
@@ -12538,6 +12611,12 @@ setTimeout(() => {
     else if (f >= "2026-12-20" && f < "2027-01-01" && t === 10.5) toast("📅 Recuerda: el 1 de enero de 2027 la tasa para restaurantes MYPE sube a 15 % (12 % IGV + 3 % IPM).", 8000);
   } catch (e) {}
 }, 4000);
+
+/* servidor de la red local: se revisa al abrir y cada 10 s */
+hubCheck(); setInterval(hubCheck, 10000);
+
+/* caja de este piso y sus cajeros: al abrir y cada 5 min */
+setTimeout(cargarCajas, 3000); setInterval(cargarCajas, 5 * 60000);
 
 </script>
 </body>
