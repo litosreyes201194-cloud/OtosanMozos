@@ -133,7 +133,7 @@ async function iniciar() {
   if (!MESA || !CLAVE) return pantallaError("Este código QR no es válido.", "Escanea el QR que está en tu mesa o pide ayuda a un mozo.");
   try {
     /* el Admin manda: si cerró la tienda por hoy, no se puede pedir */
-    try { const t = await api("/rest/v1/config_tienda?id=eq.1&select=modo_manual"); if (t && t[0] && t[0].modo_manual === "cerrado_hoy") return pantallaError("Hoy no estamos atendiendo pedidos por QR.", "Pide directamente a tu mozo. ¡Gracias!"); } catch (e) {}
+    try { const t = await api("/rest/v1/config_tienda?id=eq.1&select=*"); ORD_CLI = (t && t[0] && t[0].orden_cliente) || "caros"; if (ORD_CLI === "vendidos") rpc("ranking_platos", { p_dias: 30 }).then(r => { if (r && typeof r === "object") { RANKQ = r; pintar(); } }).catch(() => {}); if (t && t[0] && t[0].modo_manual === "cerrado_hoy") return pantallaError("Hoy no estamos atendiendo pedidos por QR.", "Pide directamente a tu mozo. ¡Gracias!"); } catch (e) {}
     const [inf, p, c, g] = await Promise.all([rpc("qr_mesa_info", { p_mesa: MESA, p_clave: CLAVE }), api("/rest/v1/productos?select=*&limit=1000"), api("/rest/v1/categorias?select=*&order=orden.asc").catch(() => []), api("/rest/v1/guarniciones?select=*").catch(() => [])]); api("/rest/v1/modificadores?select=*&order=orden.asc").then(m => { MODS = m || []; }).catch(() => {});
     if (!inf || !inf.ok) return pantallaError("Los pedidos por QR no están activos en esta mesa.", "Un mozo te atenderá con gusto. 🙂");
     INFO = inf; PROD = (p || []).filter(x => !esTaper(x)); CATS = c || []; GUAR = g || [];
@@ -153,6 +153,9 @@ function bienvenida() {
 function guardarCli() { CLI = { nombre: $("#wN").value.trim(), personas: parseInt($("#wP .on")?.textContent) || 2 }; LS.set("cli", CLI); pintar(); }
 
 /* ---------------- carta ---------------- */
+/* orden que eligió el Admin para el cliente: más caros primero (por defecto), más pedidos o el orden del Admin */
+let ORD_CLI = "caros", RANKQ = null;
+const cmpQR = (a, b) => ORD_CLI === "caros" ? (Number(b[0].precio || 0) - Number(a[0].precio || 0)) || (a[1] - b[1]) : ORD_CLI === "vendidos" && RANKQ ? ((RANKQ[String(b[0].id)] || 0) - (RANKQ[String(a[0].id)] || 0)) || (a[1] - b[1]) : ((a[0].orden ?? 0) - (b[0].orden ?? 0)) || (a[1] - b[1]);
 function categorias() {
   const out = [], seen = new Set();
   CATS.filter(c => c.activa !== false).sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99)).forEach(c => { const k = plain(c.nombre); if (!seen.has(k) && PROD.some(p => visible(p) && plain(catDe(p)) === k)) { seen.add(k); out.push(c.nombre); } });
@@ -166,7 +169,7 @@ function pintar() {
       <div class="tx"><div class="n">${esc(p.nombre)}</div>${p.descripcion ? `<div class="d">${esc(p.descripcion)}</div>` : ""}<div class="ft"><span class="p">${S(p.precio)}</span>${ag ? '<span class="agt">Agotado</span>' : VER ? "" : '<span class="add">+</span>'}</div></div></button>`; };
   let cuerpo;
   if (q) { const L = PROD.filter(visible).filter(p => plain(p.nombre + " " + (p.descripcion || "") + " " + catDe(p)).includes(q)); cuerpo = L.length ? L.map(tarjeta).join("") : `<p style="text-align:center;color:var(--mu);margin:30px 0">No encontramos "${esc(BUSCA)}" 🤔</p>`; }
-  else cuerpo = cats.map((c, k) => `<h2 class="sec" id="cat${k}">${esc(c)}</h2>${PROD.filter(p => visible(p) && plain(catDe(p)) === plain(c)).map(tarjeta).join("")}`).join("");
+  else cuerpo = cats.map((c, k) => `<h2 class="sec" id="cat${k}">${esc(c)}</h2>${PROD.filter(p => visible(p) && plain(catDe(p)) === plain(c)).map((p, i) => [p, i]).sort(cmpQR).map(x => x[0]).map(tarjeta).join("")}`).join("");
   const n = CART.reduce((a, i) => a + i.cantidad, 0), tot = CART.reduce((a, i) => a + i.precio * i.cantidad, 0), pend = PEDS.filter(x => x.estado === "nuevo").length;
   document.getElementById("app").innerHTML = `<div class="hd"><img src="${LOGO}" alt=""><h1>${esc(INFO.comercial || "Otosan Ichi")}<small>${VER ? "Nuestra carta" : CLI?.nombre ? "Hola " + esc(CLI.nombre.split(" ")[0]) + " 👋" : "Pide desde tu mesa"}</small></h1><span class="pill">${VER ? "🍜 Carta" : "Mesa " + esc(MESA)}</span></div>
     <div class="hero" style="background-image:url('${PORTADA}')"><div><b>¿Qué se te antoja hoy?</b><span>${VER ? "Mira nuestros platos · para pedir, llama a tu mozo o escanea el QR de tu mesa" : "Elige tus platos · un mozo confirmará tu pedido"}</span></div></div>
