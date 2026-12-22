@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.0014";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.1654";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -683,6 +683,12 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .waPrev{white-space:pre-wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;margin:0 0 10px}
 .rgEsc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--borde);background:#fff;border-radius:12px;padding:4px 8px}
 .rgEsc input{border:0;background:transparent;padding:4px;font-size:13px;width:132px}.rgEsc.act{border-color:var(--az2);box-shadow:0 0 0 2px #dbeafe}
+.llBox{border:2px solid #fdba74;background:#fff7ed;border-radius:12px;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
+.llBox>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.llBox b{color:#9a3412}.llBox small{color:#7c2d12}
+.llDif{margin-top:8px;font-size:14px}.llSaldo{background:#fff7ed;border:2px solid #fdba74;display:flex;flex-direction:column;gap:4px}
+.llSaldo b{font-size:32px;color:#9a3412}.llSaldo.alto{background:#fef2f2;border-color:#f87171}.llSaldo.alto b{color:#b91c1c}.llSaldo small{color:var(--sub)}
+.llRow{display:grid;grid-template-columns:90px 1fr 1fr 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #f0f2f6;cursor:pointer}.llRow:hover{background:#fff7ed}
+.fondoAnt{margin-top:6px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:6px 9px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -7085,6 +7091,14 @@ function envioExterno(o) {
 }
 const envioCaja = o => o.canal === "delivery" && !envioExterno(o) ? Number(o.delivery?.costo || 0) : 0;
 const totalOrden = o => r2(o.items.reduce((a, i) => a + lineTot(i), 0) + envioCaja(o));
+/* LLAMAFOOD (app de delivery): no hay datos del cliente; nos paga un monto MAYOR al de los platos y la diferencia se le devuelve */
+const esLlama = o => !!o && o.app === "LLAMAFOOD";
+/* lo que el cliente paga en total: platos + delivery (aunque el envío sea de un motorizado externo). LLAMAFOOD: el monto que paga la app */
+function cobroCliente(o) {
+  const platos = r2(totalOrden(o) - envioCaja(o)), envio = o.canal === "delivery" && !esLlama(o) ? Number(o.delivery?.costo || 0) : 0;
+  if (esLlama(o)) { const m = Number(o.appMonto || 0); return { platos, envio: 0, total: m > 0 ? r2(m) : platos, llama: m > 0 ? r2(m - platos) : 0 }; }
+  return { platos, envio, total: r2(platos + envio), llama: 0 };
+}
 const descOrden = o => r2(o.items.reduce((a, i) => a + Math.min(i.desc || 0, lineBase(i)), 0));
 /* código del pedido: D-001 (delivery) · R-001 (recojo). Los platos que se agregan después llevan el mismo código */
 const codOrden = o => (o.canal === "delivery" ? "D-" : o.canal === "recojo" ? "R-" : "#") + String(o.num || 0).padStart(3, "0");
@@ -7196,8 +7210,10 @@ function docDespacho(o, nuevos, opt = {}) {
   /* Se imprime como imagen, con la misma letra de la comanda de cocina: platos grandes, cremas más pequeñas */
   const pag = !!o.pagado, tot = totalOrden(o), adic = opt.adic != null ? opt.adic : !!(nuevos && o.items.some(i => (i.enviado || 0) > 0)), P = PX.plato, I = PX.info, C = PX.nota;
   const d = [D.t(pag ? "PAGADO" : "FALTA PAGAR", { a: "c", b: true, px: P })];
-  if (!pag) d.push(o.anticipos?.length ? D.t(`Pagó S/ ${pagadoAnt(o).toFixed(2)} · FALTA S/ ${r2(tot - pagadoAnt(o)).toFixed(2)}`, { a: "c", b: true, px: I }) : D.t("Cobrar: S/ " + tot.toFixed(2), { a: "c", b: true, px: I }));
-  d.push(D.hr(), D.t("N° DE PEDIDO: " + (o.nro || o.num || "—") + " · " + (o.canal === "delivery" ? "DELIVERY" : "RECOJO"), { a: "c", b: true, px: P }));
+  const CC = cobroCliente(o);
+  if (!pag) d.push(o.anticipos?.length ? D.t(`Pagó S/ ${pagadoAnt(o).toFixed(2)} · FALTA S/ ${r2(CC.total - pagadoAnt(o)).toFixed(2)}`, { a: "c", b: true, px: I }) : D.t((esLlama(o) ? "Cobrar a LLAMAFOOD: S/ " : "Cobrar: S/ ") + CC.total.toFixed(2), { a: "c", b: true, px: I }));
+  if (!pag && CC.envio) d.push(D.t(`(Platos S/ ${CC.platos.toFixed(2)} + Delivery S/ ${CC.envio.toFixed(2)})`, { a: "c", px: I }));
+  d.push(D.hr(), D.t("N° DE PEDIDO: " + (o.nro || o.num || "—") + " · " + (esLlama(o) ? "DELIVERY LLAMAFOOD" : o.canal === "delivery" ? "DELIVERY" : "RECOJO"), { a: "c", b: true, px: P }));
   if (o.codigo) d.push(D.t("CÓDIGO: " + o.codigo, { a: "c", b: true, px: P }));
   if (o.canal === "delivery" && o.delivery?.hora) d.push(D.t("ENTREGA APROX.: " + hora(o.delivery.hora) + (o.tiempoMin ? " (" + o.tiempoMin + " min)" : ""), { a: "c", b: true, px: I }));
   if (o.notaPago) d.push(D.t("NOTA: " + o.notaPago, { a: "c", b: true, px: I }), D.hr());
@@ -7206,8 +7222,10 @@ function docDespacho(o, nuevos, opt = {}) {
   d.push(D.t("Medio: " + ({ whatsapp: "WhatsApp", llamada: "Llamada", persona: "En persona" }[o.medio] || "—")),
     D.t("Tomó el pedido: " + (o.tomadoPor || o.mozo || "—")), D.t("Fecha: " + fechaHora(new Date())));
   if (o.canal === "recojo" && o.recojo?.hora) d.push(D.t("RECOGE: " + hora(o.recojo.hora), { b: true }));
-  d.push(D.hr(), D.t("DATOS DEL CLIENTE", { b: true }), D.t("Cliente: " + (o.cliente?.nombre || "—")), D.t("Teléfono: " + (o.cliente?.tel || "—")));
-  if (o.canal === "delivery") { d.push(D.t("Dirección: " + (o.cliente?.dir || "—"), { b: true })); if (o.cliente?.ref) d.push(D.t("Ref.: " + o.cliente.ref)); if (o.cliente?.refCasa) d.push(D.t("Casa: " + o.cliente.refCasa, { b: true }));
+  d.push(D.hr(), D.t("DATOS DEL CLIENTE", { b: true }), D.t("Cliente: " + (esLlama(o) ? "LLAMAFOOD" : o.cliente?.nombre || "—"), { b: esLlama(o) }));
+  if (esLlama(o)) { if (o.cliente?.tel) d.push(D.t("Teléfono: " + o.cliente.tel)); if (o.cliente?.dir) d.push(D.t("Dirección: " + o.cliente.dir, { b: true })); if (o.delivery?.motorizado) d.push(D.t("Motorizado: " + o.delivery.motorizado)); }
+  else d.push(D.t("Teléfono: " + (o.cliente?.tel || "—")));
+  if (o.canal === "delivery" && !esLlama(o)) { d.push(D.t("Dirección: " + (o.cliente?.dir || "—"), { b: true })); if (o.cliente?.ref) d.push(D.t("Ref.: " + o.cliente.ref)); if (o.cliente?.refCasa) d.push(D.t("Casa: " + o.cliente.refCasa, { b: true }));
     if (o.delivery?.km) d.push(D.t(`Distancia: ${Number(o.delivery.km).toFixed(1)} km · envío S/ ${Number(o.delivery.costo || 0).toFixed(2)}`));
     if (o.delivery?.motorizado) d.push(D.t("Motorizado: " + o.delivery.motorizado));
     /* la ubicación se le manda al motorizado por WhatsApp: no va QR en la comandita */ }
@@ -7224,7 +7242,9 @@ function docDespacho(o, nuevos, opt = {}) {
     guarLineas(i).forEach(g => d.push(D.it(q2(g.q), g.n, { px: PX.guar })));
     if (i.nota) d.push(D.it("", "Nota: " + i.nota, { px: C })); if (i.llevar && o.canal === "salon") d.push(D.it("", "Para llevar", { px: C })); });
   if (o.canal === "delivery" && Number(o.delivery?.costo)) d.push(D.row("Delivery", Number(o.delivery.costo).toFixed(2), { px: I }));
-  d.push(D.hr(), D.row("TOTAL", "S/ " + tot.toFixed(2), { b: true, px: P }), D.t(pag ? "PAGADO" + (o.comp ? " · " + o.comp : "") : "FALTA PAGAR", { a: "c", b: true, px: I }),
+  d.push(D.hr(), D.row(esLlama(o) ? "TOTAL PLATOS" : "TOTAL", "S/ " + (CC.envio ? CC.total : CC.platos).toFixed(2), { b: true, px: P }));
+  if (esLlama(o) && CC.llama) d.push(D.row("PAGA LLAMAFOOD", "S/ " + CC.total.toFixed(2), { b: true, px: I }));
+  d.push( D.t(pag ? "PAGADO" + (o.comp ? " · " + o.comp : "") : "FALTA PAGAR", { a: "c", b: true, px: I }),
     D.feed(), D.t("Uso interno · no es comprobante de pago", { a: "c", b: false, px: 20 }));
   return d;
 }
@@ -7332,13 +7352,13 @@ const I = {
 };
 const ico = (k, w = 20) => `<svg viewBox="0 0 24 24" style="width:${w}px;height:${w}px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0">${I[k] || ""}</svg>`;
 const MODS = {
-  ventas: { t: "Ventas", v: ["salon", "qr", "espera", "recojo", "delivery", "web", "entregados"] },
+  ventas: { t: "Ventas", v: ["salon", "qr", "espera", "recojo", "delivery", "web", "llama", "entregados"] },
   caja: { t: "Caja", v: ["caja_ap", "historial", "movs", "cierres", "monitor", "asistente", "anular_c"] },
   cocina: { t: "Cocina", v: ["cocina"] },
   impresion: { t: "Gestión de impresión", v: ["imp", "imp_areas", "imp_comp", "imp_pre"] },
   conf: { t: "Ajustes", v: ["conf", "conf_usu", "conf_cli", "conf_app", "conf_pantalla", "conf_emp", "conf_local", "conf_platos", "conf_pin", "conf_con"] }
 };
-const NOMV = { qr: ["Pedidos por QR", "qr"], web: ["Pedidos web", "web"], salon: ["Por salón", "salon"], espera: ["Reserva en mesa", "reservas"], rapida: ["Venta rápida", "rapida"], delivery: ["Delivery", "delivery"], recojo: ["Recojo en local", "recojo"], manual: ["Venta manual", "manual"], entregados: ["Entregados", "entregados"], anular: ["Anular venta", "anular"],
+const NOMV = { qr: ["Pedidos por QR", "qr"], web: ["Pedidos web", "web"], llama: ["🟠 LLAMAFOOD", "delivery"], salon: ["Por salón", "salon"], espera: ["Reserva en mesa", "reservas"], rapida: ["Venta rápida", "rapida"], delivery: ["Delivery", "delivery"], recojo: ["Recojo en local", "recojo"], manual: ["Venta manual", "manual"], entregados: ["Entregados", "entregados"], anular: ["Anular venta", "anular"],
   caja_ap: ["Apertura y cierre", "caja"], historial: ["Historial de ventas", "historial"], movs: ["Ingresos y egresos", "movs"], cierres: ["Cierres de caja", "cierres"], monitor: ["Monitor de ventas", "monitor"], asistente: ["🤖 Asistente del negocio", "monitor"], anular_c: ["Anular venta", "anular"],
   cocina: ["Cocina", "cocina"], imp: ["Impresoras", "imp"], imp_areas: ["Área donde se prepara", "areas"], imp_comp: ["Comprobantes", "comp"], imp_pre: ["Precuentas y despacho", "pre"],
   conf: ["General", "conf"], conf_usu: ["Usuarios", "usuarios"], conf_cli: ["Clientes", "clientes"], conf_app: ["Aplicación", "app"], conf_pantalla: ["Pantalla del cliente", "monitor"], conf_emp: ["Empresa y SUNAT", "empresa"], conf_local: ["Local y mesas", "local"], conf_platos: ["Platos por área", "areas"], conf_pin: ["PIN", "pin"], conf_con: ["Conexión", "con"] };
@@ -7353,7 +7373,7 @@ function renderSide() {
   if (mod) {
     h = `<button class="nav back" onclick="ir('escritorio')">${ico("back")}Regresar</button>${NAVH.length ? `<button class="nav back atras" onclick="irAtras()" title="Volver a la pantalla anterior">↶ Atrás</button>` : ""}<div class="ttl">${MODS[mod].t}</div>` +
       MODS[mod].v.map(v => { const [n, ic] = NOMV[v]; const act = VIEW === v || (["orden", "pago", "exito"].includes(VIEW) && ORDEN && ORDEN.canal === v);
-        const b = v === "salon" ? bd(cnt("salon")) : v === "espera" ? bd(cnt("espera"), 1) : v === "rapida" ? bd(cnt("rapida")) : v === "delivery" ? bd(cnt("delivery"), 1) : v === "recojo" ? bd(cnt("recojo"), 1) : v === "web" ? bd(WEBNEW, 1) : v === "qr" ? bd(typeof QRP !== "undefined" ? QRP.length : 0, 1) : v === "historial" ? bd(pendS, 1) : v === "cocina" ? bd(kdsN) : "";
+        const b = v === "salon" ? bd(cnt("salon")) : v === "espera" ? bd(cnt("espera"), 1) : v === "rapida" ? bd(cnt("rapida")) : v === "delivery" ? bd(cnt("delivery"), 1) : v === "recojo" ? bd(cnt("recojo"), 1) : v === "web" ? bd(WEBNEW, 1) : v === "llama" ? bd(DB.ordenes.filter(esLlama).length, 1) : v === "qr" ? bd(typeof QRP !== "undefined" ? QRP.length : 0, 1) : v === "historial" ? bd(pendS, 1) : v === "cocina" ? bd(kdsN) : "";
         return `<button class="nav ${act ? "act" : ""} ${v.startsWith("anular") ? "red" : ""}" onclick="${v === "manual" ? "ventaManual()" : `ir('${v}')`}">${ico(ic)}${n}${b}</button>`; }).join("");
   } else {
     const it = [["escritorio", "Escritorio"], ["ventas", "Ventas", "salon", cnt("salon") + cnt("rapida") + cnt("espera") + cnt("delivery") + cnt("recojo") + WEBNEW + (typeof QRP !== "undefined" ? QRP.length : 0)], ["reservas", "Reservas", "reservas", reservasHoy().length], "-", ["caja", "Caja", "caja_ap", pendS], ["cocina", "Cocina", "cocina", kdsN], ["productos", "Productos"], ["informes", "Informes"], "-", ["impresion", "Impresión", "imp"], ["conf", "Ajustes", "conf"]];
@@ -7377,7 +7397,7 @@ function ir(v) {
   $("#umenu")?.classList.remove("on"); render(); if (["web", "delivery", "recojo", "escritorio"].includes(v)) cargarWeb(); $("#main").scrollTop = 0;
 }
 const VISTAS = () => ({ escritorio: vEscritorio, salon: vSalon, rapida: () => vLista("rapida"), delivery: () => vLista("delivery"), recojo: () => vLista("recojo"), espera: vEspera, entregados: vEntregados, anular: vHistorial, anular_c: vHistorial,
-  web: vWeb, qr: vQR, reservas: vReservas, caja_ap: vCajaAp, historial: vHistorial, movs: vMovs, cierres: vCierres, monitor: vMonitor, asistente: vAsistente, cocina: vCocina, productos: vProductos, informes: vReportes,
+  web: vWeb, llama: vLlama, qr: vQR, reservas: vReservas, caja_ap: vCajaAp, historial: vHistorial, movs: vMovs, cierres: vCierres, monitor: vMonitor, asistente: vAsistente, cocina: vCocina, productos: vProductos, informes: vReportes,
   imp: vImp, imp_areas: vImp, imp_comp: vImp, imp_pre: vImp, conf: vConf, conf_usu: vConf, conf_cli: vConf, conf_app: vConf, conf_pantalla: vConf, conf_emp: vConf, conf_local: vConf, conf_platos: vConf, conf_pin: vConf, conf_con: vConf,
   orden: vOrden, pago: vPago, exito: vExito });
 /* historial de pantallas (botón Atrás) y limpieza de pedidos que se abrieron y quedaron vacíos */
@@ -7493,9 +7513,11 @@ function entregarYa(id) {
 function cuentaWAde(id) { const o = DB.ordenes.find(x => x.id === id); if (!o) return; const prev = ORDEN; ORDEN = o; try { enviarCuentaWA(); } finally { if (VIEW !== "orden") ORDEN = prev; } }
 const estDel = o => o.entregado ? "entregado" : o.estadoPed === "en_camino" ? "en_camino" : (o.listo || ordenLista(o.id)) ? "listo" : "confirmado";
 function msgMotorizado(o, nota) {
-  const c = o.cliente || {}, tot = totalOrden(o), falta = o.pagado ? 0 : r2(tot - (typeof pagadoAnt === "function" ? pagadoAnt(o) : 0));
-  return [`🛵 *PEDIDO ${codOrden(o)}* · Otosan Ichi`, `👤 ${c.nombre || "Cliente"}${c.tel ? " · 📞 " + c.tel : ""}`, `📍 ${c.dir || "—"}`, c.ref ? `🧭 Ref: ${c.ref}` : "", c.refCasa ? `🏠 ${c.refCasa}` : "",
-    mapaLink(c) ? `🗺️ ${mapaLink(c)}` : "", "", ...o.items.map(i => `• ${i.cantidad}× ${i.nombre}`), "", falta > 0 ? `💵 *COBRAR: ${S(falta)}*` : "✅ *YA PAGADO*",
+  const c = o.cliente || {}, CC = cobroCliente(o), ya = o.anticipos?.length && typeof pagadoAnt === "function" ? pagadoAnt(o) : 0, falta = o.pagado ? 0 : r2(CC.total - ya);
+  /* el motorizado ve cuánto cobrar EN TOTAL y cuánto es de platos y cuánto de delivery */
+  const cob = falta > 0 ? (esLlama(o) ? [`💵 *COBRAR A LLAMAFOOD: ${S(falta)}*`] : CC.envio && !ya ? [`💵 *COBRAR AL CLIENTE: ${S(falta)}*`, `   🍽️ Platos: ${S(CC.platos)}`, `   🛵 Delivery: ${S(CC.envio)}`] : [`💵 *COBRAR: ${S(falta)}*`]) : ["✅ *YA PAGADO*"];
+  return [`🛵 *PEDIDO ${codOrden(o)}*${esLlama(o) ? " · *LLAMAFOOD*" : ""} · Otosan Ichi`, `👤 ${esLlama(o) ? "LLAMAFOOD" : c.nombre || "Cliente"}${c.tel ? " · 📞 " + c.tel : ""}`, `📍 ${c.dir || "—"}`, c.ref ? `🧭 Ref: ${c.ref}` : "", c.refCasa ? `🏠 ${c.refCasa}` : "",
+    mapaLink(c) ? `🗺️ ${mapaLink(c)}` : "", "", ...o.items.map(i => `• ${i.cantidad}× ${i.nombre}`), "", ...cob,
     falta > 0 && o.anticipos?.length ? `(ya pagó ${S(pagadoAnt(o))}: ${o.anticipos.map(p => p.metodo + " " + S(p.monto)).join(" + ")})` : "", nota ? "\n📝 " + nota : ""].filter((x, k, a) => x !== "" || (a[k - 1] !== "" && k)).join("\n");
 }
 let MOTO_EMP = "";
@@ -7881,8 +7903,13 @@ function docCierre(R, cont, z) {
   if (typeof yapesCaja === "function") { const L = yapesCaja().filter(a => !esPruebaY(a)), rec = r2(L.reduce((a, x) => a + Number(x.monto || 0), 0)), cob = cobrosYapeCaja(R); d.push(D.t("YAPE", { b: true }), D.row(`Yape recibido (${L.length})`, rec.toFixed(2)), D.row("Cobrado con Yape", cob.toFixed(2)), D.row("Diferencia Yape", r2(rec - cob).toFixed(2), { b: true }), D.hr()); }
   if (R.tarjetasTotal) { d.push(D.t("CIERRE POS DE TARJETAS", { b: true })); Object.entries(R.tarjetas).filter(([, v]) => v).forEach(([k, v]) => d.push(D.row(k, v.toFixed(2)))); d.push(D.row("Total tarjetas", R.tarjetasTotal.toFixed(2), { b: true }), D.hr()); }
   if (R.externos && R.externos.n) { d.push(D.t("DELIVERY EXTERNO (no entra a caja)", { b: true })); R.externos.por.forEach(([k, v]) => d.push(D.row(`${k} (${v.n})`, v.t.toFixed(2)))); d.push(D.row("Total pagado a externos", R.externos.total.toFixed(2), { b: true }), D.hr()); }
+  if (R.llama && (R.llama.n || R.llama.saldo)) { d.push(D.t("LLAMAFOOD (diferencia no entra a caja)", { b: true }), D.row(`Pedidos (${R.llama.n})`, R.llama.pagado.toFixed(2)), D.row("Platos (venta)", R.llama.platos.toFixed(2)));
+    Object.entries(R.llama.por).forEach(([k, v]) => d.push(D.row("Separado " + k, v.toFixed(2)))); d.push(D.row("Diferencia del turno", R.llama.dif.toFixed(2), { b: true }), D.row("Acumulado por devolver", R.llama.saldo.toFixed(2), { b: true }), D.hr()); }
   d.push(D.row("Monto inicial", R.monto_inicial.toFixed(2)), D.row("Ingresos", R.ingresos.toFixed(2)), D.row("Egresos", "-" + R.egresos.toFixed(2)), D.row("Efectivo esperado", R.efectivoEsperado.toFixed(2)),
-    D.row("Efectivo contado", r2(cont).toFixed(2)), D.row("Diferencia", r2(cont - R.efectivoEsperado).toFixed(2), { b: true }), D.feed(), D.feed(), D.t("_____________________", { a: "c" }), D.t("Firma cajero", { a: "c" }));
+    D.row("Efectivo contado", r2(cont).toFixed(2)), D.row("Diferencia", r2(cont - R.efectivoEsperado).toFixed(2), { b: true }));
+  if (R.arqueoDet && Object.keys(R.arqueoDet).length) d.push(D.hr(), D.t("ARQUEO (BILLETES Y MONEDAS)", { b: true }), ...detDoc(R.arqueoDet));
+  if (R.dejado != null) { d.push(D.hr(), D.t("SE DEJA PARA EL SIGUIENTE TURNO", { b: true })); if (R.fondoDet) d.push(...detDoc(R.fondoDet)); d.push(D.row("TOTAL QUE SE DEJA", Number(R.dejado).toFixed(2), { b: true })); }
+  d.push(D.feed(), D.feed(), D.t("_____________________", { a: "c" }), D.t("Firma cajero", { a: "c" }));
   return d;
 }
 
@@ -8964,7 +8991,7 @@ function editarCabecera() {
 function opsOrden(o) {
   const sal = o.canal === "salon";
   return [sal && ["Editar mesa", "editarCabecera()", "local", "Editar mesa"], sal && ["Liberar mesa", "liberarMesa()", "x", "Liberar"], sal && ["Reservar mesa", "modalReserva(ORDEN.mesa)", "reservas", "Reservar"], ["Dividir cuentas", "dividirCuentas()", "comp", "Dividir"], sal && ["⧉ Juntar mesas (grupo grande)", "juntarMesas()", "areas"], ["Unir mesas", "unirMesas()", "areas", "Unir"], sal && ["Mover pedidos", "moverPedidos()", "movs", "Mover"],
-    ["Descuento", "conPIN('descuento',modalDescuento)", "pay", "Descuento"], ["Producto libre", "productoLibre()", "manual", "Prod. libre"], ["Agotar productos", "conPIN('agotar',()=>{MODO_AGOTAR=true;render()})", "ban", "Agotar"],
+    esLlama(o) && ["🟠 Monto LLAMAFOOD", "montoLlama(ORDEN.id)", "pay", "Monto LF"], ["Descuento", "conPIN('descuento',modalDescuento)", "pay", "Descuento"], ["Producto libre", "productoLibre()", "manual", "Prod. libre"], ["Agotar productos", "conPIN('agotar',()=>{MODO_AGOTAR=true;render()})", "ban", "Agotar"],
     ["Reimprimir comanda", "reComanda()", "print", "Reimprimir"], ["Anular pedido", "cancelarOrden()", "trash", "Anular"]].filter(Boolean);
 }
 const railOrden = o => `<nav class="orl" aria-label="Opciones del pedido">${opsOrden(o).map(([l, f, ic, c]) => `<button type="button" class="${l === "Anular pedido" || l === "Liberar mesa" ? "rj" : ""}" title="${l}" onclick="${f.replace(/"/g, "&quot;")}">${ico(ic, 20)}<span>${c}</span></button>`).join("")}</nav>`;
@@ -9032,7 +9059,7 @@ function irPagoWeb(id) {
   ORDEN = null; VIEW = "pago"; render();
 }
 const sumPagos = () => r2(PAGO.pagos.reduce((a, p) => a + p.monto, 0));
-const aPagar = () => r2(PAGO.total + PAGO.propina);
+const aPagar = () => r2(PAGO.total + PAGO.propina + (PAGO.llama || 0));
 const falta = () => r2(Math.max(0, aPagar() - sumPagos()));
 const vueltoP = () => { const ef = PAGO.pagos.filter(p => p.metodo === "Efectivo").reduce((a, p) => a + p.monto, 0), exc = r2(sumPagos() - aPagar()); return exc > 0 ? r2(Math.min(exc, ef)) : 0; };
 function itemsPago() {
@@ -9043,7 +9070,9 @@ function itemsPago() {
 }
 function vPago(m) {
   const P = PAGO; if (!P) return ir("salon");
-  if (P.ordenId) { const o = DB.ordenes.find(x => x.id === P.ordenId); if (!o) return ir("salon"); ORDEN = o; P.total = o.partes && o.partes.n > 1 ? montoParte(o) : totalOrden(o); }
+  if (P.ordenId) { const o = DB.ordenes.find(x => x.id === P.ordenId); if (!o) return ir("salon"); ORDEN = o; P.total = o.partes && o.partes.n > 1 ? montoParte(o) : totalOrden(o);
+    /* LLAMAFOOD: se cobra lo que paga la app; la diferencia sobre los platos no es venta (se separa para devolverla) */
+    P.llama = esLlama(o) && !(o.partes && o.partes.n > 1) && Number(o.appMonto) > P.total ? r2(Number(o.appMonto) - P.total) : 0; }
   COB = P; syncDocPago(P);
   const its = itemsPago(), descP = P.ordenId ? descOrden(ORDEN) : 0, tasa = tasaIGV(), imp = r2(P.total - P.total / (1 + tasa)), nrus = CFG.regimen === "NRUS";
   const titulo = P.webId ? "Pedido web " + P.webId : etiquetaOrden(ORDEN) + (ORDEN.partes && ORDEN.partes.n > 1 ? ` · parte ${ORDEN.partes.pag + 1} de ${ORDEN.partes.n}` : ""), fp = falta(), vu = vueltoP(), listo = fp <= 0;
@@ -9060,7 +9089,7 @@ function vPago(m) {
        <button onclick="modalPropina()">${ico("entregados")}Propina</button><button onclick="if(PAGO.ordenId){VIEW='orden';render();dividirCuentas()}" ${P.ordenId && CFG.app.subCuentas ? "" : "disabled"}>${ico("comp")}Dividir</button></div></div>
    <div class="pr2">
      <div class="tabs">${[["factura", "Factura"], ["boleta", "Boleta"], ["nota_venta", "Nota de venta"]].map(([k, l]) => `<button class="${P.tipo === k ? "act" : ""}" ${k === "factura" && nrus ? "disabled title='Nuevo RUS no emite facturas'" : ""} onclick="PAGO.tipo='${k}';render()">${l}</button>`).join("")}</div>
-     ${tarjetaCliPago(P)}${cajaExtHtml(P)}<div class="err" id="docErr" style="display:none"></div>
+     ${tarjetaCliPago(P)}${cajaExtHtml(P)}${llamaHtml(P)}<div class="err" id="docErr" style="display:none"></div>
      <div class="tp"><small>TOTAL<br>A PAGAR</small><b>${S(aPagar())}</b></div>
      <div class="muted" style="margin-bottom:6px">Paga en <b>S/ Soles</b></div>
      <div class="mets">${Object.keys(OPC_MET).map(k => `<button class="${P.met === k ? "act" : ""}" onclick="PAGO.met='${k}';render()">${k}</button>`).join("")}<button class="yqrb" onclick="cobrarYape()" ${falta() > 0 ? "" : "disabled"} title="QR de Yape con el monto (todo o una parte)">📱 Yape QR</button></div>
@@ -9121,6 +9150,7 @@ function finalizarPago() {
   if (P.tipo === "boleta" && CFG.app.noBoletaConRuc && P.doc.length === 11) { $("#docErr").textContent = "Con RUC corresponde FACTURA."; return; }
   /* boleta de más de S/ 700: el Reglamento de Comprobantes de Pago exige nombre y DNI del cliente */
   if (P.tipo === "boleta" && r2(P.total) > 700 && (!String(P.doc || "").replace(/\D/g, "") || !String(P.nombre || "").trim())) { toast("⚠️ Boleta de más de S/ 700: la ley exige nombre y DNI del cliente. Pídeselos.", 6000); return cambiarClientePago(); }
+  if (P.ordenId && esLlama(DB.ordenes.find(x => x.id === P.ordenId)) && !(Number(DB.ordenes.find(x => x.id === P.ordenId).appMonto) > 0)) { toast("🟠 Escribe el MONTO A PAGAR que marca LLAMAFOOD", 4500); return montoLlama(P.ordenId); }
   if (falta() > 0) return toast("Falta pagar " + S(falta()));
   if (CFG.app.propinaFinal && !P.propina && !P._prop) { P._prop = true; return modalPropina(); }
   const oo = P.ordenId && DB.ordenes.find(x => x.id === P.ordenId);
@@ -9129,12 +9159,15 @@ function finalizarPago() {
   /* el vuelto se descuenta del efectivo: lo que queda registrado es lo que realmente entró a caja */
   const vu = vueltoP(), pagos = P.pagos.map(p => ({ ...p })); let resta = vu;
   for (const p of pagos.filter(x => x.metodo === "Efectivo").reverse()) { const d = Math.min(resta, p.monto); p.monto = r2(p.monto - d); resta = r2(resta - d); }
+  /* LLAMAFOOD: la diferencia se saca de lo pagado (primero de lo más grande) y se anota aparte: no es venta ni entra a caja */
+  const llPartes = []; { let rl = r2(P.llama || 0); for (const p of pagos.slice().sort((a, b) => b.monto - a.monto)) { if (rl <= 0) break; const d = r2(Math.min(rl, p.monto)); if (d <= 0) continue; p.monto = r2(p.monto - d); rl = r2(rl - d);
+    llPartes.push({ medio: p.metodo === "Tarjeta" ? "Tarjeta · " + (p.detalle || "Sin marca") : p.metodo === "Transferencia" ? (p.detalle || "Transferencia") : p.metodo, monto: d }); } }
   const recibido = r2(P.pagos.filter(p => p.metodo === "Efectivo").reduce((a, p) => a + p.monto, 0));
   const cob = { tipo: P.tipo, doc: P.tipo === "nota_venta" ? "" : P.doc, nombre: P.nombre.trim().toUpperCase(), dir: P.dir.trim(), pagos: pagos.filter(p => p.monto > 0).map(p => ({ metodo: p.metodo, detalle: p.detalle, monto: r2(p.monto), ref: p.ref })),
     recibido, vuelto: vu, porConsumo: P.porConsumo, propina: P.propina, despacho: !!P.despacho, imprimir: P.imprimir !== false };
   let r;
   if (P.webId) { const p = WEB.find(x => x.id === P.webId); if (!p) return; r = procesarVentaWeb(p, cob); }
-  else { const o = DB.ordenes.find(x => x.id === P.ordenId); if (!o) return; const ex = envioExterno(o); r = procesarVenta(o, cob); if (ex && P.extLocal) registrarPaseExterno(ex, P.extLocal, r.venta); }
+  else { const o = DB.ordenes.find(x => x.id === P.ordenId); if (!o) return; const ex = envioExterno(o); r = procesarVenta(o, cob); if (ex && P.extLocal) registrarPaseExterno(ex, P.extLocal, r.venta); if (llPartes.length) registrarLlama(o, llPartes, r.venta); }
   EXITO = { comp_id: r.comp.local_id, vuelto: vu, recibido, propina: P.propina, canal: P.webId ? "web" : ORDEN?.canal, tel: P.tel || ORDEN?.cliente?.tel || "", email: P.email || ORDEN?.cliente?.email || "", ordenId: P.ordenId };
   PAGO = null; COB = null; VIEW = "exito"; render();
 }
@@ -9248,7 +9281,7 @@ function abrirCaja(next) {
      <div style="flex:1"><label>Tu PIN</label><input id="aPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="font-size:22px;letter-spacing:6px;text-align:center"></div></div>`
    : `<label>Cajero responsable del turno</label><select id="aCaj" style="font-size:18px"><option value="">— Elige quién atiende la caja —</option>${(() => { const e = CAT.empleados.filter(x => x.activo !== false), c = e.filter(x => /caj/i.test(x.cargo || "")), o = e.filter(x => !/caj/i.test(x.cargo || "")); return [...c, ...o].map(x => `<option ${x.nombre === CFG.ultCajero ? "selected" : ""}>${esc(x.nombre)}</option>`).join(""); })()}</select>`}
    <div class="muted" style="font-size:12px;margin:4px 0 6px">Todo lo que se pida desde esta caja quedará a su nombre.</div>
-   <div class="row" style="gap:12px;margin-top:4px"><div style="flex:1"><label>💵 Efectivo con el que abres (S/)</label><input id="aMonto" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].dejado ?? 100 : 100}" style="font-size:24px;font-weight:800"><div class="muted" style="font-size:12px">Lo que hay en la gaveta ahora.</div></div>
+   <div class="row" style="gap:12px;margin-top:4px"><div style="flex:1"><label>💵 Efectivo con el que abres (S/)</label><input id="aMonto" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].dejado ?? 100 : 100}" style="font-size:24px;font-weight:800"><div class="muted" style="font-size:12px">Lo que hay en la gaveta ahora.</div>${(() => { const k = DB.cierres[DB.cierres.length - 1]; return k?.dejado_det ? `<div class="fondoAnt">💵 El turno anterior${k.cajero ? " (" + esc(k.cajero) + ")" : ""} dejó <b>${S(detTot(k.dejado_det))}</b>:<br>${esc(detTxt(k.dejado_det))}</div>` : ""; })()}</div>
    <div style="flex:1"><label>📱 Saldo en Yape con el que abres (S/)</label><input id="aYape" type="number" step="0.1" min="0" inputmode="decimal" value="${DB.cierres.length ? DB.cierres[DB.cierres.length - 1].yape_dejado ?? 0 : 0}" style="font-size:24px;font-weight:800;color:#742284"><div class="muted" style="font-size:12px">Lo que muestra la app de Yape ahora.</div></div></div>
    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Al cerrar, la caja te dirá cuánto debe haber en efectivo y cuánto en Yape.</p>
    <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn g" id="aOk">Abrir caja</button></div>`);
@@ -9295,7 +9328,7 @@ function resumenCaja() {
     declarado: r2(sum(bol) + sum(fac)), propinas: r2(pag.reduce((a, v) => a + (v.propina || 0), 0)), creditos: met["Crédito"] || 0, personas: pag.reduce((a, v) => a + (v.personas || 0), 0),
     pendientes: { boletas: cs.filter(c => c.estado === "PENDIENTE" && c.tipo === "boleta").length, facturas: cs.filter(c => c.estado === "PENDIENTE" && c.tipo === "factura").length, nc: cs.filter(c => c.estado === "PENDIENTE" && c.tipo === "nota_credito").length },
     rechazados: cs.filter(c => c.estado === "RECHAZADO").length, monto_inicial: DB.caja.monto_inicial || 0, yape_inicial: DB.caja.yape_inicial || 0, efectivoEsperado: r2((DB.caja.monto_inicial || 0) + (met.Efectivo || 0) + ing - egr),
-    cats: Object.entries(cats).sort((a, b) => b[1].t - a[1].t), prods: Object.entries(prods).sort((a, b) => b[1].q - a[1].q), lista: pag, externos: extDe(pag), tarjetas, tarjetasTotal: r2(Object.values(tarjetas).reduce((a, x) => a + x, 0)), yapeMov };
+    cats: Object.entries(cats).sort((a, b) => b[1].t - a[1].t), prods: Object.entries(prods).sort((a, b) => b[1].q - a[1].q), lista: pag, externos: extDe(pag), llama: llamaTurno(desde), tarjetas, tarjetasTotal: r2(Object.values(tarjetas).reduce((a, x) => a + x, 0)), yapeMov };
 }
 const fila = (l, v, st = "") => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f2f6;${st}"><span>${l}</span><b>${v}</b></div>`;
 function vCajaApViejo(m) {
@@ -9324,18 +9357,25 @@ function vCajaApViejo(m) {
    <div class="card"><h3>Top productos</h3>${R.prods.slice(0, 10).map(([k, x]) => fila(esc(k), x.q)).join("") || '<p class="muted">—</p>'}</div>
    <div class="card"><h3>Transacciones</h3><div style="max-height:320px;overflow:auto">${R.lista.slice().reverse().map(v => fila(`${hora(v.fecha)} · ${esc(v.mesa ? "Mesa " + v.mesa : nomCanal[v.canal] || v.canal)} <span class="muted">${esc(v.pagos.map(p => p.metodo).join("+"))}</span>`, S(v.total))).join("") || '<p class="muted">—</p>'}</div></div></div>`;
 }
-function arqueo() {
-  const den = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1], R = resumenCaja();
+/* modo: "" (arqueo) · "cierre" (arqueo y vuelve al cierre) · "fondo" (lo que se deja para el siguiente turno, vuelve al cierre).
+   Lo que se cuenta queda guardado: al volver a abrir el arqueo salen los mismos montos (no se borran). */
+function arqueo(modo = "") {
+  const den = DEN, R = resumenCaja(), fondo = modo === "fondo", det0 = (fondo ? DB.caja.fondoDet : DB.caja.arqueoDet) || {};
+  const volver = () => { if (modo) setTimeout(cerrarCaja, 0); };
   const deb = DB.ordenes.filter(o => o.entregado && !o.pagado && o.motoDebe);
   const debTxt = deb.length ? `<div class="alert err" style="margin:8px 0"><b>💰 Motorizados que deben:</b>${Object.entries(deb.reduce((m, o) => { const k = o.delivery?.motorizado || "Sin nombre"; m[k] = (m[k] || 0) + totalOrden(o); return m; }, {})).map(([n, t]) => `<div>🛵 <b>${esc(n)}</b> debe <b>${S(r2(t))}</b></div>`).join("")}<small>Cóbralos desde Delivery → "Motorizados que deben" antes de cerrar la caja.</small></div>` : "";
-  modal(`<h3>Arqueo de caja <button onclick="cerrarModal()">${ico("x")}</button></h3><p class="muted">Cuenta billetes y monedas. Efectivo esperado: <b>${S(R.efectivoEsperado)}</b></p>${debTxt}
-    <table>${den.map(d => `<tr><td style="width:120px"><b>S/ ${d.toFixed(d < 1 ? 2 : 0)}</b> ${d >= 10 ? "billete" : "moneda"}</td><td><input type="number" min="0" data-den="${d}" oninput="ARQ()" style="max-width:110px"></td><td class="muted" id="ad${String(d).replace(".", "_")}"></td></tr>`).join("")}</table>
-    <div class="tot"><span>Contado</span><b id="arT">S/ 0.00</b></div><div id="arD" class="muted" style="text-align:right"></div>
-    <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="arOk">Guardar arqueo</button></div>`);
+  modal(`<h3>${fondo ? "💵 Lo que se deja para el siguiente turno" : "Arqueo de caja"} <button onclick="cerrarModal()">${ico("x")}</button></h3><p class="muted">${fondo ? "Cuenta los billetes y monedas que quedan en la gaveta. Saldrán en el cierre y en la apertura del siguiente turno." : `Cuenta billetes y monedas. Efectivo esperado: <b>${S(R.efectivoEsperado)}</b>`}</p>${fondo ? "" : debTxt}
+    <table>${den.map(d => `<tr><td style="width:120px"><b>S/ ${d.toFixed(d < 1 ? 2 : 0)}</b> ${d >= 10 ? "billete" : "moneda"}</td><td><input type="number" min="0" data-den="${d}" value="${Number(det0[d]) > 0 ? det0[d] : ""}" oninput="ARQ()" style="max-width:110px"></td><td class="muted" id="ad${String(d).replace(".", "_")}"></td></tr>`).join("")}</table>
+    <div class="tot"><span>${fondo ? "Se deja" : "Contado"}</span><b id="arT">S/ 0.00</b></div><div id="arD" class="muted" style="text-align:right"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="arNo">${modo ? "Volver al cierre" : "Cancelar"}</button><button class="btn p" id="arOk">${fondo ? "Guardar lo que se deja" : "Guardar arqueo"}</button></div>`);
   let tot = 0;
   window.ARQ = () => { tot = 0; $$("[data-den]").forEach(i => { const d = Number(i.dataset.den), s = d * (Number(i.value) || 0); tot += s; $("#ad" + String(d).replace(".", "_")).textContent = s ? S(s) : ""; }); tot = r2(tot);
-    $("#arT").textContent = S(tot); const df = r2(tot - R.efectivoEsperado); $("#arD").innerHTML = `Diferencia: <b style="color:${df < 0 ? "var(--err)" : "var(--ok)"}">${df > 0 ? "+" : ""}${S(df)}</b>`; };
-  $("#arOk").onclick = () => { DB.caja.contado = tot; saveNow(); cerrarModal(); render(); toast("Arqueo guardado: " + S(tot)); };
+    $("#arT").textContent = S(tot); const df = r2(tot - R.efectivoEsperado); $("#arD").innerHTML = fondo ? "" : `Diferencia: <b style="color:${df < 0 ? "var(--err)" : "var(--ok)"}">${df > 0 ? "+" : ""}${S(df)}</b>`; };
+  ARQ();
+  $("#arNo").onclick = () => { cerrarModal(); volver(); };
+  $("#arOk").onclick = () => { const det = {}; $$("[data-den]").forEach(i => { const n = Math.max(0, Math.floor(Number(i.value) || 0)); if (n) det[i.dataset.den] = n; });
+    if (fondo) { DB.caja.fondoDet = det; DB.caja.fondoTot = tot; } else { DB.caja.arqueoDet = det; DB.caja.contado = tot; }
+    saveNow(); cerrarModal(); render(); toast((fondo ? "Se deja para el siguiente turno: " : "Arqueo guardado: ") + S(tot)); volver(); };
 }
 function paloteo() {
   const R = resumenCaja(), d = cabecera();
@@ -9376,15 +9416,19 @@ async function cerrarCaja() {
       ${R.yapeMov ? `<p class="muted" style="font-size:12px;margin:-4px 0 8px">Ya se restó ${S(-R.yapeMov)} pagado por Yape a motorizados externos.</p>` : ""}
       ${R.tarjetasTotal ? `<div class="cardPOS"><b>💳 Cierre del POS de tarjetas: ${S(R.tarjetasTotal)}</b><div>${Object.entries(R.tarjetas).filter(([, v]) => v).map(([k, v]) => `<span>${esc(k)}<b>${S(v)}</b></span>`).join("")}</div><small>El reporte de cierre del POS debe marcar estos montos.</small></div>` : ""}
       ${R.externos.n ? `<div class="alert info" style="margin:4px 0 10px">🛵 <b>Pagado a motorizados externos: ${S(R.externos.total)}</b> en ${R.externos.n} delivery(s) — ${R.externos.por.map(([k, v]) => `${esc(k)}: ${S(v.t)} (${v.n})`).join(" · ")}. No entra a la caja.</div>` : ""}
-      <label>Efectivo contado</label><input id="ccC" type="number" step="0.1" value="${cont ?? ""}" oninput="$('#ccDf').textContent=S(+this.value-${R.efectivoEsperado})"><p class="muted">Diferencia: <b id="ccDf">${cont != null ? S(cont - R.efectivoEsperado) : "—"}</b> · <a href="#" onclick="cerrarModal();arqueo();return false">Hacer arqueo</a></p>
-      <label>📱 Saldo que muestra la app de Yape ahora</label><input id="ccY" type="number" step="0.1" placeholder="${YE.esperado.toFixed(2)}" oninput="$('#ccYd').textContent=this.value===''?'—':S(+this.value-${YE.esperado})"><p class="muted">Diferencia Yape: <b id="ccYd">—</b></p>
-      <label>Efectivo que se deja para el siguiente turno</label><input id="ccL" type="number" step="0.1" value="100">
+      ${R.llama.n || R.llama.saldo ? `<div class="alert info llAl" style="margin:4px 0 10px">🟠 <b>LLAMAFOOD: diferencia separada ${S(R.llama.dif)}</b>${R.llama.n ? ` en ${R.llama.n} pedido(s) (pagó ${S(R.llama.pagado)}, platos ${S(R.llama.platos)})` : ""}${Object.keys(R.llama.por).length ? " — " + Object.entries(R.llama.por).map(([k, v]) => `${esc(k)}: ${S(v)}`).join(" · ") : ""}. No entra a caja.<br>Acumulado por devolver: <b>${S(R.llama.saldo)}</b>${R.llama.saldo >= LLAMA_TOPE() ? " ⚠️ toca devolver" : ""}</div>` : ""}
+      <label>Efectivo contado</label><input id="ccC" type="number" step="0.1" value="${cont ?? ""}" oninput="$('#ccDf').textContent=S(+this.value-${R.efectivoEsperado})"><p class="muted">Diferencia: <b id="ccDf">${cont != null ? S(cont - R.efectivoEsperado) : "—"}</b> · <a href="#" onclick="ccGuardaTmp();cerrarModal();arqueo('cierre');return false">${DB.caja.arqueoDet ? "Ver / corregir arqueo" : "Hacer arqueo"}</a>${DB.caja.arqueoDet ? `<br><small>${esc(detTxt(DB.caja.arqueoDet))}</small>` : ""}</p>
+      <label>📱 Saldo que muestra la app de Yape ahora</label><input id="ccY" type="number" step="0.1" placeholder="${YE.esperado.toFixed(2)}" value="${DB.caja.yapeTmp ?? ""}" oninput="$('#ccYd').textContent=this.value===''?'—':S(+this.value-${YE.esperado})"><p class="muted">Diferencia Yape: <b id="ccYd">${DB.caja.yapeTmp != null && DB.caja.yapeTmp !== "" ? S(+DB.caja.yapeTmp - YE.esperado) : "—"}</b></p>
+      <label>Efectivo que se deja para el siguiente turno</label><input id="ccL" type="number" step="0.1" value="${DB.caja.fondoTot ?? 100}">
+      <p class="muted" style="margin-top:4px"><a href="#" onclick="ccGuardaTmp();cerrarModal();arqueo('fondo');return false">💵 ${DB.caja.fondoDet ? "Ver / corregir billetes y monedas que se dejan" : "Contar billetes y monedas que se dejan"}</a>${DB.caja.fondoDet ? `<br><small>${esc(detTxt(DB.caja.fondoDet))} = <b>${S(detTot(DB.caja.fondoDet))}</b></small>` : ""}</p>
       <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn" id="ccNo">Cerrar sin imprimir</button><button class="btn r" id="ccOk">Cerrar caja e imprimir (Z)</button></div>`);
+    window.ccGuardaTmp = () => { DB.caja.yapeTmp = $("#ccY").value; const c = $("#ccC").value; if (c !== "" && !DB.caja.arqueoDet) DB.caja.contado = Number(c); saveNow(); };
     $("#ccNo").onclick = () => { window.__cierreSinImp = true; $("#ccOk").click(); };
     $("#ccOk").onclick = () => {
       const imp = !window.__cierreSinImp; window.__cierreSinImp = false;
       const c = Number($("#ccC").value || 0);
       DB.cierres.push({ local_id: "K-" + uid(), caja: CFG.caja, apertura: DB.caja.apertura, cierre: new Date().toISOString(), turno: DB.caja.turno, usuario: DB.caja.usuario, cajero: DB.caja.cajero || "", monto_inicial: R.monto_inicial, efectivo_esperado: R.efectivoEsperado, efectivo_contado: c, diferencia: r2(c - R.efectivoEsperado), dejado: Number($("#ccL").value || 0), yape_inicial: YE.inicial, yape_llego: YE.llego, yape_esperado: YE.esperado, yape_contado: $("#ccY").value === "" ? null : Number($("#ccY").value), yape_dejado: $("#ccY").value === "" ? YE.esperado : Number($("#ccY").value), resumen: { ...R, lista: undefined }, yape: (() => { const L = yapesCaja().filter(a => !esPruebaY(a)), rec = r2(L.reduce((a, x) => a + Number(x.monto || 0), 0)), cob = cobrosYapeCaja(R); return { recibidos: L.length, recibido: rec, cobrado: cob, diferencia: r2(rec - cob), sinUsar: L.filter(a => !yapeUsado(a)).map(a => ({ id: a.id, monto: a.monto, de: nombreY(a), hora: a.created_at })) }; })() });
+      { const k = DB.cierres[DB.cierres.length - 1]; k.arqueo_det = DB.caja.arqueoDet || null; k.dejado_det = DB.caja.fondoDet && detTot(DB.caja.fondoDet) === k.dejado ? DB.caja.fondoDet : null; R.fondoDet = k.dejado_det; R.dejado = k.dejado; R.arqueoDet = k.arqueo_det; }
       DB.cierres[DB.cierres.length - 1].pedidos = DB.pedHist || []; DB.pedHist = []; DB.nro = 0; DB.nroFecha = ""; DB.nroExt = {};
       DB.agotados.forEach(id => DB.colaV.push({ tipo: "agotado", id, valor: false })); DB.agotados = [];
       DB.caja = { abierta: false }; saveNow(); cerrarModal();
@@ -10297,6 +10341,7 @@ function crearPedidoMedio(canal, medio) {
 }
 function faltanDatos(o) {
   if (o.canal !== "recojo" && o.canal !== "delivery") return "";
+  if (esLlama(o)) return "";   /* LLAMAFOOD: la app no da datos del cliente; sale "LLAMAFOOD" por defecto */
   const c = o.cliente || {}, f = [];
   /* OBLIGATORIO (en la caja, la app de mozos y la web):
      RECOJO → nombre (el teléfono es opcional) · DELIVERY → teléfono y dirección escrita (nunca un delivery sin dirección) */
@@ -13613,6 +13658,99 @@ function vAsistente(m) {
       <div id="iaChat" class="iaChat">${IA.chat.map(x => x.yo ? `<div class="iaYo">${esc(x.yo)}</div>` : `<div class="iaRe">${x.ia}</div>`).join("") || `<div class="iaRe">${RESP.resumen(Object.assign(statsIA(), { IArech: IA.datos.rech.length }))}</div>`}</div>
       <form class="iaIn" onsubmit="event.preventDefault();const v=this.q.value.trim();if(v){preguntarIA(v);}"><input name="q" placeholder="Ej: ¿qué platos se venden más? · ¿a qué hora hay más pedidos? · ¿cuánto demora el delivery?" autocomplete="off"><button class="btn p">Preguntar</button></form>` : ""}</div>`;
 }
+/* =====================================================================
+   LLAMAFOOD — pedidos que llegan por la app de delivery LLAMAFOOD
+   · Es un delivery normal, pero sin datos del cliente (sale "LLAMAFOOD").
+   · La app nos paga un MONTO mayor al de los platos (ej. platos S/ 33, paga S/ 37).
+   · A la venta entran solo los platos (S/ 33). La diferencia (S/ 4) NO es venta ni entra a caja:
+     se separa y se le devuelve a LLAMAFOOD cuando el acumulado pasa el tope (S/ 180).
+   ===================================================================== */
+const LLAMA_TOPE = () => Number(CFG.llamaTope || 180);
+const llamaLista = () => (DB.llama = DB.llama || []);
+const llamaDevs = () => (DB.llamaDev = DB.llamaDev || []);
+/* lo que se le debe devolver a LLAMAFOOD (acumulado de todos los turnos de esta caja) */
+const llamaSaldo = () => r2(llamaLista().reduce((a, x) => a + Number(x.dif || 0), 0) - llamaDevs().reduce((a, x) => a + Number(x.monto || 0), 0));
+function nuevoLlama() {
+  if (!DB.caja.abierta) { toast("Primero abre la caja"); return abrirCaja(nuevoLlama); }
+  const o = nuevaOrden("delivery", { app: "LLAMAFOOD", cliente: { nombre: "LLAMAFOOD" }, delivery: { costo: 0 }, medio: "app", tomadoPor: DB.caja.cajero || "" });
+  saveDB(); abrirOrden(o.id); toast("🟠 Pedido LLAMAFOOD: agrega los platos. El monto que paga la app se pone al cobrar.", 4000);
+}
+function montoLlama(id, alCobrar) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return; const pl = cobroCliente(o).platos;
+  modal(`<h3>🟠 Monto a pagar · LLAMAFOOD ${esc(codOrden(o))} <button onclick="cerrarModal()">${ico("x")}</button></h3>
+    <p class="muted" style="margin-top:0">Escribe lo que marca la app de LLAMAFOOD. Los platos cuestan <b>${S(pl)}</b>; lo que pase de eso no entra a caja: se separa para devolverlo.</p>
+    <input id="llM" inputmode="decimal" value="${Number(o.appMonto) > 0 ? Number(o.appMonto).toFixed(2) : ""}" placeholder="Ej. 37.00" style="font-size:30px;text-align:right;font-weight:800">
+    <div id="llD" class="llDif"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="llOk">Guardar monto</button></div>`);
+  const ver = () => { const m = Number(String($("#llM").value).replace(",", ".")) || 0, d = r2(m - pl);
+    $("#llD").innerHTML = m ? (d < 0 ? `<span style="color:var(--err)">⚠️ Es menor que los platos (${S(pl)}). Revisa el monto.</span>` : `Platos (venta) <b>${S(pl)}</b> · Diferencia para LLAMAFOOD <b>${S(d)}</b>`) : ""; };
+  $("#llM").oninput = ver; ver(); setTimeout(() => { $("#llM").focus(); $("#llM").select(); }, 30);
+  $("#llM").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#llOk").click(); } };
+  $("#llOk").onclick = () => { const m = r2(Number(String($("#llM").value).replace(",", ".")) || 0); if (!(m > 0)) return toast("Escribe el monto");
+    if (m < pl) return toast(`El monto no puede ser menor que los platos (${S(pl)})`); o.appMonto = m; saveDB(); cerrarModal(); render(); toast(`🟠 LLAMAFOOD paga ${S(m)}`); };
+}
+/* recuadro en la pantalla de cobro */
+function llamaHtml(P) {
+  const o = P.ordenId && DB.ordenes.find(x => x.id === P.ordenId); if (!esLlama(o)) return "";
+  const m = Number(o.appMonto || 0);
+  return `<div class="llBox"><div><b>🟠 LLAMAFOOD paga: ${m ? S(m) : "—"}</b><button class="btn sm" onclick="montoLlama('${o.id}')">${m ? "Cambiar" : "Escribir monto"}</button></div>
+    ${m ? `<small>Platos (venta) <b>${S(P.total)}</b> + diferencia <b>${S(P.llama || 0)}</b> que <b>NO entra a caja</b>: se separa para devolverla a LLAMAFOOD. Cobra al motorizado ${S(m)} como siempre (efectivo, Yape o tarjeta).</small>`
+      : `<small style="color:var(--err)">Escribe el monto que marca la app antes de cobrar.</small>`}</div>`;
+}
+/* al cobrar: la diferencia se anota aparte. Efectivo → al sobre de LLAMAFOOD (no queda en la gaveta).
+   Tarjeta → el POS la marca (se suma al cierre del POS). Yape → queda en la cuenta hasta devolverla. */
+function registrarLlama(o, partes, venta) {
+  const dif = r2(partes.reduce((a, x) => a + x.monto, 0)), base = { fecha: new Date().toISOString(), caja: CFG.caja, usuario: SES?.user?.email || "", auto: "llamafood", venta: venta?.local_id || "" };
+  partes.forEach(x => {
+    DB.movs.push({ ...base, id: uid(), tipo: "ingreso", monto: x.monto, medio: x.medio, motivo: `LLAMAFOOD ${codOrden(o)}: diferencia por devolver (no es venta)` });
+    if (x.medio === "Efectivo") DB.movs.push({ ...base, id: uid(), tipo: "egreso", monto: x.monto, medio: "Efectivo", motivo: `LLAMAFOOD ${codOrden(o)}: separado en el sobre de LLAMAFOOD` });
+  });
+  llamaLista().push({ id: uid(), fecha: base.fecha, caja: CFG.caja, orden: codOrden(o), platos: r2(Number(o.appMonto) - dif), pagado: r2(Number(o.appMonto)), dif, partes, venta: base.venta });
+  if (venta) venta.llamafood = { pagado: r2(Number(o.appMonto)), dif };
+  saveNow();
+  const s = llamaSaldo(); if (s >= LLAMA_TOPE()) setTimeout(() => toast(`🟠 Ya se acumuló ${S(s)} para devolver a LLAMAFOOD (pasó ${S(LLAMA_TOPE())})`, 6000), 900);
+}
+/* del turno: para el arqueo y el cierre */
+function llamaTurno(desde) {
+  const L = llamaLista().filter(x => x.fecha >= desde && (!x.caja || x.caja === CFG.caja)), por = {};
+  L.forEach(x => (x.partes || []).forEach(p => por[p.medio] = r2((por[p.medio] || 0) + p.monto)));
+  return { n: L.length, platos: r2(L.reduce((a, x) => a + x.platos, 0)), pagado: r2(L.reduce((a, x) => a + x.pagado, 0)), dif: r2(L.reduce((a, x) => a + x.dif, 0)), por, saldo: llamaSaldo() };
+}
+function devolverLlama() {
+  const s = llamaSaldo();
+  modal(`<h3>🟠 Devolver a LLAMAFOOD <button onclick="cerrarModal()">${ico("x")}</button></h3>
+    <p style="margin-top:0">Acumulado por devolver: <b>${S(s)}</b></p>
+    <label>Monto que devuelves (S/)</label><input id="ldM" inputmode="decimal" value="${s > 0 ? s.toFixed(2) : ""}" style="font-size:26px;text-align:right;font-weight:800">
+    <label>¿De dónde sale?</label><div class="chips" id="ldMed">${[["Sobre", "💵 Del sobre de LLAMAFOOD"], ["Yape", "📱 Yape"], ["Transferencia", "🏦 Transferencia"]].map(([k, t], i) => `<button data-m="${k}" class="${i ? "" : "act"}">${t}</button>`).join("")}</div>
+    <p class="muted" style="font-size:12.5px">Del sobre no toca la gaveta. Si es por Yape, se resta del Yape esperado de la caja.</p>
+    <label>Nota (opcional)</label><input id="ldN" placeholder="N° de operación, quién recibió…">
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="ldOk">Registrar devolución</button></div>`);
+  $$("#ldMed [data-m]").forEach(b => b.onclick = () => $$("#ldMed [data-m]").forEach(x => x.classList.toggle("act", x === b)));
+  $("#ldOk").onclick = () => { const m = r2(Number(String($("#ldM").value).replace(",", ".")) || 0), med = $("#ldMed .act").dataset.m; if (!(m > 0)) return toast("Escribe el monto");
+    const f = new Date().toISOString(); llamaDevs().push({ id: uid(), fecha: f, monto: m, medio: med, nota: $("#ldN").value.trim(), caja: CFG.caja, usuario: DB.caja.cajero || SES?.user?.email || "" });
+    if (med === "Yape" && DB.caja.abierta) DB.movs.push({ id: uid(), fecha: f, caja: CFG.caja, usuario: SES?.user?.email || "", tipo: "egreso", monto: m, medio: "Yape", auto: "llamafood", motivo: "Devolución a LLAMAFOOD" });
+    saveNow(); cerrarModal(); render(); toast(`✅ Devolución de ${S(m)} a LLAMAFOOD registrada`); };
+}
+function vLlama(m) {
+  const abiertos = DB.ordenes.filter(esLlama), s = llamaSaldo(), tope = LLAMA_TOPE(), L = llamaLista().slice(-60).reverse(), dv = llamaDevs().slice(-20).reverse();
+  const T = llamaTurno(DB.caja.apertura || hoy() + "T05:00:00.000Z");
+  m.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><h1 style="margin:0;flex:1">🟠 LLAMAFOOD</h1>
+    <button class="btn o" onclick="devolverLlama()">↩ Registrar devolución</button><button class="btn p" style="background:#ea580c;border-color:#ea580c" onclick="nuevoLlama()">+ Nuevo pedido LLAMAFOOD</button></div>
+  <div class="grid g3" style="margin-bottom:14px">
+    <div class="card llSaldo ${s >= tope ? "alto" : ""}"><span>Por devolver a LLAMAFOOD</span><b>${S(s)}</b><small>${s >= tope ? `⚠️ Pasó ${S(tope)}: toca devolver` : `Se devuelve al pasar ${S(tope)} · faltan ${S(r2(Math.max(0, tope - s)))}`}</small></div>
+    <div class="card"><h3>Este turno</h3>${fila("Pedidos cobrados", T.n)}${fila("Platos (venta)", S(T.platos))}${fila("Pagó LLAMAFOOD", S(T.pagado))}${fila("<b>Diferencia separada</b>", `<b>${S(T.dif)}</b>`)}</div>
+    <div class="card"><h3>¿Cómo funciona?</h3><p class="muted" style="font-size:13px;margin:0">1. <b>+ Nuevo pedido</b> y agrega los platos (precio para llevar).<br>2. Al cobrar escribe el <b>monto que marca la app</b>.<br>3. Cobra al motorizado ese monto. Solo los platos son venta; la diferencia va al <b>sobre de LLAMAFOOD</b>.<br>4. Cuando pase ${S(tope)}, <b>Registrar devolución</b>.</p></div></div>
+  ${abiertos.length ? `<div class="card" style="margin-bottom:14px"><h3>En curso</h3>${abiertos.map(o => { const cc = cobroCliente(o); return `<div class="llRow" onclick="abrirOrden('${o.id}')"><b>${esc(codOrden(o))}</b><span>${o.items.reduce((a, i) => a + i.cantidad, 0)} plato(s) · ${S(cc.platos)}</span><span>${Number(o.appMonto) > 0 ? "paga " + S(o.appMonto) : '<i style="color:var(--err)">falta monto</i>'}</span><span>${o.delivery?.motorizado ? "🛵 " + esc(o.delivery.motorizado) : ""}</span><span class="chip">${esc(estDel(o).replace("_", " "))}</span></div>`; }).join("")}</div>` : ""}
+  <div class="grid g2"><div class="card"><h3>Pedidos cobrados</h3>${L.length ? `<table><tr><th>Fecha</th><th>Pedido</th><th style="text-align:right">Platos</th><th style="text-align:right">Pagó</th><th style="text-align:right">Diferencia</th></tr>${L.map(x => `<tr><td>${fechaHora(x.fecha)}</td><td>${esc(x.orden)}</td><td style="text-align:right">${S(x.platos)}</td><td style="text-align:right">${S(x.pagado)}</td><td style="text-align:right"><b>${S(x.dif)}</b></td></tr>`).join("")}</table>` : vacio("Aún no hay pedidos LLAMAFOOD cobrados")}</div>
+    <div class="card"><h3>Devoluciones</h3>${dv.length ? dv.map(x => fila(`${fechaHora(x.fecha)} · ${esc(x.medio)}${x.nota ? ` <span class="muted">${esc(x.nota)}</span>` : ""}`, S(x.monto))).join("") : '<p class="muted">Ninguna todavía.</p>'}</div></div>`;
+}
+
+/* ---------- billetes y monedas: arqueo y fondo que se deja para el siguiente turno ---------- */
+const DEN = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
+const denNom = d => "S/ " + (d < 1 ? d.toFixed(2) : d);
+const detTxt = det => DEN.filter(d => Number(det?.[d]) > 0).map(d => `${det[d]}× ${denNom(d)}`).join(" · ");
+const detTot = det => r2(DEN.reduce((a, d) => a + d * (Number(det?.[d]) || 0), 0));
+function detDoc(det) { return DEN.filter(d => Number(det?.[d]) > 0).map(d => D.row(`${det[d]} x ${denNom(d)} ${d >= 10 ? "billete" : "moneda"}`, (d * det[d]).toFixed(2))); }
 
 /* =====================================================================
    GESTIÓN DE IMPRESIÓN — Impresoras / Área donde se prepara / Comprobantes / Precuentas
