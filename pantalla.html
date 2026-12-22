@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.1654";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.1739";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -689,6 +689,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .llSaldo b{font-size:32px;color:#9a3412}.llSaldo.alto{background:#fef2f2;border-color:#f87171}.llSaldo.alto b{color:#b91c1c}.llSaldo small{color:var(--sub)}
 .llRow{display:grid;grid-template-columns:90px 1fr 1fr 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #f0f2f6;cursor:pointer}.llRow:hover{background:#fff7ed}
 .fondoAnt{margin-top:6px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:6px 9px;font-size:12.5px}
+.pc{position:relative}.dsp{position:absolute;top:6px;left:6px;z-index:2;background:#dcfce7;color:#166534;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.dsp.b{background:#fef3c7;color:#92400e}.dsp.z{background:#fee2e2;color:#b91c1c}
 </style>
 </head>
 <body>
@@ -8781,7 +8783,7 @@ const PH = `<div class="ph">${'<svg viewBox="0 0 24 24">' + I.ph + "</svg>"}</di
 function cardProd(p) {
   const im = CFG.app.mostrarImagenes ? pImg(p) : "", ag = agotado(p);
   return `<div class="pc ${ag ? "off" : ""}" onclick="clickProd('${js(p.id)}')"><div class="im">${im ? `<img loading="lazy" src="${esc(cld(im))}" onerror="this.parentNode.innerHTML=PH">` : PH}</div>
-    ${ag ? '<div class="agt">AGOTADO</div>' : ""}<b>${esc(p.nombre)}</b><span class="pr">S/ ${pPrecioV(p).toFixed(2)}${tpV(p) ? '<small class="prTp">con taper</small>' : ""}</span><button class="ag">${MODO_AGOTAR ? (ag ? "ACTIVAR" : "AGOTAR") : "AGREGAR"}</button></div>`;
+    ${ag ? '<div class="agt">AGOTADO</div>' : ""}${dispBadge(p.id)}<b>${esc(p.nombre)}</b><span class="pr">S/ ${pPrecioV(p).toFixed(2)}${tpV(p) ? '<small class="prTp">con taper</small>' : ""}</span><button class="ag">${MODO_AGOTAR ? (ag ? "ACTIVAR" : "AGOTAR") : "AGREGAR"}</button></div>`;
 }
 /* búsqueda por pedazos de palabras, en cualquier orden y sin conectores: "sopa esp" → Sopa de Espárragos */
 function busPuntos(p, q) {
@@ -8836,6 +8838,7 @@ function clickProd(id) {
   const p = prodById(id); if (!p || !ORDEN) return;
   if (MODO_AGOTAR) return marcarAgotado(p);
   if (agotado(p)) return toast(`${p.nombre} está AGOTADO`);
+  { const n = dispDe(p.id); if (n != null && n <= 0) toast(`⚠️ ${p.nombre}: ya no hay ${DISP[String(p.id)]?.lim || "carne cocida"} para más platos. Avisa a cocina.`, 4500); }
   const gs = guarnicionesDe(p);
   if (!gs.length && !modsDe(p).length) { agregarItem(ORDEN, p); return render(); }
   modalGuarniciones(p, gs);
@@ -12107,7 +12110,7 @@ function estadoParaMozos() {
   const y = yapeCfg();
   /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
   const guar = {}; (CAT.productos || []).forEach(p => { const gs = guarnicionesDe(p); if (gs.length) guar[p.id] = gs.map(g => ({ id: g.id, n: g.nombre, p: Number(g.precio) || 0, ob: g.tipo === "Obligatoria" ? 1 : 0 })); });
-  return { guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300), juntas: Object.fromEntries(DB.ordenes.filter(o => o.canal === "salon").flatMap(o => (o.juntas || []).map(c => [c, o.mesa]))), orden: { modo: typeof modoToma === "function" ? modoToma() : "admin", rank: typeof RANK !== "undefined" ? RANK.p || {} : {} },
+  return { disp: dispPublicar(), guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300), juntas: Object.fromEntries(DB.ordenes.filter(o => o.canal === "salon").flatMap(o => (o.juntas || []).map(c => [c, o.mesa]))), orden: { modo: typeof modoToma === "function" ? modoToma() : "admin", rank: typeof RANK !== "undefined" ? RANK.p || {} : {} },
     caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), taperEx: taperExcl(), taperId: prodTaper()?.id ?? null, tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi",
     emisor: { razon: CFG.razon || "", ruc: CFG.ruc || "", direccion: CFG.direccion || "", telefono: CFG.telefono || "" } };   /* para que el celular imprima la precuenta directo */
@@ -13751,6 +13754,21 @@ const denNom = d => "S/ " + (d < 1 ? d.toFixed(2) : d);
 const detTxt = det => DEN.filter(d => Number(det?.[d]) > 0).map(d => `${det[d]}× ${denNom(d)}`).join(" · ");
 const detTot = det => r2(DEN.reduce((a, d) => a + d * (Number(det?.[d]) || 0), 0));
 function detDoc(det) { return DEN.filter(d => Number(det?.[d]) > 0).map(d => D.row(`${det[d]} x ${denNom(d)} ${d >= 10 ? "billete" : "moneda"}`, (d * det[d]).toFixed(2))); }
+
+/* ---------- PLATOS DISPONIBLES según la carne cocida (Admin → Procesos → Cocción) ----------
+   La nube calcula con el Recetario cuántas porciones alcanzan (pos_disponibles). A eso se le restan
+   los platos que ya se pidieron y aún no se cobran (todavía no se descontaron del inventario). */
+let DISP = {}, DISP_T = 0, DISP_OFF = 0;
+async function cargarDisp(forzar) {
+  if (KIOSK || CFG.prueba || (!forzar && Date.now() < DISP_OFF)) return;
+  try { const r = await sb("/rest/v1/rpc/pos_disponibles", { method: "POST", body: {} }, false); if (r && typeof r === "object" && !Array.isArray(r)) { DISP = r; DISP_T = Date.now(); if (["salon", "orden", "rapida"].includes(VIEW) && !$("#modalRoot .modal")) render(); } }
+  catch (e) { if (/404|PGRST202|function/i.test(String(e.message || e))) DISP_OFF = Date.now() + 10 * 60e3; }
+}
+function dispPend(pid) { pid = String(pid); return DB.ordenes.filter(o => !o.pagado).reduce((a, o) => a + o.items.filter(i => String(i.producto_id) === pid).reduce((x, i) => x + i.cantidad, 0), 0); }
+function dispDe(pid) { const d = DISP[String(pid)]; if (!d || d.n == null) return null; return Math.max(0, Number(d.n) - dispPend(pid)); }
+function dispPublicar() { const o = {}; Object.keys(DISP).forEach(k => { const n = dispDe(k); if (n != null) o[k] = { n, lim: DISP[k].lim || "" }; }); return o; }
+function dispBadge(pid) { const n = dispDe(pid); if (n == null) return ""; return `<div class="dsp ${n <= 0 ? "z" : n <= 5 ? "b" : ""}" title="Alcanza para ${n} con ${esc(DISP[String(pid)]?.lim || "la carne cocida")}">🍗 ${n <= 0 ? "No hay" : "Quedan " + n}</div>`; }
+if (typeof window !== "undefined" && !KIOSK) { setTimeout(() => cargarDisp(true), 4000); setInterval(() => cargarDisp(), 30000); }
 
 /* =====================================================================
    GESTIÓN DE IMPRESIÓN — Impresoras / Área donde se prepara / Comprobantes / Precuentas
