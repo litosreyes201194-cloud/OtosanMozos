@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.2228";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.23.0027";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -691,6 +691,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .fondoAnt{margin-top:6px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:6px 9px;font-size:12.5px}
 .pc{position:relative}.dsp{position:absolute;top:6px;left:6px;z-index:2;background:#dcfce7;color:#166534;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .dsp.b{background:#fef3c7;color:#92400e}.dsp.z{background:#fee2e2;color:#b91c1c}
+.motoH{margin-top:4px;font-size:12.5px;background:#ecfdf5;border-radius:8px;padding:4px 7px;display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.motoH.none{background:#f1f5f9;color:#64748b}
+.motoWa{display:inline-flex;align-items:center;gap:3px;background:#16a34a;color:#fff!important;border-radius:999px;padding:2px 8px;font-weight:700;font-size:12px;text-decoration:none}.motoWa svg{width:13px;height:13px;fill:#fff}
 </style>
 </head>
 <body>
@@ -7549,7 +7551,8 @@ function modalEnCamino(o) {
     <div class="motoTabs" id="ecEmp">${emps.map(e => `<button data-e="${esc(e)}" class="${e === pre ? "act" : ""}">${esPropia(e) ? "🏠 " : "🏢 "}${esc(e)}<b>${ms.filter(m => (m.empresa || "Propio (Otosan Ichi)") === e).length}</b></button>`).join("")}</div>
     <input id="ecQ" placeholder="🔍 Buscar motorizado por nombre o celular" autocomplete="off" style="margin-bottom:6px">
     <div class="motoList" id="ecM">${ms.map((m, k) => `<button class="${k === sel ? "act" : ""}" data-k="${k}" data-e="${esc(m.empresa || "Propio (Otosan Ichi)")}" data-q="${esc(plain(m.name + " " + (m.phone || "")))}"><span class="mAv">${esc((m.name || "?").trim().slice(0, 1).toUpperCase())}</span><span class="mTx"><b>${esc(m.name)}</b><small>📞 ${esc(m.phone || "sin celular")}</small></span><span class="mOk">✓</span></button>`).join("") || '<p class="muted">No hay motorizados. Regístralos en el <b>Admin → DRIVERS</b> (nombre, empresa y teléfono).</p>'}</div>
-    <label>Motorizado (al elegir uno de arriba se llena solo)</label><div class="row"><input id="ecN" placeholder="Nombre del delivery" value="${sel < 0 ? esc(o.delivery?.motorizado || "") : ""}"><input id="ecE" placeholder="Empresa" value="${sel < 0 ? esc(o.delivery?.motorizadoEmp || "") : ""}"><input id="ecT" placeholder="Teléfono 9 dígitos" inputmode="tel" maxlength="9" value="${sel < 0 ? esc(o.delivery?.motorizadoTel || "") : ""}"></div>
+    ${esLlama(o) ? `<div class="alert info" style="margin:6px 0">🟠 <b>LLAMAFOOD trae su propio motorizado.</b> No es obligatorio ponerlo: toca <b>Solo marcar en camino</b>. Si quieres, anota su nombre.</div>` : ""}
+    <label>Motorizado ${esLlama(o) ? "(opcional)" : "(al elegir uno de arriba se llena solo)"}</label><div class="row"><input id="ecN" placeholder="Nombre del delivery" value="${sel < 0 ? esc(o.delivery?.motorizado || "") : ""}"><input id="ecE" placeholder="Empresa" value="${sel < 0 ? esc(o.delivery?.motorizadoEmp || "") : ""}"><input id="ecT" placeholder="Teléfono 9 dígitos" inputmode="tel" maxlength="9" value="${sel < 0 ? esc(o.delivery?.motorizadoTel || "") : ""}"></div>
     ${ex ? `<div class="ecExt" id="ecExt" style="display:none"><b>💸 Este pedido ya se cobró con el envío incluido (${S(Number(o.delivery.costo))}).</b><span class="muted">El motorizado es externo: el envío es suyo. ¿Con qué le pagas?</span><div class="chips">${["Efectivo", "Yape", "Ya se le pagó / no se le paga"].map((x, k) => `<button data-pg="${x}" class="${k === 0 ? "act" : ""}">${x}</button>`).join("")}</div></div>` : ""}
     <label class="tgl" style="margin-top:10px;padding:10px 12px;border:2px dashed #f59e0b;border-radius:12px;background:#fffbeb"><div><b>💰 El motorizado paga después</b><span class="muted">Es externo: rinde el dinero más tarde. Al entregar queda como <b>FALTA PAGAR</b> a su nombre.</span></div><input type="checkbox" id="ecDebe" ${o.motoDebe ? "checked" : ""} style="width:24px;height:24px"></label>
     ${o.pagado ? "" : `<div class="ecPP"><div><b>💵 ¿Ya pagó una parte?</b><span class="muted">${o.anticipos?.length ? `Pagó ${S(pagadoAnt(o))} (${esc(o.anticipos.map(p => p.metodo + " " + S(p.monto)).join(" + "))}) · <b>falta ${S(r2(totalOrden(o) - pagadoAnt(o)))}</b>` : `Total ${S(totalOrden(o))}: si adelantó algo, anótalo y el motorizado solo cobra el resto.`}</span></div>
@@ -7583,8 +7586,11 @@ function modalEnCamino(o) {
     saveDB(); const d = $("#ecD").value; toast(`💵 Anotado: pagó ${S(mo)} · falta ${S(r2(tot - pagadoAnt(o)))}`); modalEnCamino(o); setTimeout(() => { if ($("#ecD")) { $("#ecD").value = d; $("#ecD").dispatchEvent(new Event("input")); } }, 0); };
   const fin = wa => {
     const n = $("#ecN").value.trim(), reg = sel >= 0 && n === ms[sel].name, m = reg ? ms[sel] : n ? { name: n, empresa: $("#ecE").value.trim(), phone: telN($("#ecT").value) } : null;
-    if (!m) return toast("Elige o escribe el motorizado");
-    if (!reg && (!m.empresa || m.phone.length !== 9)) return toast("Del motorizado son obligatorios: nombre, empresa y teléfono (9 dígitos)");
+    if (!m && !esLlama(o)) return toast("Elige o escribe el motorizado");
+    if (!m) { /* LLAMAFOOD trae su propio motorizado: no tenemos sus datos */
+      o.delivery = { ...o.delivery, motorizado: "", motorizadoEmp: "LLAMAFOOD", motorizadoTel: "" }; o.estadoPed = "en_camino"; o.enCaminoAt = new Date().toISOString(); o.listo = true; marcaT(o, "listo"); marcaT(o, "camino");
+      cerrarModal(); try { if (o.pedidoId || o.items.some(i => i.enviado)) encolarPedido(o); } catch (e) {} saveDB(); try { sync(); } catch (e) {} render(); return toast(`🛵 ${codOrden(o)} salió con el motorizado de LLAMAFOOD`); }
+    if (!reg && !esLlama(o) && (!m.empresa || m.phone.length !== 9)) return toast("Del motorizado son obligatorios: nombre, empresa y teléfono (9 dígitos)");
     o.delivery = { ...o.delivery, motorizado: m.name, motorizadoEmp: m.empresa || "", motorizadoTel: m.phone || "" };
     /* ya se había cobrado con el envío y el motorizado es externo: se le paga su envío desde la caja */
     { const ex = envioExterno(o), pg = ($("#ecExt .act") || {}).dataset?.pg; if (ex && o.pagado && !o.delivery.extPagado && pg && !/^Ya se/.test(pg)) {
@@ -8575,7 +8581,7 @@ function tarjetaOrden(o) {
     const lb = (DEL_EST.find(x => x[0] === est) || [, ""])[1];
     pill = lb ? `<span class="ocSt ${est === "listo" ? "ok" : est === "en_camino" ? "cam" : ""}">${est === "listo" ? "● " : ""}${lb}</span>` : "";
     datos += `<div class="ocDir">${oci("pin")}<div><b>${esc(c.dir || "Sin dirección")}</b>${c.ref ? `<small>${esc(c.ref)}</small>` : ""}${c.refCasa ? `<small>${oci("casa")} ${esc(c.refCasa)}</small>` : ""}</div>${mapaLink(c) ? `<a target="_blank" href="${esc(mapaLink(c))}" onclick="event.stopPropagation()">Mapa ›</a>` : ""}</div>
-      <div class="ocL">${oci("moto")}<span>${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" : '<span class="muted">Sin motorizado</span>'} · envío ${S(o.delivery?.costo || 0)} · hace ${mins(o.creado)} min</span></div>`;
+      <div class="ocL">${oci("moto")}<span>${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" + (() => { const t = motoTelDe(o.delivery.motorizado, o.delivery.motorizadoTel); return t ? ` <a class="motoWa" target="_blank" onclick="event.stopPropagation()" title="Preguntarle por WhatsApp" href="${waLink(t, `Hola ${o.delivery.motorizado} 👋 ¿Cómo va el pedido ${codOrden(o)}${o.cliente?.nombre ? " de " + o.cliente.nombre : ""}?`)}">${waI()}</a>` : ""; })() : `<span class="muted">${esLlama(o) ? "Motorizado de LLAMAFOOD" : "Sin motorizado"}</span>`} · envío ${S(o.delivery?.costo || 0)} · hace ${mins(o.creado)} min</span></div>`;
     const enCoc = o.items.some(i => i.enviado), estV = enCoc || o.listo || est !== "confirmado" ? est : "";   /* sin mandar a cocina: ninguna etapa activa */
     if (o.items.length) estados = `<div class="steps">${DEL_EST.map(([k, l], n) => { const est = estV, idx = DEL_EST.findIndex(x => x[0] === est); return `<button type="button" class="${est === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoDel('${o.id}','${k}')"><span>${n < idx ? "✓ " : ""}${l}</span>${stT(k)}</button>`; }).join("")}</div>`;
     if (o.motoDebe && o.delivery?.motorizado) datos += `<div class="ocL" style="color:#b45309;font-weight:700">💰 Cobra después: ${esc(o.delivery.motorizado)} paga al volver</div>`;
@@ -9730,17 +9736,24 @@ function archivarPedido(o) {
   if (DB.pedHist.some(h => h.id === o.id)) return;
   DB.pedHist.push({ id: o.id, nro: o.nro || "", codigo: o.codigo || "", num: o.num, canal: o.canal, medio: o.medio || "", mesa: o.mesa || "", mozo: o.mozo || "", tomadoPor: o.tomadoPor || o.mozo || "", adicionalDe: o.adicionalDe || "",
     cliente: o.cliente?.nombre || "", tel: o.cliente?.tel || "", dir: o.cliente?.dir || "", items: o.items.map(i => i.cantidad + "× " + i.nombre + (i.extras ? " (" + i.extras + ")" : "")).join(", "), cremas: cremasTxt(o),
-    total: totalOrden(o), pagado: !!o.pagado, comp: o.comp || "", nota: o.notaPago || "", creado: o.creado, entregado: new Date().toISOString(), t: (() => { try { const t = { ...etapasOrden(o) }; t.ent = t.ent || new Date().toISOString(); return t; } catch (e) { return null; } })(), motorizado: o.delivery?.motorizado || "", motorizadoEmp: o.delivery?.motorizadoEmp || "", envio: o.canal === "delivery" ? Number(o.delivery?.costo || 0) : null });
+    total: totalOrden(o), pagado: !!o.pagado, comp: o.comp || "", nota: o.notaPago || "", creado: o.creado, entregado: new Date().toISOString(), t: (() => { try { const t = { ...etapasOrden(o) }; t.ent = t.ent || new Date().toISOString(); return t; } catch (e) { return null; } })(), motorizado: o.delivery?.motorizado || "", motorizadoEmp: o.delivery?.motorizadoEmp || "", motorizadoTel: o.delivery?.motorizadoTel || "", app: o.app || "", envio: o.canal === "delivery" ? Number(o.delivery?.costo || 0) : null });
   /* lo que se cobró de envío queda guardado en el cliente para esa dirección */
   if (o.canal === "delivery" && telN(o.cliente?.tel).length === 9 && String(o.cliente?.dir || "").trim() && !o.anulado) { const c = o.cliente;
     const dx = { dir: c.dir, ref: c.ref || "", refCasa: c.refCasa || "", mapa: c.mapa || "", lat: c.lat ?? null, lng: c.lng ?? null, km: o.delivery?.km ?? null, costo: Number(o.delivery?.costo || 0), ult: new Date().toISOString() };
     try { guardarClienteSB({ nombre: c.nombre || "", tel: telN(c.tel), doc: c.doc || "", dir: c.dir, ref: c.ref || "", email: c.email || "", dirx: dx, dirs: mergeDirs(dirsDe(cliDe(c)), [dx]) }, true); } catch (e) {} }
 }
 const NOMCAN = { salon: "Mesa", recojo: "Recojo", delivery: "Delivery", rapida: "Venta rápida" };
+/* 🛵 quién llevó el delivery y su WhatsApp para preguntarle */
+function motoTelDe(nombre, tel) { const t = telN(tel || ""); if (t.length === 9) return t; const m = (typeof motorizados === "function" ? motorizados() : []).find(x => x.name === nombre); return telN(m?.phone || "").slice(-9); }
+function motoHist(h) {
+  if (!h.motorizado) return `<div class="motoH none">🛵 <i>${h.app ? "Motorizado de " + esc(h.app) : "Sin motorizado"}</i></div>`;
+  const t = motoTelDe(h.motorizado, h.motorizadoTel), cod = h.codigo || h.nro || h.num || "";
+  return `<div class="motoH">🛵 <b>${esc(h.motorizado)}</b>${h.motorizadoEmp && !esPropia(h.motorizadoEmp) ? ` <span class="muted">${esc(h.motorizadoEmp)}</span>` : ""}${t ? `<a class="motoWa" target="_blank" title="Escribirle por WhatsApp" href="${waLink(t, `Hola ${h.motorizado} 👋 Te escribimos de Otosan Ichi por el pedido ${cod}${h.cliente ? " de " + h.cliente : ""}${h.dir ? " (" + h.dir + ")" : ""}. ¿Todo bien con la entrega?`)}">${waI()} ${t}</a>` : ` <span class="muted">sin celular</span>`}</div>`;
+}
 function tablaHist(L, compacto) {
   return L.length ? `<div style="overflow:auto"><table><tr><th>N°</th><th>Pedido / entrega</th><th>Tipo</th><th>Cliente</th><th>Pedido</th><th>Tomó</th><th>Comprobante</th><th style="text-align:right">Total</th></tr>
     ${L.slice().reverse().map(h => `<tr data-q="${esc(plain(h.nro + " " + h.cliente + " " + h.tel + " " + h.items + " " + h.comp))}"><td><b style="font-size:16px;color:var(--az2)">${esc(h.nro || "—")}</b></td><td>${hora(h.creado)} → <b>${hora(h.entregado)}</b>${h.t && ETAPAS[h.canal] ? `<div class="hT"><b>${fmtMin(new Date(h.t.ent || h.entregado) - new Date(h.t.pedido || h.creado))}</b>${duracionesEtapas(h, h.t).filter(d => d.ms != null).map(d => `<span>${d.l} ${fmtMin(d.ms)}</span>`).join("")}</div>` : ""}</td>
-      <td>${esc(NOMCAN[h.canal] || h.canal)}${h.mesa ? " " + esc(h.mesa) : ""}${h.medio ? `<br><span class="muted">${MEDIOS[h.medio] ? MEDIOS[h.medio][0] : ""}</span>` : ""}${h.adicionalDe ? `<br><span class="chip w">Adic. de N° ${esc(h.adicionalDe)}</span>` : ""}</td>
+      <td>${esc(NOMCAN[h.canal] || h.canal)}${h.app ? ` <span class="chip w">${esc(h.app)}</span>` : ""}${h.mesa ? " " + esc(h.mesa) : ""}${h.canal === "delivery" ? motoHist(h) : ""}${h.medio ? `<br><span class="muted">${MEDIOS[h.medio] ? MEDIOS[h.medio][0] : ""}</span>` : ""}${h.adicionalDe ? `<br><span class="chip w">Adic. de N° ${esc(h.adicionalDe)}</span>` : ""}</td>
       <td>${esc(h.cliente || "—")}<br><span class="muted">${esc(h.tel)}${h.dir ? " · " + esc(h.dir) : ""}</span></td><td class="muted" style="max-width:320px">${esc(h.items)}${h.cremas && !compacto ? `<br><i>Cremas: ${esc(h.cremas)}</i>` : ""}</td>
       <td class="muted">${esc(h.tomadoPor || "")}</td><td>${h.comp ? esc(h.comp) : '<span class="chip e">Sin cobrar</span>'}</td><td style="text-align:right"><b>${S(h.total)}</b></td></tr>`).join("")}</table></div>` : vacio("Aún no hay pedidos entregados");
 }
@@ -10911,6 +10924,15 @@ function iniciarPantallaCliente() {
   /* la tablet no debe dormirse ni congelar la página (Chrome deja en blanco las pestañas "inactivas") */
   let wl = null; const pedirWL = async () => { try { if ("wakeLock" in navigator && document.visibilityState === "visible" && !wl) { wl = await navigator.wakeLock.request("screen"); wl.addEventListener("release", () => { wl = null; }); } } catch (e) {} };
   pedirWL(); document.addEventListener("click", pedirWL);
+  /* PANTALLA COMPLETA en la tablet: el navegador solo lo permite tras un toque; luego vuelve sola si se sale */
+  const enFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const pedirFS = () => { if (enFS()) return; const el = document.documentElement; try { (el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen())?.catch?.(() => {}); } catch (e) {} };
+  const bFS = document.createElement("button"); bFS.id = "fsBtn"; bFS.textContent = "⛶ Toca para pantalla completa";
+  bFS.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;border:0;border-radius:999px;padding:12px 22px;font:700 16px system-ui;background:rgba(0,0,0,.65);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)";
+  document.body.appendChild(bFS);
+  const verFS = () => { bFS.style.display = enFS() ? "none" : ""; };
+  ["click", "touchend"].forEach(ev => document.addEventListener(ev, () => { pedirFS(); setTimeout(verFS, 400); }, { passive: true }));
+  document.addEventListener("fullscreenchange", verFS); document.addEventListener("webkitfullscreenchange", verFS); verFS();
   /* al volver a la pestaña o tras un rato: se redibuja todo desde cero */
   const repintar = () => { const D = document.getElementById("disp"); if (D) D._h = ""; nube(); pint(); };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { pedirWL(); repintar(); } });
@@ -13222,7 +13244,7 @@ function anularComprobante(comp, motivo, op = {}) {
   const nc = notaCreditoDe(comp, motivo, op.codigo || 1, op.detalle);
   if (venta) venta.estado = "ANULADA";
   if (comp.pedido_id) DB.colaV.push({ tipo: "anular", id: comp.pedido_id, motivo: `Nota de crédito ${nc.numero} (${motivo}${det})` });
-  saveNow(); imprimirComp(nc, false); guardarCompEnCarpeta(nc);
+  saveNow(); guardarCompEnCarpeta(nc);   /* la nota de crédito NO se imprime (queda en el historial y en la carpeta) */
   toast(`Nota de crédito ${nc.numero} emitida · se envía a Nubefact · se devuelve el inventario`, 5000); sync();
 }
 function notaCreditoDe(comp, motivo, codigo, detalle) {
@@ -13251,8 +13273,10 @@ function corregirComprobante(comp, d) {
   if (comp.pedido_id && !CFG.prueba) DB.colaV.push({ tipo: "patch", id: comp.pedido_id, data: { comprobante: `${NOMC[nuevo.tipo]} ${nuevo.numero}${d.doc ? ` ${d.tipo === "factura" ? "RUC" : "DNI"} ${d.doc}` : ""}${d.nombre ? " - " + d.nombre : ""} (corrige ${comp.numero})`, comprobante_numero: nuevo.numero } });
   if (d.doc) guardarCliente({ doc: d.doc, nombre: d.nombre, dir: d.dir });
   saveNow();
-  if (nc) { imprimirComp(nc, false); guardarCompEnCarpeta(nc); }
-  imprimirComp(nuevo, false); guardarCompEnCarpeta(nuevo);
+  if (nc) guardarCompEnCarpeta(nc);   /* la nota de crédito NO se imprime */
+  guardarCompEnCarpeta(nuevo);
+  /* el comprobante nuevo: siempre se pregunta si se imprime */
+  setTimeout(async () => { if (await confirmar(`¿Imprimir ${NOMC[nuevo.tipo] || "el comprobante"} ${nuevo.numero} para el cliente?`)) imprimirComp(nuevo, false); }, 300);
   toast(`✅ ${nc ? `Nota de crédito ${nc.numero} + ` : ""}${NOMC[nuevo.tipo]} ${nuevo.numero} emitidas${esNV ? "" : " · se envían a Nubefact"}`, 6000);
   sync();
   setTimeout(() => { if (typeof verComp === "function") verComp(nuevo.local_id); }, 400);
@@ -13262,7 +13286,8 @@ function quienCaja() { return (DB.caja.abierta && DB.caja.cajero) || (SES?.user?
 /* ---------- historial en la nube (Admin) ---------- */
 function compNube(c) {
   const v = DB.ventas.find(x => x.local_id === c.venta_local_id);
-  return { ...c, caja: CFG.caja || "", telefono: telN(v?.tel) || "", estado: c.estado, emisor: { ruc: CFG.ruc, razon: CFG.razon, comercial: CFG.comercial, direccion: CFG.direccion, telefono: CFG.telefono, regimen: CFG.regimen || "" } };
+  const h = v?.orden_id ? (DB.pedHist || []).find(x => x.id === v.orden_id) : null;
+  return { ...c, caja: CFG.caja || "", telefono: telN(v?.tel) || "", app: h?.app || (v?.llamafood ? "LLAMAFOOD" : ""), cliente_pedido: v?.cliente || h?.cliente || "", motorizado: h?.motorizado || "", estado: c.estado, emisor: { ruc: CFG.ruc, razon: CFG.razon, comercial: CFG.comercial, direccion: CFG.direccion, telefono: CFG.telefono, regimen: CFG.regimen || "" } };
 }
 let NUBE_FALTA = false;
 async function subirCompsNube() {
@@ -13486,10 +13511,11 @@ if (!KIOSK) { setTimeout(() => cargarTienda(true).then(() => cargarRanking()).ca
 /* ===== JUNTAR MESAS (para grupos grandes): la mesa principal se queda con el pedido y las demás figuran "Unida a …" =====
    Se puede hacer desde la caja (menú de la mesa → ⧉ Juntar mesas) o desde la app de mozos. Al cobrar o liberar se sueltan solas. */
 const juntaDe = code => DB.ordenes.find(o => o.canal === "salon" && (o.juntas || []).includes(code)) || null;
-function mesasCodigos() { const out = []; salones().forEach(s => { for (let i = 1; i <= s.n; i++) out.push(s.pref + String(i).padStart(2, "0")); }); return out; }
+function mesasCodigos(soloDe) { const out = []; salones().forEach(s => { const L = []; for (let i = 1; i <= s.n; i++) L.push(s.pref + String(i).padStart(2, "0")); if (!soloDe || L.includes(soloDe)) out.push(...L); }); return out; }
 function juntarMesas() {
   const o = ORDEN; if (!o || o.canal !== "salon") return; let sel = new Set(o.juntas || []);
-  const libres = mesasCodigos().filter(c => c !== o.mesa && (sel.has(c) || estadoMesa(c).libre));
+  /* solo las mesas del MISMO piso / salón */
+  const libres = mesasCodigos(o.mesa).filter(c => c !== o.mesa && (sel.has(c) || estadoMesa(c).libre));
   const pint = () => modal(`<h3>⧉ Juntar mesas con la ${esc(o.mesa)} <button onclick="cerrarModal()">${ico("x")}</button></h3>
     <p class="muted" style="margin-top:0">Elige las mesas que se juntan para este grupo. Quedan ocupadas como <b>${esc(o.mesa)} y …</b> y todo se pide y cobra en la ${esc(o.mesa)}.</p>
     <div class="persPad" style="grid-template-columns:repeat(auto-fill,minmax(78px,1fr))">${libres.map(c => `<button class="${sel.has(c) ? "act" : ""}" style="font-size:16px;padding:12px 0" onclick="JNT('${c}')">${esc(c)}</button>`).join("") || '<p class="muted">No hay mesas libres.</p>'}</div>
