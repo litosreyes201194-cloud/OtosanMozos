@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.1739";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.22.2228";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -11734,7 +11734,9 @@ function vHistorial(m) {
     <input type="date" value="${HFECHA}" onchange="HFECHA=this.value;render()" style="width:auto"><input placeholder="Buscar N°, cliente, DNI/RUC, pedido" value="${esc(HFILTRO)}" onchange="HFILTRO=this.value;render()" style="width:260px">
     <button class="btn p" onclick="sync()">↻ Enviar pendientes (${pend.length})</button></div>
   ${lastErr ? `<div class="alert">Último intento: ${esc(lastErr)}</div>` : ""}
-  ${(() => { const sim = cs.filter(c => reenviable(c)); return sim.length ? `<div class="alert" style="display:flex;align-items:center;gap:10px;background:#fff7ed;border-color:#fdba74"><span style="flex:1">⚠️ <b>${sim.length} comprobante(s) emitidos en MODO PRUEBA</b>: <b>no llegaron a Nubefact ni a SUNAT</b>. ${CFG.prueba ? `Al reenviarlos se usan las series de prueba (${esc(CFG.seriePruebaB || "BBB1")} / ${esc(CFG.seriePruebaF || "FFF1")}).` : `La caja ya está en <b>modo real</b>: si esas boletas/facturas se entregaron a clientes, envíalas a SUNAT como <b>reales</b> con su mismo número.`}</span><button class="btn sm p" onclick="reenviarSimulados()">📤 ${CFG.prueba ? "Enviar" : "Enviar como reales"} ${sim.length > 1 ? "todos" : ""} a Nubefact</button></div>` : ""; })()}
+  ${(() => { const T = DB.comps.filter(c => reenviable(c) && !c.simulado); if (!T.length) return ""; const dias = [...new Set(T.map(c => hoy(c.fecha)))].sort(), fp = T.filter(fueraPlazo).length;
+    return `<div class="alert" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1">📤 <b>${T.length} boleta(s)/factura(s) no llegaron a SUNAT</b> (Nubefact las rechazó) · ${dias.length === 1 ? fechaC(dias[0]) : "del " + fechaC(dias[0]) + " al " + fechaC(dias[dias.length - 1])} · ${S(r2(T.reduce((a, c) => a + c.total, 0)))}. Cuando Nubefact ya esté activo, envíalas con su mismo número.${fp ? ` <b>⚠️ ${fp} pasaron los 3 días que da SUNAT.</b>` : ""}</span><button class="btn p" onclick="reenviarTodos()">📤 Enviar todas a SUNAT</button></div>`; })()}
+  ${(() => { const sim = cs.filter(c => reenviable(c) && (c.simulado || c.prueba)); return sim.length ? `<div class="alert" style="display:flex;align-items:center;gap:10px;background:#fff7ed;border-color:#fdba74"><span style="flex:1">⚠️ <b>${sim.length} comprobante(s) emitidos en MODO PRUEBA</b>: <b>no llegaron a Nubefact ni a SUNAT</b>. ${CFG.prueba ? `Al reenviarlos se usan las series de prueba (${esc(CFG.seriePruebaB || "BBB1")} / ${esc(CFG.seriePruebaF || "FFF1")}).` : `La caja ya está en <b>modo real</b>: si esas boletas/facturas se entregaron a clientes, envíalas a SUNAT como <b>reales</b> con su mismo número.`}</span><button class="btn sm p" onclick="reenviarSimulados()">📤 ${CFG.prueba ? "Enviar" : "Enviar como reales"} ${sim.length > 1 ? "todos" : ""} a Nubefact</button></div>` : ""; })()}
   <div class="kpis" style="margin-bottom:12px"><div class="kp card"><span class="t">Comprobantes</span><b>${val.length}</b></div><div class="kp card"><span class="t">Total del día</span><b>${S(tot)}</b></div>
     <div class="kp card"><span class="t">Aceptados SUNAT</span><b>${val.filter(c => c.estado === "ACEPTADO" && !c.simulado).length}</b></div><div class="kp card"><span class="t">Pendientes</span><b style="color:${pend.length ? "var(--err)" : "inherit"}">${pend.length}</b></div></div>
   <div class="card" style="overflow:auto"><table class="regv"><tr><th>Comprobante</th><th>Hora</th><th>Cliente</th><th>Detalle</th><th>Total</th><th>SUNAT</th><th>Archivos</th><th></th></tr>
@@ -11849,7 +11851,8 @@ function encolarPSE(c) {
   }
   if (c.prueba && c.tipo !== "nota_venta") { const esF = c.tipo === "factura" || c.ref?.tipo === "factura", s = seriePSE(esF, c.tipo === "nota_credito");
     if (c.serie !== s) { c.serieOriginal = c.serieOriginal || c.numero; const n = siguienteCorrelativo(s); c.serie = s; c.correlativo = n; c.numero = numDoc(s, c.correlativo); } }
-  c.estado = "PENDIENTE"; c.simulado = false; c.prueba = true; delete c.enviado; c.error = ""; if (!DB.colaS.some(j => j.id === c.local_id)) DB.colaS.push({ id: c.local_id }); }
+  /* un comprobante REAL que Nubefact rechazó (ej. serie aún no habilitada) se reenvía con su MISMO número */
+  c.estado = "PENDIENTE"; c.simulado = false; if (CFG.prueba) c.prueba = true; delete c.enviado; c.error = ""; c.reenviado = (c.reenviado || 0) + 1; if (!DB.colaS.some(j => j.id === c.local_id)) DB.colaS.push({ id: c.local_id }); }
 async function reenviarPSE(id) {
   const c = DB.comps.find(x => x.local_id === id); if (!c) return;
   if (!CFG.pseEnPrueba && CFG.prueba) { CFG.pseEnPrueba = true; saveCfg(); toast("Activé “Enviar al PSE también en modo prueba”", 3500); }
@@ -11859,14 +11862,29 @@ async function reenviarPSE(id) {
   toast(r.estado === "PENDIENTE" ? "No llegó: " + (lastErr || r.error || "revisa la función en Supabase") : "Nubefact respondió: " + r.estado + (r.sunatMsg ? " · " + r.sunatMsg : ""), 6000);
 }
 async function reenviarSimulados() {
-  const L = DB.comps.filter(c => hoy(c.fecha) === HFECHA && reenviable(c));
+  const L = DB.comps.filter(c => hoy(c.fecha) === HFECHA && reenviable(c) && (c.simulado || c.prueba));
   if (!L.length) return;
   if (!await confirmar(CFG.prueba ? `¿Enviar ${L.length} comprobante(s) a Nubefact? (tu cuenta DEMO no tiene valor tributario)` : `¿Enviar ${L.length} comprobante(s) a SUNAT como REALES?\n\n${L.slice(0, 8).map(c => c.numero + " · " + S(c.total)).join("\n")}${L.length > 8 ? "\n…" : ""}\n\nHazlo solo si se entregaron a clientes. Quedan declarados con ese número.`)) return;
   if (CFG.prueba && !CFG.pseEnPrueba) { CFG.pseEnPrueba = true; saveCfg(); }
   L.forEach(encolarPSE); saveDB(); render(); await sync(); render();
   const ok = L.filter(c => c.estado !== "PENDIENTE").length; toast(`${ok} de ${L.length} llegaron a Nubefact${ok < L.length ? " · " + (lastErr || "revisa el error en la fila") : ""}`, 6000);
 }
-const reenviable = c => !c.anulado && c.tipo !== "nota_venta" && (c.simulado || (c.prueba && c.estado === "RECHAZADO"));
+/* se puede (re)enviar: los de modo prueba y los que Nubefact rechazó sin aceptarlos nunca (no tienen CDR) */
+const reenviable = c => !c.anulado && c.tipo !== "nota_venta" && (c.simulado || (c.estado === "RECHAZADO" && !c.cdr));
+/* SUNAT: se envían en la fecha de emisión o hasta 3 días calendario después */
+const fechaC = d => new Date(String(d).length === 10 ? d + "T12:00:00-05:00" : d).toLocaleDateString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit" });
+const fueraPlazo = c => (new Date(hoy()) - new Date(hoy(c.fecha))) / 864e5 > 3;
+/* TODOS los días: boletas y facturas que aún no llegaron a SUNAT (rechazadas por Nubefact o hechas en modo prueba) */
+async function reenviarTodos() {
+  const L = DB.comps.filter(c => reenviable(c) && (!CFG.prueba || c.simulado)).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  if (!L.length) return toast("No hay comprobantes por enviar");
+  const fp = L.filter(fueraPlazo);
+  if (!await confirmar(`¿Enviar ${L.length} comprobante(s) a ${CFG.prueba ? "Nubefact (prueba)" : "SUNAT como REALES"}?\n\n${L.slice(0, 10).map(c => c.numero + " · " + fechaC(c.fecha) + " · " + S(c.total)).join("\n")}${L.length > 10 ? "\n…" : ""}${fp.length ? `\n\n⚠️ ${fp.length} tienen más de 3 días: SUNAT podría no aceptarlos.` : ""}\n\nSe envían con su MISMO número y fecha.`)) return;
+  if (CFG.prueba && !CFG.pseEnPrueba) { CFG.pseEnPrueba = true; saveCfg(); }
+  L.forEach(encolarPSE); saveDB(); render(); toast(`📤 Enviando ${L.length} comprobante(s)…`, 3000); await sync(); render();
+  const ok = L.filter(c => !["PENDIENTE", "RECHAZADO"].includes(c.estado)).length, rj = L.filter(c => c.estado === "RECHAZADO");
+  toast(`${ok} de ${L.length} llegaron bien${rj.length ? ` · ${rj.length} rechazados: ${rj[0].sunatMsg || rj[0].error || ""}` : ""}${L.length - ok - rj.length ? " · " + (lastErr || "faltan por enviar") : ""}`, 8000);
+}
 /* las boletas van a SUNAT en el resumen diario: el PSE las deja "pendientes" un rato.
    Cada 10 min se consulta el estado de las que siguen ENVIADO (máx. 5 por vez). */
 async function revisarEnviados() {
