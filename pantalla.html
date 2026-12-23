@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.23.0027";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.23.1827";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6906,6 +6906,16 @@ function seriePSE(esF, esNC) {
   return esNC ? (esF ? CFG.serieNCF : CFG.serieNCB) : (esF ? CFG.serieF : CFG.serieB);
 }
 const numDoc = (serie, n) => `${serie}-${String(n).padStart(8, "0")}`;
+/* nuevo número para un comprobante cuyo número ya usó otra venta (solo si SUNAT aún no lo aceptó) */
+function renumerarComp(c, minimo, motivo) {
+  const viejo = c.numero, n = Math.max(Number(minimo) || 0, siguienteCorrelativo(c.serie)); DB.corr[c.serie] = Math.max(DB.corr[c.serie] || 0, n);
+  c.correlativo = n; c.numero = numDoc(c.serie, n);
+  if (c.cadena_qr) { const q = String(c.cadena_qr).split("|"); if (q.length > 3) { q[3] = String(n); c.cadena_qr = q.join("|"); } }
+  (c.renumeradoDe = c.renumeradoDe || []).push(viejo); c.error = ""; c.nubeOk = false;
+  c.notaRenum = `Antes ${viejo}: ${motivo || "número repetido"}`;
+  DB.comps.filter(x => x.ref && x.ref.serie === c.serie && x.ref.numero === viejo && !x.cdr).forEach(x => { x.ref.correlativo = n; x.ref.numero = c.numero; });
+  if (!window.__rnSilent) toast(`🔁 ${viejo} estaba repetido: ahora es ${c.numero}`, 5000);
+}
 const tasaIGV = () => CFG.regimen === "NRUS" ? 0 : Number(CFG.igvPct) / 100;
 /**
  * emitirComprobante(tipo, dni_ruc, items, total)
@@ -7031,7 +7041,9 @@ async function sync() {
         DB.colaV.shift(); saveDB();
       } catch (e) { j.error = e.message; lastErr = "Supabase: " + e.message; break; }
     }
-    while (DB.colaS.length) {
+    /* un comprobante con problema ya NO frena a los demás: se pasa al final de la cola y se sigue con el siguiente */
+    let vueltas = DB.colaS.length, fallos = 0;
+    while (DB.colaS.length && vueltas-- > 0) {
       const j = DB.colaS[0], c = DB.comps.find(x => x.local_id === j.id);
       if (!c || c.tipo === "nota_venta") { DB.colaS.shift(); continue; }
       try {
@@ -7039,12 +7051,17 @@ async function sync() {
         if ((CFG.prueba || c.prueba) && !CFG.pseEnPrueba) r = { estado: "ACEPTADO" };
         else r = await sb(`/functions/v1/${CFG.pseFn}`, { method: "POST", body: { accion: j.accion || "emitir", comprobante: c, token: CFG.pseToken || "", caja: typeof MZT === "function" ? MZT() || "" : "" } }).catch(e => ({ estado: "PENDIENTE", mensaje: e.status === 404 ? "Falta instalar el envío a SUNAT (PSE)" : e.message }));
         c.intentos = (c.intentos || 0) + 1;
+        /* el número ya lo tiene otra venta (otra caja con la misma serie): se le da el siguiente número libre y se vuelve a enviar */
+        if (r.estado === "DUPLICADO") { renumerarComp(c, r.siguiente, r.mensaje); DB.colaS.push(DB.colaS.shift()); vueltas++; saveDB(); continue; }
         if (r.estado === "PENDIENTE") { c.error = r.mensaje || r.error; throw new Error(c.error || "PSE no disponible"); }
         c.estado = r.estado; c.error = r.estado === "RECHAZADO" ? r.mensaje : ""; c.simulado = (CFG.prueba || c.prueba) && !CFG.pseEnPrueba; c.sunatMsg = r.mensaje || "";
         if (r.hash) c.hash = r.hash; if (r.cadena_qr) c.cadena_qr = r.cadena_qr; if (r.enlace_pdf) c.pdf = r.enlace_pdf; if (r.enlace_xml) c.xml = r.enlace_xml; if (r.enlace_cdr) c.cdr = r.enlace_cdr; if (r.enlace) c.enlace = r.enlace;
         c.enviado = new Date().toISOString(); c.nubeOk = false; DB.colaS.shift(); saveDB();
         if ((r.enlace_xml || r.enlace_cdr) && typeof guardarCompEnCarpeta === "function") setTimeout(() => guardarCompEnCarpeta(c), 200);
-      } catch (e) { lastErr = "SUNAT: " + e.message; break; }
+      } catch (e) { lastErr = "SUNAT: " + (c?.numero ? c.numero + ": " : "") + e.message;
+        /* sin internet o el servicio caído: se espera. Otro error: este se deja al final y se sigue con los demás */
+        if (/Failed to fetch|NetworkError|timeout|abort|no disponible|Load failed/i.test(e.message) || ++fallos >= 5) break;
+        DB.colaS.push(DB.colaS.shift()); saveDB(); }
     }
     if (typeof subirCompsNube === "function") await subirCompsNube();
   } finally { syncing = false; saveNow(); renderNet(); if (["historial", "caja_ap", "monitor"].includes(VIEW) && !$("#modalRoot").innerHTML) render(); }
@@ -11754,8 +11771,10 @@ function vHistorial(m) {
   const modo = CFG.prueba && !CFG.pseEnPrueba ? `<span class="chip w">Modo prueba: SUNAT simulado</span>` : CFG.prueba ? `<span class="chip b">Modo prueba · enviando al PSE</span>` : `<span class="chip ok">Enviando a SUNAT</span>`;
   m.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><h1 style="margin:0;flex:1">Registro de ventas ${modo}</h1>
     <input type="date" value="${HFECHA}" onchange="HFECHA=this.value;render()" style="width:auto"><input placeholder="Buscar N°, cliente, DNI/RUC, pedido" value="${esc(HFILTRO)}" onchange="HFILTRO=this.value;render()" style="width:260px">
+    <button class="btn o" onclick="corregirNumeracion()" title="Si el sistema anterior ya usó esos números">🔢 Corregir numeración</button>
     <button class="btn p" onclick="sync()">↻ Enviar pendientes (${pend.length})</button></div>
   ${lastErr ? `<div class="alert">Último intento: ${esc(lastErr)}</div>` : ""}
+  ${esSecundaria() && !CFG.prueba && (CFG.serieB === "B001" || CFG.serieF === "F001") ? `<div class="alert err">⚠️ <b>Esta caja (piso 2) usa la misma serie que la caja del piso 1 (${esc(CFG.serieB)} / ${esc(CFG.serieF)})</b>: cada caja cuenta sus números por separado y se repiten. Crea en Nubefact las series <b>B002</b>, <b>F002</b>, <b>BC02</b> y <b>FC02</b> y ponlas en <b>Ajustes → Empresa</b> de esta caja.</div>` : ""}
   ${(() => { const T = DB.comps.filter(c => reenviable(c) && !c.simulado); if (!T.length) return ""; const dias = [...new Set(T.map(c => hoy(c.fecha)))].sort(), fp = T.filter(fueraPlazo).length;
     return `<div class="alert" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1">📤 <b>${T.length} boleta(s)/factura(s) no llegaron a SUNAT</b> (Nubefact las rechazó) · ${dias.length === 1 ? fechaC(dias[0]) : "del " + fechaC(dias[0]) + " al " + fechaC(dias[dias.length - 1])} · ${S(r2(T.reduce((a, c) => a + c.total, 0)))}. Cuando Nubefact ya esté activo, envíalas con su mismo número.${fp ? ` <b>⚠️ ${fp} pasaron los 3 días que da SUNAT.</b>` : ""}</span><button class="btn p" onclick="reenviarTodos()">📤 Enviar todas a SUNAT</button></div>`; })()}
   ${(() => { const sim = cs.filter(c => reenviable(c) && (c.simulado || c.prueba)); return sim.length ? `<div class="alert" style="display:flex;align-items:center;gap:10px;background:#fff7ed;border-color:#fdba74"><span style="flex:1">⚠️ <b>${sim.length} comprobante(s) emitidos en MODO PRUEBA</b>: <b>no llegaron a Nubefact ni a SUNAT</b>. ${CFG.prueba ? `Al reenviarlos se usan las series de prueba (${esc(CFG.seriePruebaB || "BBB1")} / ${esc(CFG.seriePruebaF || "FFF1")}).` : `La caja ya está en <b>modo real</b>: si esas boletas/facturas se entregaron a clientes, envíalas a SUNAT como <b>reales</b> con su mismo número.`}</span><button class="btn sm p" onclick="reenviarSimulados()">📤 ${CFG.prueba ? "Enviar" : "Enviar como reales"} ${sim.length > 1 ? "todos" : ""} a Nubefact</button></div>` : ""; })()}
@@ -11763,7 +11782,7 @@ function vHistorial(m) {
     <div class="kp card"><span class="t">Aceptados SUNAT</span><b>${val.filter(c => c.estado === "ACEPTADO" && !c.simulado).length}</b></div><div class="kp card"><span class="t">Pendientes</span><b style="color:${pend.length ? "var(--err)" : "inherit"}">${pend.length}</b></div></div>
   <div class="card" style="overflow:auto"><table class="regv"><tr><th>Comprobante</th><th>Hora</th><th>Cliente</th><th>Detalle</th><th>Total</th><th>SUNAT</th><th>Archivos</th><th></th></tr>
   ${cs.map(c => `<tr style="${c.anulado ? "opacity:.55" : ""}">
-     <td><b>${esc(c.numero)}</b>${c.prueba ? ' <span class="chip w">PRUEBA</span>' : ""}${c.reemplazado_por ? `<br><span class="chip b" title="Anulado y corregido">→ ${esc(c.reemplazado_por)}</span>` : c.corrige ? `<br><span class="chip ok" title="Corrige a">corrige ${esc(c.corrige)}</span>` : ""}<br><span class="muted">${c.tipo === "nota_credito" ? "NC → " + esc(c.ref?.numero || "") : NOMT[c.tipo]}${c.mesa ? " · " + esc(c.mesa) : c.canal ? " · " + esc(c.canal) : ""}</span></td>
+     <td><b>${esc(c.numero)}</b>${c.renumeradoDe?.length ? `<br><span class="chip w" title="${esc(c.notaRenum || "")}">antes ${esc(c.renumeradoDe[c.renumeradoDe.length - 1])} (repetido)</span>` : ""}${c.prueba ? ' <span class="chip w">PRUEBA</span>' : ""}${c.reemplazado_por ? `<br><span class="chip b" title="Anulado y corregido">→ ${esc(c.reemplazado_por)}</span>` : c.corrige ? `<br><span class="chip ok" title="Corrige a">corrige ${esc(c.corrige)}</span>` : ""}<br><span class="muted">${c.tipo === "nota_credito" ? "NC → " + esc(c.ref?.numero || "") : NOMT[c.tipo]}${c.mesa ? " · " + esc(c.mesa) : c.canal ? " · " + esc(c.canal) : ""}</span></td>
      <td>${hora(c.fecha)}</td><td>${esc(c.cliente.nombre || "CLIENTES VARIOS")}<br><span class="muted">${esc(c.cliente.numero)}</span></td>
      <td class="muted" style="max-width:240px">${c.porConsumo ? '<span class="chip b">CONSUMO DE ALIMENTOS</span>' : esc(c.items.map(i => i.cantidad + "× " + i.descripcion).join(", ")).slice(0, 90)}</td>
      <td><b>${c.tipo === "nota_credito" ? "−" : ""}${S(c.total)}</b><br><span class="muted">${(c.pagos || []).map(p => p.metodo).join("+")}</span></td>
@@ -11803,6 +11822,7 @@ function verComp(id) {
       ${c.xml ? `<a class="btn o" href="${esc(c.xml)}" target="_blank">🧾 XML</a>` : ""}${c.cdr ? `<a class="btn o" href="${esc(c.cdr)}" target="_blank">✅ CDR SUNAT</a>` : ""}
       ${reenviable(c) ? `<button class="btn p" onclick="reenviarPSE('${c.local_id}')">📤 Enviar a Nubefact</button>` : ""}
       ${c.estado === "ENVIADO" && !c.simulado ? `<button class="btn o" onclick="consultarSunat('${c.local_id}')">↻ Consultar estado</button>` : ""}
+      ${c.estado === "RECHAZADO" && !c.cdr && !c.anulado && c.tipo !== "nota_venta" && /1033|registrado previamente|ya existe|duplicad/i.test(String(c.sunatMsg || c.error || "")) ? `<button class="btn r" onclick="reemitirNuevoNumero('${c.local_id}')">🔁 Reemitir con número nuevo</button>` : ""}
       <button class="btn" onclick="reimprimir('${c.local_id}')">🖨️ Reimprimir</button>${typeof enviarCompWA === "function" ? `<button class="btn g" onclick="enviarCompWA('${c.local_id}')">WhatsApp</button>` : ""}
       ${c.tipo !== "nota_credito" && !c.anulado ? `<button class="btn" style="color:var(--err)" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}','anular'))">🚫 Anular</button><button class="btn" style="color:#1d4ed8" onclick="conPIN('anular_comp',()=>pedirAnulacion('${c.local_id}','corregir'))">✏️ Anular y corregir</button>` : ""}</div>
     ${c.anulado ? `<div class="alert err" style="margin-top:10px">ANULADO${c.nc ? " con nota de crédito <b>" + esc(c.nc) + "</b>" : ""}${c.reemplazado_por ? " · reemplazado por <b>" + esc(c.reemplazado_por) + "</b>" : ""}${c.motivo_detalle ? "<br>Motivo: " + esc(c.motivo_detalle) : ""}</div>` : c.corrige ? `<div class="alert" style="margin-top:10px">Corrige a <b>${esc(c.corrige)}</b>${c.motivo_detalle ? " · " + esc(c.motivo_detalle) : ""}</div>` : ""}`, "w");
@@ -11932,6 +11952,48 @@ function pedidoDesdeVenta(v, c) {
   return { id: v.pedido_id || nuevoPedidoId(), created_at: v.fecha, estado: "entregado", status: "entregado", tipo, mesa: tipo === "mesa" ? v.mesa || null : null, cliente_nombre: v.cliente || "Cliente en local", cliente_telefono: v.tel || "",
     items, subtotal: r2(Number(v.total || 0) - del), costo_delivery: del, total: Number(v.total || 0), pago: (v.pagos || []).map(p => p.metodo + (p.detalle ? " " + p.detalle : "")).join(" + "), comprobante: c.numero, comprobante_numero: c.numero, pagado: true, origen: "pos", mozo: v.mozo || null, personas: v.personas || null };
 }
+
+/* SUNAT ya tiene ese número con OTROS datos (error 1033: lo usó el sistema anterior): se emite con el siguiente número libre */
+async function reemitirNuevoNumero(id) {
+  const c = DB.comps.find(x => x.local_id === id); if (!c) return;
+  const sig = Math.max(DB.corr[c.serie] || 0, ...DB.comps.filter(x => x.serie === c.serie).map(x => x.correlativo)) + 1;
+  if (!await confirmar(`SUNAT ya tiene ${c.numero} con otros datos (lo emitió el sistema anterior).\n\nSe volverá a emitir esta venta como ${numDoc(c.serie, sig)}.\n\nAntes revisa en Ajustes → Empresa → Correlativos que el último número de ${c.serie} sea el ÚLTIMO que salió en el sistema anterior.`)) return;
+  renumerarComp(c, sig, "SUNAT ya lo tenía (" + (c.sunatMsg || c.error || "1033") + ")");
+  c.estado = "PENDIENTE"; delete c.enviado; DB.colaS = DB.colaS.filter(j => j.id !== c.local_id); DB.colaS.unshift({ id: c.local_id }); saveNow(); cerrarModal(); render();
+  await sync(); render(); toast(`${c.numero}: ${c.estado}${c.sunatMsg ? " · " + c.sunatMsg : ""}`, 6000);
+}
+
+/* =====================================================================
+   🔢 CORREGIR NUMERACIÓN: el sistema anterior (Restaurant.pe) llegó más lejos
+   de lo que se configuró. Todo lo emitido aquí con números ya usados en SUNAT
+   se vuelve a numerar desde el siguiente libre, en orden de fecha, y se reenvía.
+   ===================================================================== */
+function corregirNumeracion() {
+  const series = [CFG.serieB, CFG.serieF].filter(Boolean);
+  modal(`<h3>🔢 Corregir numeración <button onclick="cerrarModal()">${ico("x")}</button></h3>
+    <p class="muted" style="margin-top:0">Escribe el <b>último número que salió en el sistema anterior</b> (Restaurant.pe). Todo lo que este sistema emitió con números iguales o menores se vuelve a numerar desde el siguiente, en orden de fecha, y se envía a SUNAT.</p>
+    ${series.map(sr => `<label>${esc(sr)} · último número del sistema anterior</label><input type="number" min="0" data-rn="${esc(sr)}" placeholder="Ej. ${sr.startsWith("B") ? "7133" : "1185"}">`).join("")}
+    <div id="rnPrev" class="muted" style="margin-top:10px"></div>
+    <div class="alert warn" style="margin-top:10px">Los comprobantes ya entregados al cliente quedan con el número antiguo en el papel. Si alguien pide su comprobante, dale una copia con el número nuevo.</div>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="rnOk">Corregir y enviar</button></div>`);
+  const plan = () => { const P = []; $$("[data-rn]").forEach(i => { const u = Number(i.value); if (!(u > 0)) return; const L = DB.comps.filter(c => c.serie === i.dataset.rn && c.correlativo <= u && !(c.estado === "ACEPTADO" && c.cdr) && c.tipo !== "nota_venta").sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || a.correlativo - b.correlativo); P.push({ serie: i.dataset.rn, ultimo: u, L }); }); return P; };
+  const ver = () => { const P = plan(); $("#rnPrev").innerHTML = P.map(x => x.L.length ? `<b>${esc(x.serie)}</b>: ${x.L.length} comprobante(s) de <b>${esc(x.L[0].numero)}</b> a <b>${esc(x.L[x.L.length - 1].numero)}</b> pasan a <b>${numDoc(x.serie, x.ultimo + 1)}</b> … <b>${numDoc(x.serie, x.ultimo + x.L.length)}</b>` : `<b>${esc(x.serie)}</b>: nada que corregir`).join("<br>"); };
+  $$("[data-rn]").forEach(i => i.oninput = ver);
+  $("#rnOk").onclick = async () => {
+    const P = plan(); if (!P.length) return toast("Escribe el último número");
+    const n = P.reduce((a, x) => a + x.L.length, 0); if (!n) { P.forEach(x => DB.corr[x.serie] = Math.max(DB.corr[x.serie] || 0, x.ultimo)); saveNow(); cerrarModal(); return toast("No había nada que corregir; los próximos números ya siguen desde ahí"); }
+    if (!await confirmar(`Se volverán a numerar ${n} comprobante(s) y se enviarán a SUNAT. ¿Continuar?`)) return;
+    const cambiados = new Set(); window.__rnSilent = true;
+    P.forEach(x => { DB.corr[x.serie] = Math.max(DB.corr[x.serie] || 0, x.ultimo);
+      x.L.forEach(c => { const viejo = c.numero; renumerarComp(c, x.ultimo + 1, "el sistema anterior ya usó " + viejo); limpiarEnvio(c); cambiados.add(c.local_id); }); });
+    /* notas de crédito que anulaban a un comprobante renumerado: también van con número nuevo */
+    DB.comps.filter(c => c.tipo === "nota_credito" && c.ref && !c.cdr && DB.comps.some(o => cambiados.has(o.local_id) && o.numero === c.ref.numero)).forEach(nc => { renumerarComp(nc, 0, "su comprobante cambió de número"); limpiarEnvio(nc); cambiados.add(nc.local_id); });
+    window.__rnSilent = false;
+    DB.colaS = DB.colaS.filter(j => !cambiados.has(j.id)); DB.comps.filter(c => cambiados.has(c.local_id)).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).forEach(c => DB.colaS.push({ id: c.local_id }));
+    saveNow(); cerrarModal(); render(); toast(`🔢 ${cambiados.size} comprobante(s) con número nuevo. Enviando…`, 4000); await sync(); render();
+  };
+}
+function limpiarEnvio(c) { c.estado = "PENDIENTE"; ["enviado", "hash", "pdf", "xml", "cdr", "enlace", "sunatMsg", "simulado", "consultado"].forEach(k => delete c[k]); c.error = ""; c.nubeOk = false; c.prueba = false; }
 /* =====================================================================
    CAJA: Yapes recibidos al número de Yape vs. cobros con Yape (para el arqueo)
    ===================================================================== */
