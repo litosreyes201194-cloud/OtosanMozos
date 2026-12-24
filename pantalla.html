@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.0018";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.0106";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6883,8 +6883,10 @@ function docComanda(info, items, area, tipo = "") {
   return d;
 }
 function docPrecuenta(o) {
-  const d = cabecera();
-  d.push(D.t("PRE-CUENTA", { a: "c", big: true }), D.t(`${etiquetaOrden(o)}${o.partes === null && o.cuenta ? "" : ""} · ${fechaHora(new Date())}`, { a: "c", b: false }), D.t(o.mozo ? "Mozo: " + o.mozo : "", { a: "c", b: false }), D.hr());
+  /* precuenta: solo logo + título (los datos del negocio ya van en el comprobante) */
+  const d = [CFG.logo ? D.img(CFG.logo) : D.t(CFG.comercial, { a: "c", big: true }), D.t("PRE-CUENTA", { a: "c", big: true }), D.hr()];
+  const et = etiquetaOrden(o), esMesa = /^mesa\s/i.test(et);
+  d.push(D.row(esMesa ? "Mesa:" : "Pedido:", esMesa ? et.replace(/^mesa\s+/i, "") : et), o.mozo ? D.row("Mozo:", o.mozo) : null, D.row("Fecha y hora:", fechaHora(new Date())), D.hr());
   d.push(D.tab("Cant.", "Descripción", "P.U.", "Importe", { b: true, hd: true }), D.hr());
   o.items.forEach(i => { const ds = desglose(i), q = Number(i.cantidad) || 1, tp = Number(i.taper || 0), nom = i.nombre + (i.llevar && o.canal === "salon" ? " (P/LLEVAR)" : "");
     if (ds.conPrecio) { const pu = r2(ds.base + tp); d.push(D.tab(qq(q), nom, n2(pu), n2(r2(pu * q)), { b: true })); ds.ex.forEach(x => d.push(D.tab(qq(x.q * q), x.n, x.t ? n2(x.pu) : "", x.t ? n2(r2(x.t * q)) : ""))); }
@@ -6895,10 +6897,10 @@ function docPrecuenta(o) {
   d.push(D.hr(), D.row("TOTAL", "S/ " + totalOrden(o).toFixed(2), { big: true }));
   { const ex = envioExterno(o); if (ex) d.push(D.t(`+ Delivery S/ ${n2(ex.monto)}: se paga al motorizado (${ex.empresa})`, { a: "c", b: true })); }
   if (o.personas > 1) d.push(D.t(`Entre ${o.personas} personas: ${S(totalOrden(o) / o.personas)} c/u`, { a: "c" }));
-  d.push(D.feed(), D.t("Documento no válido como comprobante de pago.", { a: "c", sm: true }), D.t("¿BOLETA o FACTURA? Indique su DNI / RUC", { a: "c", b: true }),
-    /* espacio para que el cliente escriba a mano sus datos */
-    D.feed(), D.t("DNI / RUC: ...................", { fill: 1 }), D.feed(), D.t("Nombre / Razón social:"), D.feed(), D.t("..............................", { fill: 1 }), D.feed());
-  return d;
+  d.push(D.t("Documento no válido como comprobante de pago.", { a: "c", sm: true }), D.t("¿BOLETA o FACTURA? Indique su DNI / RUC", { a: "c", b: true }),
+    /* renglones para que el cliente escriba a mano sus datos */
+    D.t("DNI / RUC:", { fill: 1 }), D.t("Nombre / Razón social:", { fill: 1 }));
+  return d.filter(Boolean);
 }
 
 /* =====================================================================
