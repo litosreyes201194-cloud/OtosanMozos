@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.23.1919";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.0018";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -693,6 +693,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .dsp.b{background:#fef3c7;color:#92400e}.dsp.z{background:#fee2e2;color:#b91c1c}
 .motoH{margin-top:4px;font-size:12.5px;background:#ecfdf5;border-radius:8px;padding:4px 7px;display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.motoH.none{background:#f1f5f9;color:#64748b}
 .motoWa{display:inline-flex;align-items:center;gap:3px;background:#16a34a;color:#fff!important;border-radius:999px;padding:2px 8px;font-weight:700;font-size:12px;text-decoration:none}.motoWa svg{width:13px;height:13px;fill:#fff}
+.btn.solOk{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}.btn.solTarde{background:#dc2626;border-color:#dc2626;color:#fff;animation:solPulse 1.4s infinite}
+@keyframes solPulse{50%{box-shadow:0 0 0 4px rgba(220,38,38,.25)}}
 </style>
 </head>
 <body>
@@ -8637,7 +8639,8 @@ function tarjetaOrden(o) {
         ${o.entregado && !o.pagado && o.delivery?.motorizadoTel ? `<a class="btn sm o" style="text-decoration:none;flex:0 0 auto" target="_blank" href="${waLink(o.delivery.motorizadoTel, `Hola ${o.delivery.motorizado}, falta rendir el pedido ${codOrden(o)} de ${c.nombre || "cliente"}: ${S(totalOrden(o))}. ¿Ya cobraste? Gracias 🙏`)}">${waI()} Motorizado</a>` : ""}
         ${lleva && !esp && c.tel && !o.entregado && etapaSticker(o) ? btnSticker(o) : ""}
         ${lleva && !esp ? `<button class="btn sm o" onclick="agregarPlatos('${o.id}')">+ Agregar</button>` : ""}
-        ${o.canal === "delivery" && !o.entregado && ["listo", "cocina"].includes(tabDe(o)) ? `<button class="btn sm${o.delivery?.solicitado ? "" : " o"}" style="flex:0 0 auto" title="Pedir un motorizado por WhatsApp a Snap, Chaskis…" onclick="solicitarDelivery('${o.id}')">📣 ${o.delivery?.solicitado ? "Solicitado a " + esc(o.delivery.solicitado.empresa) : "Solicitar delivery"}</button>` : ""}
+        ${o.canal === "delivery" && !o.entregado && ["listo", "cocina"].includes(tabDe(o)) ? (() => { const so = o.delivery?.solicitado, mn = so ? Math.max(0, Math.floor((Date.now() - new Date(so.at)) / 60000)) : 0, tarde = so && mn >= 10;
+          return `<button class="btn sm${so ? (tarde ? " solTarde" : " solOk") : " o"}" style="flex:0 0 auto" title="${so ? "Pedido a " + esc(so.empresa) + (tarde ? ": ya pasaron más de 10 min, vuelve a llamar o pide a otra empresa" : "") : "Pedir un motorizado por WhatsApp a Snap, Chaskis…"}" onclick="solicitarDelivery('${o.id}')">📣 ${so ? `${esc(so.empresa)} · ⏱️ ${mn} min${tarde ? " ⚠️" : ""}` : "Solicitar delivery"}</button>`; })() : ""}
         ${lleva && !o.entregado && !o.pagado && ["listo", "camino"].includes(tabDe(o)) ? `<button class="btn sm" style="color:var(--err);flex:0 0 auto" title="${o.canal === "delivery" ? "El pedido regresó al local" : "No vino a recoger"}" onclick="devolverPedido('${o.id}')">↩️ ${o.canal === "delivery" ? "Regresó" : "No recogió"}</button>` : ""}
         ${o.pagado ? "" : `<button class="btn sm" onclick="abrirOrden('${o.id}')">Abrir</button>`}
         ${enCocina ? `<button class="btn sm" style="flex:0 0 auto" title="Reimprimir comandita de despacho" onclick="imprimir([{printer:impDespacho(),doc:docDespacho(DB.ordenes.find(x=>x.id==='${o.id}')),que:'Despacho',tipo:'caja',raster:true}])">🖨️</button>` : ""}
@@ -9026,6 +9029,7 @@ function editarCabecera() {
 function opsOrden(o) {
   const sal = o.canal === "salon";
   return [sal && ["Editar mesa", "editarCabecera()", "local", "Editar mesa"], sal && ["Liberar mesa", "liberarMesa()", "x", "Liberar"], sal && ["Reservar mesa", "modalReserva(ORDEN.mesa)", "reservas", "Reservar"], ["Dividir cuentas", "dividirCuentas()", "comp", "Dividir"], sal && ["⧉ Juntar mesas (grupo grande)", "juntarMesas()", "areas"], ["Unir mesas", "unirMesas()", "areas", "Unir"], sal && ["Mover pedidos", "moverPedidos()", "movs", "Mover"],
+    (o.canal === "recojo" || o.canal === "rapida") && !o.pagado && ["🛵 Pasar a delivery", "pasarADelivery()", "moto", "A delivery"],
     esLlama(o) && ["🟠 Monto LLAMAFOOD", "montoLlama(ORDEN.id)", "pay", "Monto LF"], ["Descuento", "conPIN('descuento',modalDescuento)", "pay", "Descuento"], ["Producto libre", "productoLibre()", "manual", "Prod. libre"], ["Agotar productos", "conPIN('agotar',()=>{MODO_AGOTAR=true;render()})", "ban", "Agotar"],
     ["Reimprimir comanda", "reComanda()", "print", "Reimprimir"], ["Anular pedido", "cancelarOrden()", "trash", "Anular"]].filter(Boolean);
 }
@@ -9058,6 +9062,22 @@ function despacho() {
     <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cerrar</button><button class="btn g" onclick="kdsLeer().filter(t=>t.ordenId==='${ORDEN.id}'&&t.estado==='pendiente').forEach(t=>kdsMarcar(t.id,'listo'));cerrarModal();toast('Todo despachado')">✓ Marcar todo despachado</button></div>`);
 }
 
+
+/* 🛵 el cliente se cansó de esperar el recojo: se le envía. Mismo pedido y mismos platos, ahora como delivery */
+async function pasarADelivery() {
+  const o = ORDEN; if (!o || !["recojo", "rapida"].includes(o.canal)) return;
+  if (o.pagado) return toast("Este pedido ya está cobrado: anúlalo o regístralo aparte");
+  if (!await confirmar(`¿Pasar ${etiquetaOrden(o)} a DELIVERY?\n\nSe pedirán la dirección y el costo del envío. Cocina sigue con los mismos platos.`)) return;
+  const antes = codOrden(o);
+  if (!DB.numSeq || DB.numSeq.f !== hoy()) DB.numSeq = { f: hoy() };
+  const num = Math.max(DB.numSeq.delivery || 0, ...DB.ordenes.filter(x => x.canal === "delivery").map(x => x.num || 0), ...(DB.pedHist || []).filter(h => h.canal === "delivery" && String(h.creado || "").startsWith(hoy())).map(h => Number(h.num) || 0), 0) + 1;
+  DB.numSeq.delivery = num;
+  o.canalAntes = o.canal; o.canal = "delivery"; o.num = num; o.delivery = { ...(o.delivery || {}), costo: o.delivery?.costo || tarifaBase() };
+  (o.notas = o.notas || []).push(`Era ${antes} (recojo): pasó a delivery ${new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })}`);
+  saveDB(); try { encolarPedido(o); } catch (e) {}
+  toast(`🛵 ${antes} ahora es ${codOrden(o)}: pon la dirección y el envío`, 4500);
+  modalDelivery(o.medio || "whatsapp", o);
+}
 
 /* =====================================================================
    PAGO — pantalla completa como Restaurant.pe (Factura / Boleta / Nota de venta,
@@ -11406,6 +11426,7 @@ function tarjetaCliPago(P) {
     <div class="cp-d"><b>${esc(nombre || (P.tipo === "factura" ? "Sin cliente con RUC" : "CLIENTES VARIOS"))}</b>
       ${sub || est ? `<span>${sub}${est}</span>` : ""}${P.tipo === "factura" && P.dir ? `<span class="muted">${esc(P.dir)}</span>` : ""}</div>
     <div class="cp-b"><button class="btn sm ${mal ? "p" : "o"}" onclick="cambiarClientePago()">🔍 ${c.nombre || c.doc ? "Cambiar" : "Buscar"} cliente</button>
+      ${c.nombre || c.doc || c.tel ? `<button class="btn sm o" title="Editar este cliente sin perder su celular" onclick="editarClientePago()">✏️ Editar</button>` : ""}
       ${c.nombre || c.doc ? `<button class="btn sm" title="Quitar cliente" onclick="quitarClientePago()">✕</button>` : ""}</div>
     ${aviso ? `<div class="cp-av ${mal ? "e" : ""}">${aviso}</div>` : ""}${alertaSunat}</div>`;
 }
@@ -11420,6 +11441,16 @@ function cambiarClientePago() {
     render();
   };
   modalCliente(false);
+}
+/* ✏️ el mismo cliente (con su celular) pasa a tener DNI/RUC, razón social o dirección: no se crea otro */
+function editarClientePago() {
+  if (!PAGO) return; const tel = PAGO.cli?.tel || ORDEN?.cliente?.tel || "";
+  const base = { ...(clientePor("tel", tel) || {}), ...(PAGO.cli || {}), tel };
+  CLI_CB = c => { if (!PAGO) return render(); c = { ...base, ...c, tel: c.tel || tel }; guardarCliente(c); PAGO.cli = { ...c };
+    if (PAGO.ordenId && ORDEN) { if (ORDEN.partes && ORDEN.partes.n > 1) (ORDEN.partes.clientes = ORDEN.partes.clientes || [])[ORDEN.partes.pag] = { ...c }; else ORDEN.cliente = { ...(ORDEN.cliente || {}), ...c }; saveDB(); }
+    const d = String(c.doc || ""); if (d.length === 11 && CFG.regimen !== "NRUS" && PAGO.tipo === "boleta") PAGO.tipo = "factura";
+    render(); };
+  formCliente(base);
 }
 function quitarClientePago() { if (!PAGO) return; PAGO.cli = {}; if (PAGO.tipo === "factura") PAGO.tipo = "boleta"; render(); }
 
