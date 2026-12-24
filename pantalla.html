@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.23.1827";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.23.1919";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6739,7 +6739,8 @@ function letras(n) {
 function docComprobante(c) {
   const nom = { boleta: "BOLETA DE VENTA ELECTRÓNICA", factura: "FACTURA ELECTRÓNICA", nota_credito: "NOTA DE CRÉDITO ELECTRÓNICA", nota_venta: "NOTA DE VENTA" }[c.tipo], esNV = c.tipo === "nota_venta";
   const docLbl = c.cliente.tipo_doc === "6" ? "RUC" : c.cliente.tipo_doc === "1" ? "DNI" : "DOC", nrus = CFG.regimen === "NRUS", d = cabecera();
-  d.push(D.t(nom, { a: "c", b: true }), D.t(c.numero, { a: "c", b: true, px: 30 }), D.hr(), D.t("Fecha de emisión: " + fechaHora(c.fecha), { b: false }), D.t(`${docLbl}: ${c.cliente.numero}`, { b: false }), D.t((c.tipo === "factura" ? "Razón social: " : "Cliente: ") + (c.cliente.nombre || "CLIENTES VARIOS"), { b: false }));
+  d.unshift({ t: "compacto" });   /* comprobante con letra más chica: ahorra papel (misma letra, todo lo que pide SUNAT) */
+  d.push(D.t(nom, { a: "c", b: true }), D.t(c.numero, { a: "c", b: true, px: 26 }), D.hr(), D.t("Fecha de emisión: " + fechaHora(c.fecha), { b: false }), D.t(`${docLbl}: ${c.cliente.numero}`, { b: false }), D.t((c.tipo === "factura" ? "Razón social: " : "Cliente: ") + (c.cliente.nombre || "CLIENTES VARIOS"), { b: false }));
   if (c.cliente.direccion) d.push(D.t("Dirección: " + c.cliente.direccion, { b: false }));
   if (!esNV) d.push(D.t("Moneda: SOLES (PEN)   Forma de pago: " + (c.credito ? "Crédito" : "Contado"), { b: false }));
   if (c.mesa) d.push(D.t(`Mesa: ${c.mesa}  Mozo: ${c.mozo || "-"}`, { b: false })); else if (c.canal) d.push(D.t("Canal: " + c.canal.toUpperCase(), { b: false }));
@@ -6769,7 +6770,8 @@ function docComprobante(c) {
   if (c.vuelto) d.push(D.t(`Recibido ${S(c.recibido)}  Vuelto ${S(c.vuelto)}`));
   if (esNV) d.push(D.hr(), D.t("Documento interno de control. Solicite su BOLETA o FACTURA electrónica.", { a: "c", sm: true }));
   else { d.push(D.qr(c.cadena_qr)); if (c.hash) d.push(D.t("Hash: " + c.hash, { a: "c", sm: true }));
-    const u = typeof enlaceComp === "function" ? enlaceComp(c) : ""; if (u) d.push(D.t("Escanea para ver tu comprobante:", { a: "c", sm: true, b: true }), D.qr(u));
+    /* el 2.º QR (ver el comprobante en línea) no lo exige SUNAT: solo si se activa en Ajustes */
+    const u = CFG.app.qrEnlaceTicket && typeof enlaceComp === "function" ? enlaceComp(c) : ""; if (u) d.push(D.t("Escanea para ver tu comprobante:", { a: "c", sm: true, b: true }), D.qr(u));
     d.push(D.t(`Representación impresa de la ${nom}.`, { a: "c", sm: true }), D.t("Consulte su validez en www.sunat.gob.pe", { a: "c", sm: true }), D.t("Emisor electrónico obligado", { a: "c", sm: true, b: false })); }
   if (nrus) d.push(D.t("Contribuyente del Nuevo RUS", { a: "c", sm: true }));
   d.push(D.hr(), D.t("¡Gracias por su preferencia!", { a: "c" }));
@@ -6782,6 +6784,7 @@ function guarLineas(i) { return String(i.extras || "").split(/,\s*(?![^(]*\))/).
    Así se usa todo el ancho del papel y cada parte tiene su tamaño: platos grandes, acompañamientos 2 pt menos, notas 3 pt menos.
    rows: {t:'hr'} | {t:'txt', s, px, b, a:'c', ind} | {t:'it', q, s, px, b} · 203 dpi: 1 pt ≈ 2.8 puntos */
 function rasterTicket(rows, W) {
+  const K = rows.compacto ? { lh: 1.13, gap: 0.16, hr: 12, sp: 8, qr: 0.34, qrMax: 190, img: 0.3 } : { lh: 1.2, gap: 0.28, hr: 18, sp: 14, qr: 0.46, qrMax: 250, img: 0.42 };
   const c = document.createElement("canvas"), g = c.getContext("2d"), M = 8, FONT = '"Roboto","Segoe UI","Helvetica Neue",Arial,sans-serif';
   const fnt = (px, b) => `${b ? "bold" : "600"} ${px}px ${FONT}`, lay = []; let y = M;
   const wrapW = (s, px, b, w) => { g.font = fnt(px, b); const out = []; let cur = "";
@@ -6791,15 +6794,15 @@ function rasterTicket(rows, W) {
       cur = w1; }
     if (cur) out.push(cur); return out.length ? out : [""]; };
   for (const r of rows) {
-    if (r.t === "hr") { lay.push({ hr: 1, y: y + 7 }); y += 18; continue; }
-    if (r.t === "sp") { y += 14; continue; }
+    if (r.t === "hr") { lay.push({ hr: 1, y: y + Math.round(K.hr / 2) - 2 }); y += K.hr; continue; }
+    if (r.t === "sp") { y += K.sp; continue; }
     if (r.t === "qr") { let q = null, n = 0; try { q = qrcode(0, "M"); q.addData(String(r.d || "")); q.make(); n = q.getModuleCount(); } catch (e) { n = 0; }
-      if (!n) continue; const cell = Math.max(3, Math.floor(Math.min(250, W * 0.46) / n)), sz = cell * n; lay.push({ qr: q, n, cell, x: Math.round((W - sz) / 2), y: y + 4 }); y += sz + 16; continue; }
-    if (r.t === "img") { const im = imgTicket(r.src); if (!im) continue; const w = Math.min(Math.round(W * 0.42), im.naturalWidth || 200), h = Math.round(w * (im.naturalHeight || 1) / (im.naturalWidth || 1)); lay.push({ img: im, x: Math.round((W - w) / 2), y: y + 2, w, h }); y += h + 10; continue; }
-    if (r.t === "tab") { const px = r.px || PX.info, lh = Math.round(px * 1.22); g.font = fnt(px, r.b);
+      if (!n) continue; const cell = Math.max(3, Math.floor(Math.min(K.qrMax, W * K.qr) / n)), sz = cell * n; lay.push({ qr: q, n, cell, x: Math.round((W - sz) / 2), y: y + 4 }); y += sz + 16; continue; }
+    if (r.t === "img") { const im = imgTicket(r.src); if (!im) continue; const w = Math.min(Math.round(W * K.img), im.naturalWidth || 200), h = Math.round(w * (im.naturalHeight || 1) / (im.naturalWidth || 1)); lay.push({ img: im, x: Math.round((W - w) / 2), y: y + 2, w, h }); y += h + 10; continue; }
+    if (r.t === "tab") { const px = r.px || PX.info, lh = Math.round(px * (K.lh + 0.02)); g.font = fnt(px, r.b);
       const cq = (() => { g.font = fnt(px, true); const w = Math.ceil(g.measureText("Cant.").width) + 12; g.font = fnt(px, r.b); return w; })(), ci = (() => { g.font = fnt(px, true); const w = Math.max(g.measureText("0000.00").width, g.measureText("Importe").width) + 6; g.font = fnt(px, r.b); return Math.ceil(w); })(), cp = Math.ceil(g.measureText("000.00").width) + 18, wd = W - 2 * M - cq - ci - cp;
       const ls = wrapW(r.s, px, r.b, wd); lay.push({ tab: 1, q: r.q, ls, pu: r.pu, imp: r.imp, px, b: r.b, y, lh, cq, ci, cp }); y += ls.length * lh + Math.round(px * 0.22) + (r.hd ? 2 : 0); continue; }
-    const px = r.px || 24, lh = Math.round(px * 1.2), gap = r.gap ?? Math.round(px * 0.28);
+    const px = r.px || 24, lh = Math.round(px * K.lh), gap = r.gap ?? Math.round(px * K.gap);
     g.font = fnt(px, r.b); const rw = r.r ? Math.ceil(g.measureText(String(r.r)).width) + 12 : 0;   /* precio a la derecha */
     if (r.t === "row") { const ls = wrapW(r.l, px, r.b, W - 2 * M - rw); lay.push({ ls, px, b: r.b, y, lh, x: M, rr: r.r }); y += ls.length * lh + gap; continue; }
     if (r.t === "it") { g.font = fnt(PX.plato, true); const qw = Math.round(g.measureText("00").width + PX.plato * 0.9);   /* misma columna para platos y acompañamientos */
@@ -6841,8 +6844,14 @@ function imgTicket(src) {
 }
 
 /* doc de la caja → filas de la imagen */
+const PX_NORMAL = PX;
+/* tamaños del comprobante compacto (≈ 25 % menos de letra, mismo tipo de letra) */
+const PXC = { logo: 22, area: 30, banner: 28, mesa: 30, cli: 27, info: 19, cab: 19, plato: 24, guar: 21, nota: 19, sm: 16 };
 function filasDoc(doc) {
-  return doc.filter(Boolean).map(x => x.t === "hr" ? { t: "hr" } : x.t === "it" ? { t: "it", q: x.q, s: x.s, px: x.px || PX.plato, b: x.b !== false, r: x.r } : x.t === "row" ? { t: "row", l: x.l, r: x.r, px: x.px || (x.big ? PX.cli : PX.info), b: x.b !== false } : x.t === "qr" ? { t: "qr", d: x.d } : x.t === "tab" ? { t: "tab", q: x.q, s: x.s, pu: x.pu, imp: x.imp, px: x.px || (x.sm ? PX.sm : PX.info), b: !!x.b, hd: x.hd } : x.t === "img" ? { t: "img", src: x.src } : x.t === "feed" ? { t: "sp" } : x.t === "text" ? { t: "txt", s: x.ind ? String(x.s).trim() : x.s, px: x.px || (x.xl ? PX.mesa : x.big ? PX.banner : x.tall ? PX.plato : x.sm ? PX.sm : PX.info), b: x.b !== false, a: x.a, ind: x.ind, fill: x.fill } : null).filter(Boolean);
+  const comp = doc.some(x => x && x.t === "compacto"), PX = comp ? PXC : PX_NORMAL;
+  const rows = doc.filter(x => x && x.t !== "compacto").map(x => x.t === "hr" ? { t: "hr" } : x.t === "it" ? { t: "it", q: x.q, s: x.s, px: x.px || PX.plato, b: x.b !== false, r: x.r } : x.t === "row" ? { t: "row", l: x.l, r: x.r, px: x.px || (x.big ? PX.cli : PX.info), b: x.b !== false } : x.t === "qr" ? { t: "qr", d: x.d } : x.t === "tab" ? { t: "tab", q: x.q, s: x.s, pu: x.pu, imp: x.imp, px: x.px || (x.sm ? PX.sm : PX.info), b: !!x.b, hd: x.hd } : x.t === "img" ? { t: "img", src: x.src } : x.t === "feed" ? { t: "sp" } : x.t === "text" ? { t: "txt", s: x.ind ? String(x.s).trim() : x.s, px: x.px || (x.xl ? PX.mesa : x.big ? PX.banner : x.tall ? PX.plato : x.sm ? PX.sm : PX.info), b: x.b !== false, a: x.a, ind: x.ind, fill: x.fill } : null).filter(Boolean);
+  if (comp) rows.compacto = true;
+  return rows;
 }
 function docComanda(info, items, area, tipo = "") {
   /* MISMO formato que la comanda de la app de mozos (caja, mesas, recojo, delivery) */
