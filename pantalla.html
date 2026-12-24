@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.0106";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.0121";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6302,6 +6302,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const hoy = (d = new Date()) => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Lima" });
 const hora = (d = new Date()) => new Date(d).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" });
 const horaN = d => Number(new Date(d).toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Lima" })) % 24;
+/* 24/12/2026 01:06 am (hora de Lima) */
+const fechaCorta = d => { const t = new Date(new Date(d).toLocaleString("en-US", { timeZone: "America/Lima" })), p = n => String(n).padStart(2, "0"), h = t.getHours(); return `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()} ${p(h % 12 || 12)}:${p(t.getMinutes())} ${h < 12 ? "am" : "pm"}`; };
 const fechaHora = d => new Date(d).toLocaleString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const mins = d => Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
 const norm = s => String(s || "").trim().toLowerCase();
@@ -6886,7 +6888,8 @@ function docPrecuenta(o) {
   /* precuenta: solo logo + título (los datos del negocio ya van en el comprobante) */
   const d = [CFG.logo ? D.img(CFG.logo) : D.t(CFG.comercial, { a: "c", big: true }), D.t("PRE-CUENTA", { a: "c", big: true }), D.hr()];
   const et = etiquetaOrden(o), esMesa = /^mesa\s/i.test(et);
-  d.push(D.row(esMesa ? "Mesa:" : "Pedido:", esMesa ? et.replace(/^mesa\s+/i, "") : et), o.mozo ? D.row("Mozo:", o.mozo) : null, D.row("Fecha y hora:", fechaHora(new Date())), D.hr());
+  const kv = (l, v) => D.t(l + " " + v, { kv: l });
+  d.push(kv(esMesa ? "Mesa:" : "Pedido:", esMesa ? et.replace(/^mesa\s+/i, "") : et), o.mozo ? kv("Mozo:", o.mozo) : null, kv("Fecha y Hora:", fechaCorta(new Date())), D.hr());
   d.push(D.tab("Cant.", "Descripción", "P.U.", "Importe", { b: true, hd: true }), D.hr());
   o.items.forEach(i => { const ds = desglose(i), q = Number(i.cantidad) || 1, tp = Number(i.taper || 0), nom = i.nombre + (i.llevar && o.canal === "salon" ? " (P/LLEVAR)" : "");
     if (ds.conPrecio) { const pu = r2(ds.base + tp); d.push(D.tab(qq(q), nom, n2(pu), n2(r2(pu * q)), { b: true })); ds.ex.forEach(x => d.push(D.tab(qq(x.q * q), x.n, x.t ? n2(x.pu) : "", x.t ? n2(r2(x.t * q)) : ""))); }
@@ -6897,9 +6900,11 @@ function docPrecuenta(o) {
   d.push(D.hr(), D.row("TOTAL", "S/ " + totalOrden(o).toFixed(2), { big: true }));
   { const ex = envioExterno(o); if (ex) d.push(D.t(`+ Delivery S/ ${n2(ex.monto)}: se paga al motorizado (${ex.empresa})`, { a: "c", b: true })); }
   if (o.personas > 1) d.push(D.t(`Entre ${o.personas} personas: ${S(totalOrden(o) / o.personas)} c/u`, { a: "c" }));
-  d.push(D.t("Documento no válido como comprobante de pago.", { a: "c", sm: true }), D.t("¿BOLETA o FACTURA? Indique su DNI / RUC", { a: "c", b: true }),
+  const yaCli = String((o.cliente || {}).doc || "").replace(/\D/g, "");
+  d.push(D.t("Documento no válido como comprobante de pago.", { a: "c", sm: true }), yaCli ? null : D.t("¿BOLETA o FACTURA? Indique su DNI / RUC", { a: "c", b: true }),
     /* renglones para que el cliente escriba a mano sus datos */
-    D.t("DNI / RUC:", { fill: 1 }), D.t("Nombre / Razón social:", { fill: 1 }));
+    ...(() => { const c = o.cliente || {}, dd = String(c.doc || "").replace(/\D/g, ""); if (!dd) return [D.t("DNI / RUC:", { fill: 1 }), D.t("Nombre / Razón social:", { fill: 1 })];
+      const f = (c.comp || (dd.length === 11 ? "factura" : "boleta")) === "factura"; return [kv(f ? "FACTURA · RUC:" : "BOLETA · DNI:", dd), kv("Cliente:", c.nombre || "")]; })());
   return d.filter(Boolean);
 }
 
@@ -9092,7 +9097,10 @@ const OPC_MET = {
   Otros: ["Crédito", "Vale"]
 };
 function nuevoPago(total, cli = {}) {
-  const d = String(cli.doc || ""), tipoDef = d.length === 11 ? "factura" : (CFG.regimen === "NRUS" && CFG.app.compDefecto === "factura") ? "boleta" : CFG.app.compDefecto || "boleta";
+  const d = String(cli.doc || "");
+  let tipoDef = d.length === 11 ? "factura" : (CFG.regimen === "NRUS" && CFG.app.compDefecto === "factura") ? "boleta" : CFG.app.compDefecto || "boleta";
+  /* el mozo ya eligió boleta o factura para este cliente */
+  if (d.length === 8 && cli.comp === "boleta") tipoDef = "boleta"; else if (cli.comp === "factura" && d.length === 11) tipoDef = "factura";
   return { tipo: tipoDef, doc: d.length === 11 ? (tipoDef === "factura" ? d : "") : d, nombre: cli.nombre || "", dir: cli.dir || "", email: cli.email || "", tel: cli.tel || "", porConsumo: !!CFG.app.porConsumoDefecto, propina: 0, pagos: [], met: "Efectivo", total, credito: false };
 }
 function irPago(id) {
@@ -12238,10 +12246,10 @@ function hitosOrden(o) {
 function estadoParaMozos() {
   const quien = o => [...new Set([o.mozo, o.tomadoPor, ...o.items.map(i => i.por)].filter(Boolean))].join(", ");
   const mesas = DB.ordenes.filter(o => o.canal === "salon").map(o => ({ mesa: o.mesa, orden: o.id, cuenta: o.cuenta || 1, propina: Number(o.propina || 0), mozo: quien(o), personas: o.personas || 0, items: itemsPub(o),
-    total: totalOrden(o), desde: o.creado, precuenta: !!o.precuenta, pend: o.items.some(i => i.cantidad > (i.enviado || 0)), cli: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", doc: o.cliente?.doc || "" }, listo: typeof ordenLista === "function" ? !!ordenLista(o.id) : false }));
+    total: totalOrden(o), desde: o.creado, precuenta: !!o.precuenta, pend: o.items.some(i => i.cantidad > (i.enviado || 0)), cli: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", doc: o.cliente?.doc || "", dir: o.cliente?.dir || "", comp: o.cliente?.comp || "" }, listo: typeof ordenLista === "function" ? !!ordenLista(o.id) : false }));
   if (typeof OTRAS_MESAS !== "undefined") Object.values(OTRAS_MESAS).forEach(v => { if (mesas.some(m => m.mesa === v.mesa)) return; v.cuentas.forEach(c => mesas.push({ mesa: v.mesa, orden: "", cuenta: c.cuenta || 1, propina: 0, mozo: c.mozo || "", personas: c.personas || 0,
     items: (c.items || []).map(i => ({ k: "", n: i.n, q: i.q, p: i.q ? i.t / i.q : i.t, tot: i.t, ex: i.ex || "" })), total: c.total, desde: c.desde, precuenta: !!c.precuenta, pend: false, listo: !!c.listo, otraCaja: v.caja })); });
-  const llevar = DB.ordenes.filter(o => o.canal === "recojo" || o.canal === "delivery").map(o => ({ orden: o.id, canal: o.canal, cod: codOrden(o), codigo: o.codigo || "", nro: o.nro || o.num, mozo: quien(o), ...hitosOrden(o), propina: Number(o.propina || 0), cliente: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", dir: o.cliente?.dir || "", ref: o.cliente?.ref || "", doc: o.cliente?.doc || "" },
+  const llevar = DB.ordenes.filter(o => o.canal === "recojo" || o.canal === "delivery").map(o => ({ orden: o.id, canal: o.canal, cod: codOrden(o), codigo: o.codigo || "", nro: o.nro || o.num, mozo: quien(o), ...hitosOrden(o), propina: Number(o.propina || 0), cliente: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", dir: o.cliente?.dir || "", ref: o.cliente?.ref || "", doc: o.cliente?.doc || "", comp: o.cliente?.comp || "" },
     items: itemsPub(o), total: totalOrden(o), desde: o.creado, pagado: !!o.pagado, estado: o.estadoPed || "", costo: Number(o.delivery?.costo || 0),
     ...(o.delivery?.motorizado ? { moto: { n: o.delivery.motorizado, e: o.delivery.motorizadoEmp || "", t: o.delivery.motorizadoTel || "" } } : {}), cuentaEnv: o.confEnviada || null }));
   const esperas_ = esperas().map((o, k) => ({ orden: o.id, turno: k + 1, nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", personas: o.personas || 0, desde: o.creado, cotizado: o.cotizado || 0,
@@ -12380,8 +12388,10 @@ async function procesarEvento(e) {
     case "cliente": {   /* el mozo editó los datos del cliente del pedido */
       if (!o) return falla("Ese pedido ya no está abierto en caja");
       const nombre = String(d.nombre || "").trim().toUpperCase(), doc = String(d.doc || "").replace(/\D/g, ""), tel = String(d.tel || "").replace(/\D/g, "").slice(-9);
-      o.cliente = { ...(o.cliente || {}), nombre, doc, tel }; if (d.id) o.cliente.id = d.id;
-      try { guardarCliente({ nombre, doc, tel }); } catch (er) {} saveNow(); if (ORDEN && ORDEN.id === o.id && VIEW !== "pago") render();
+      const dir = String(d.dir || "").trim(), comp = d.comp === "boleta" || d.comp === "factura" ? d.comp : "";
+      o.cliente = { ...(o.cliente || {}), nombre, doc, tel: tel || (o.cliente || {}).tel || "" }; if (d.id) o.cliente.id = d.id;
+      if ("dir" in d) o.cliente.dir = dir; if ("comp" in d) { if (comp) o.cliente.comp = comp; else delete o.cliente.comp; }
+      if (doc || tel) try { guardarCliente({ nombre, doc, tel: o.cliente.tel, ...(dir ? { dir } : {}) }); } catch (er) {} saveNow(); if (ORDEN && ORDEN.id === o.id && VIEW !== "pago") render();
       toast(`👤 ${e.mozo || "Mozo"} actualizó el cliente de ${etiquetaOrden(o)}: ${nombre || "sin nombre"}`, 4000); return { ok: true };
     }
     case "mesa_juntar": {   /* el mozo juntó mesas para un grupo grande */
