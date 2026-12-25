@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.0121";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.2309";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -695,6 +695,8 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .motoWa{display:inline-flex;align-items:center;gap:3px;background:#16a34a;color:#fff!important;border-radius:999px;padding:2px 8px;font-weight:700;font-size:12px;text-decoration:none}.motoWa svg{width:13px;height:13px;fill:#fff}
 .btn.solOk{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}.btn.solTarde{background:#dc2626;border-color:#dc2626;color:#fff;animation:solPulse 1.4s infinite}
 @keyframes solPulse{50%{box-shadow:0 0 0 4px rgba(220,38,38,.25)}}
+.dpPago{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dpPago span{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:999px;padding:4px 10px;font-size:13px}
+.miG{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fafafa}.miGh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.miGr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--borde)}.miGr .mi-p input{width:80px}.miGr button{background:#fee2e2;border-radius:8px;padding:6px 10px}.miGt{display:flex;justify-content:space-between;margin-top:6px}
 </style>
 </head>
 <body>
@@ -7049,6 +7051,10 @@ async function sync() {
         else if (!SES && j.tipo === "descontar") { const r = await rpcM("pos_rec_descontar", { p_pedido: String(j.id) }); if (r?.faltantes?.length) toast("⚠️ Inventario: no alcanzó el stock de " + r.faltantes.map(f => f.nombre || f).join(", ")); }
         else if (!SES && j.tipo === "agotado") await rpcM("pos_producto_activo", { p_id: String(j.id), p_activo: !j.valor });
         else if (!SES && j.tipo === "anular") await rpcM("pos_pedido_patch", { p_id: String(j.id), p_data: { estado: "cancelado", status: "cancelado", motivo_anulacion: j.motivo } });
+        else if (j.tipo === "taperes") {
+          let r; try { r = SES ? await sb("/rest/v1/rpc/taper_descontar", { method: "POST", body: { p_pedido: String(j.id), p_items: j.items } }) : await rpcM("pos_taper_descontar", { p_pedido: String(j.id), p_items: j.items }); }
+          catch (e) { if (/taper_descontar|404|PGRST202|does not exist/i.test(e.message)) { j.error = "Falta ejecutar taperes.sql en Supabase"; DB.colaV.push(DB.colaV.shift()); saveDB(); break; } throw e; }
+          if (r?.errores?.length) toast("⚠️ Táperes: " + r.errores[0], "w"); }
         else if (j.tipo === "liberacion") { try { if (SES) await sb("/rest/v1/mesas_liberadas", { method: "POST", body: { id: j.id, fecha: j.data.fecha, mesa: j.data.mesa, motivo: j.data.motivo, datos: j.data }, headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } }); else await rpcM("pos_liberacion", { p_data: j.data }); }
           catch (e) { if (/mesas_liberadas|pos_liberacion|404|PGRST|does not exist/i.test(e.message)) { j.error = "Falta ejecutar mesas_liberadas.sql en Supabase"; DB.colaV.push(DB.colaV.shift()); saveDB(); break; } throw e; } }
         else if (j.tipo === "pedido") await upsertPedido(j.data);
@@ -7341,6 +7347,7 @@ function procesarVenta(orden, cob) {
   orden.estadoPed = cerrar ? "entregado" : (orden.estadoPed || "confirmado");
   encolarPedido(orden, { pagado: true, comprobante_numero: comp.numero });
   DB.colaV.push({ tipo: "descontar", id: orden.pedidoId });
+  if (!CFG.prueba) { const tps = taperesOrden(orden); if (tps.length) DB.colaV.push({ tipo: "taperes", id: orden.pedidoId, items: tps }); }
   guardarCliente({ doc: cob.doc, nombre: cob.nombre, dir: cob.dir, tel: orden.cliente?.tel, email: orden.cliente?.email });
   orden.pagado = true; orden.venta_id = ventaId; orden.comp = comp.numero; if (typeof marcarYapesServidor === "function") marcarYapesServidor(cob.pagos, etiquetaOrden(orden));
   if (orden.anticipos || orden.notaPago) { delete orden.anticipos; orden.notaPago = limpiarNotaSaldo(orden.notaPago); }
@@ -7358,7 +7365,9 @@ function procesarVentaWeb(p, cob) {
   const comp = emitirComprobante(cob.tipo, cob.doc, items, total, { cliente: cob.nombre, direccion: cob.dir, venta_local_id: ventaId, pedido_id: p.id, pagos: cob.pagos, recibido: cob.recibido, vuelto: cob.vuelto, canal: "web " + p.tipo, porConsumo: cob.porConsumo, propina: cob.propina });
   const venta = { local_id: ventaId, pedido_id: p.id, canal: "web", mesa: p.mesa || "", mozo: "", cliente: cob.nombre || p.cliente_nombre, tel: p.cliente_telefono || "", pagos: cob.pagos, total, propina: cob.propina || 0, caja: CFG.caja, fecha: new Date().toISOString(), descuento: 0, items, estado: "PAGADA", comp_id: comp.local_id, comp_tipo: comp.tipo, prueba: !!CFG.prueba };
   DB.ventas.push(venta); DB.comps.push(comp); if (comp.tipo !== "nota_venta") DB.colaS.push({ id: comp.local_id });
-  if (!CFG.prueba) { DB.colaV.push({ tipo: "patch", id: p.id, data: { pago: pagoTexto(cob.pagos), comprobante: compTexto(comp, cob), pagado: true, comprobante_numero: comp.numero } }); DB.colaV.push({ tipo: "descontar", id: p.id }); }
+  if (!CFG.prueba) { DB.colaV.push({ tipo: "patch", id: p.id, data: { pago: pagoTexto(cob.pagos), comprobante: compTexto(comp, cob), pagado: true, comprobante_numero: comp.numero } }); DB.colaV.push({ tipo: "descontar", id: p.id });
+    /* web: en mesa (QR) se come ahí; recojo y delivery van en táper */
+    if (!/mesa|salon/i.test(String(p.tipo || ""))) { const tps = taperesOrden({ canal: "web", items: items.filter(i => i.producto_id).map(i => ({ producto_id: i.producto_id, cantidad: i.cantidad })) }); if (tps.length) DB.colaV.push({ tipo: "taperes", id: p.id, items: tps }); } }
   p._pagado = comp.numero; WEBPAG[p.id] = comp.numero; LS.set("oto_pos_webpag", WEBPAG); saveNow();
   trasCobro(comp, cob);
   sync(); return { comp, venta };
@@ -7581,19 +7590,20 @@ function modalEnCamino(o) {
   /* empresas como pestañas (propios primero) + buscador + lista compacta: ya no se llena la ventana */
   const emps = [...new Set(ms.map(m => m.empresa || "Propio (Otosan Ichi)"))].sort((a, b) => esPropia(b) - esPropia(a) || a.localeCompare(b));
   const pre = sel >= 0 ? (ms[sel].empresa || "Propio (Otosan Ichi)") : (MOTO_EMP && emps.includes(MOTO_EMP) ? MOTO_EMP : emps[0] || "");
-  const ex = o.pagado && Number(o.delivery?.costo || 0) > 0 && !o.delivery?.extPagado;
+  const ex = o.pagado && !o.delivery?.extPagado;
   modal(`<h3>🛵 ${esc(codOrden(o))} en camino · ¿quién lo lleva? <button onclick="cerrarModal()">${ico("x")}</button></h3>
     <div class="motoTabs" id="ecEmp">${emps.map(e => `<button data-e="${esc(e)}" class="${e === pre ? "act" : ""}">${esPropia(e) ? "🏠 " : "🏢 "}${esc(e)}<b>${ms.filter(m => (m.empresa || "Propio (Otosan Ichi)") === e).length}</b></button>`).join("")}</div>
     <input id="ecQ" placeholder="🔍 Buscar motorizado por nombre o celular" autocomplete="off" style="margin-bottom:6px">
     <div class="motoList" id="ecM">${ms.map((m, k) => `<button class="${k === sel ? "act" : ""}" data-k="${k}" data-e="${esc(m.empresa || "Propio (Otosan Ichi)")}" data-q="${esc(plain(m.name + " " + (m.phone || "")))}"><span class="mAv">${esc((m.name || "?").trim().slice(0, 1).toUpperCase())}</span><span class="mTx"><b>${esc(m.name)}</b><small>📞 ${esc(m.phone || "sin celular")}</small></span><span class="mOk">✓</span></button>`).join("") || '<p class="muted">No hay motorizados. Regístralos en el <b>Admin → DRIVERS</b> (nombre, empresa y teléfono).</p>'}</div>
     ${esLlama(o) ? `<div class="alert info" style="margin:6px 0">🟠 <b>LLAMAFOOD trae su propio motorizado.</b> No es obligatorio ponerlo: toca <b>Solo marcar en camino</b>. Si quieres, anota su nombre.</div>` : ""}
     <label>Motorizado ${esLlama(o) ? "(opcional)" : "(al elegir uno de arriba se llena solo)"}</label><div class="row"><input id="ecN" placeholder="Nombre del delivery" value="${sel < 0 ? esc(o.delivery?.motorizado || "") : ""}"><input id="ecE" placeholder="Empresa" value="${sel < 0 ? esc(o.delivery?.motorizadoEmp || "") : ""}"><input id="ecT" placeholder="Teléfono 9 dígitos" inputmode="tel" maxlength="9" value="${sel < 0 ? esc(o.delivery?.motorizadoTel || "") : ""}"></div>
-    ${ex ? `<div class="ecExt" id="ecExt" style="display:none"><b>💸 Este pedido ya se cobró con el envío incluido (${S(Number(o.delivery.costo))}).</b><span class="muted">El motorizado es externo: el envío es suyo. ¿Con qué le pagas?</span><div class="chips">${["Efectivo", "Yape", "Ya se le pagó / no se le paga"].map((x, k) => `<button data-pg="${x}" class="${k === 0 ? "act" : ""}">${x}</button>`).join("")}</div></div>` : ""}
-    <label class="tgl" style="margin-top:10px;padding:10px 12px;border:2px dashed #f59e0b;border-radius:12px;background:#fffbeb"><div><b>💰 El motorizado paga después</b><span class="muted">Es externo: rinde el dinero más tarde. Al entregar queda como <b>FALTA PAGAR</b> a su nombre.</span></div><input type="checkbox" id="ecDebe" ${o.motoDebe ? "checked" : ""} style="width:24px;height:24px"></label>
+    ${o.pagado ? `<div class="alert ok" style="margin:8px 0">✅ <b>El cliente ya pagó${o.pagoTxt ? ": " + esc(String(o.pagoTxt).replace(/\s*\(Pagado en caja\)/, "")) : ""}.</b> El motorizado <b>no cobra nada</b>.</div>` : ""}
+    ${ex ? `<div class="ecExt" id="ecExt" style="display:none"><b>💸 Pago del local al motorizado${Number(o.delivery?.costo || 0) > 0 ? ` (envío ${S(Number(o.delivery.costo))})` : ""}</b><span class="muted">El pedido ya está pagado. ¿Con qué le paga Otosan el delivery?</span><div class="chips">${["Efectivo", "Yape", "Tarjeta", "Ya se le pagó / no se le paga"].map((x, k) => `<button data-pg="${x}" class="${k === 0 ? "act" : ""}">${x}</button>`).join("")}</div></div>` : ""}
+    ${o.pagado ? "" : `<label class="tgl" style="margin-top:10px;padding:10px 12px;border:2px dashed #f59e0b;border-radius:12px;background:#fffbeb"><div><b>💰 El motorizado paga después</b><span class="muted">Es externo: rinde el dinero más tarde. Al entregar queda como <b>FALTA PAGAR</b> a su nombre.</span></div><input type="checkbox" id="ecDebe" ${o.motoDebe ? "checked" : ""} style="width:24px;height:24px"></label>`}
     ${o.pagado ? "" : `<div class="ecPP"><div><b>💵 ¿Ya pagó una parte?</b><span class="muted">${o.anticipos?.length ? `Pagó ${S(pagadoAnt(o))} (${esc(o.anticipos.map(p => p.metodo + " " + S(p.monto)).join(" + "))}) · <b>falta ${S(r2(totalOrden(o) - pagadoAnt(o)))}</b>` : `Total ${S(totalOrden(o))}: si adelantó algo, anótalo y el motorizado solo cobra el resto.`}</span></div>
       <div class="row"><input id="ecPm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Monto pagado"><select id="ecPmet">${["Yape", "Plin", "Efectivo", "Tarjeta", "Transferencia"].map(x => `<option>${x}</option>`).join("")}</select><button class="btn" id="ecPadd" style="flex:0 0 auto">+ Anotar</button></div></div>`}
     <label>Detalle para el motorizado (opcional)</label>
-    <div class="ecAt">${["💵 Paga con efectivo", "📱 Paga con Yape", "📲 Paga con Plin", "💳 Paga con tarjeta (pedir el POS a Otosan)", "🪙 Llevar sencillo"].map(t => `<button type="button" data-at="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <div class="ecAt">${(o.pagado ? ["✅ Ya pagado: no cobrar"] : ["💵 Paga con efectivo", "📱 Paga con Yape", "📲 Paga con Plin", "💳 Paga con tarjeta (pedir el POS a Otosan)", "🪙 Llevar sencillo"]).map(t => `<button type="button" data-at="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <textarea id="ecD" rows="2" placeholder="Toca un atajo o escribe: tocar el timbre 2 veces…"></textarea>
     <div class="alert info" style="margin-top:8px">Con ${waI()} <b>WhatsApp</b> se abre el chat del motorizado con los datos del cliente, la dirección, el mapa, los platos y cuánto cobrar.</div>
     <div class="row" style="margin-top:10px"><button class="btn" id="ecSolo">Solo marcar en camino</button><button class="btn g" id="ecWa" style="flex:1.4">${waI()} Enviar por WhatsApp y marcar en camino</button></div>`);
@@ -8656,6 +8666,16 @@ function tarjetaOrden(o) {
       ${enCocina && !pend && !estados && !o.entregado ? `<button class="btn g ocE" onclick="entregarYa('${o.id}')">✓ Entregado</button>` : ""}
     </div></div>`;
 }
+/* cómo pagó: 📱 Yape S/ 30 · 💵 Efectivo S/ 21 */
+function medioPagoHtml(o) {
+  let L = [];
+  const v = (DB.ventas || []).filter(x => x.orden_id === o.id || (o.venta_id && x.local_id === o.venta_id));
+  v.forEach(x => (x.pagos || []).forEach(p => L.push(p)));
+  if (!L.length && o.pagoTxt) return `<div class="dpPago">${esc(String(o.pagoTxt).replace(/\s*\(Pagado en caja\)/, ""))}</div>`;
+  if (!L.length) return "";
+  const ic = m => /yape/i.test(m) ? "📱" : /plin/i.test(m) ? "📲" : /tarj|pos|visa|master/i.test(m) ? "💳" : /efect|cash/i.test(m) ? "💵" : /transf/i.test(m) ? "🏦" : "💰";
+  return `<div class="dpPago">${L.map(p => `<span>${ic(p.metodo)} <b>${esc(p.metodo)}</b> ${S(p.monto)}</span>`).join("")}</div>`;
+}
 /* ventana "Detalle de platos": cada plato con su precio, guarniciones, taper, notas y el total */
 function detallePlatos(id) {
   const o = DB.ordenes.find(x => x.id === id); if (!o) return; const c = o.cliente || {}, tot = totalOrden(o), pa = o.anticipos?.length ? pagadoAnt(o) : 0;
@@ -8672,7 +8692,7 @@ function detallePlatos(id) {
     <p class="muted" style="margin:-4px 0 10px">${esc(codOrden(o))}${o.codigo ? " · " + esc(o.codigo) : ""} · ${esc(c.nombre || (o.canal === "delivery" ? "Delivery" : "Recojo"))} · ${nPl} plato${nPl === 1 ? "" : "s"}</p>
     <div class="dpL">${filas || '<p class="muted">Sin platos</p>'}</div>
     <div class="dpTot">${env}<div class="dpR dpG"><span>TOTAL</span><span>${S(tot)}</span></div>
-      ${o.pagado ? `<div class="dpR" style="color:#047857"><span>Pagado ${esc(o.comp || "")}</span><span>✓</span></div>` : pa ? `<div class="dpR" style="color:#047857"><span>Ya pagó</span><span>${S(pa)}</span></div><div class="dpR" style="color:#b91c1c;font-weight:800"><span>Falta cobrar</span><span>${S(r2(tot - pa))}</span></div>` : ""}</div>
+      ${o.pagado ? `<div class="dpR" style="color:#047857"><span>Pagado ${esc(o.comp || "")}</span><span>✓</span></div>${medioPagoHtml(o)}` : pa ? `<div class="dpR" style="color:#047857"><span>Ya pagó</span><span>${S(pa)}</span></div><div class="dpR" style="color:#b91c1c;font-weight:800"><span>Falta cobrar</span><span>${S(r2(tot - pa))}</span></div>` : ""}</div>
     <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cerrar</button>${o.pagado ? "" : `<button class="btn p" onclick="cerrarModal();abrirOrden('${o.id}')">Abrir pedido</button>`}</div>`, "mdDet");
 }
 let HQ = "";
@@ -8956,13 +8976,19 @@ function modalItem(key) {
   const chips = lista(CFG.notas), sel = new Set(String(i.nota || "").split(", ").filter(Boolean));
   const st = { q: i.cantidad, precio: i.precio, llevar: !!i.llevar, cort: !!i.cortesia, sinTaper: !!i.sinTaper, sinTaperG: !!i.sinTaperG }, nG = nPorc(i);
   const area = areaDe(i.nombre, i.producto_id), imp = impParaArea(area);
+  /* guarniciones / extras por separado: se cambia su precio o se quitan sin borrar el plato */
+  const dg = desglose(i), gx = dg.ex.filter(x => !x.mod).map(x => ({ ...x })), modsT = r2(dg.ex.filter(x => x.mod).reduce((a, x) => a + x.t, 0));
+  st.base = r2(Number(i.precio) - r2(gx.reduce((a, x) => a + x.t, 0)));
+  const pintaG = () => { const b = $("#miGx"); if (!b) return; const tot = r2(Number($("#miP").value || 0) + gx.reduce((a, x) => a + x.t, 0));
+    b.innerHTML = gx.map((x, k) => `<div class="miGr"><span>${x.q > 1 ? x.q + "× " : ""}${esc(x.n)}</span><span class="mi-p">S/<input type="number" step="0.10" min="0" value="${x.t.toFixed(2)}" oninput="MI('gp',[${k},this.value])"></span><button title="Quitar esta guarnición" onclick="MI('gd',${k})">🗑</button></div>`).join("") + (gx.length ? "" : '<p class="muted" style="margin:4px 0">Sin guarniciones</p>');
+    const t = $("#miTU"); if (t) t.textContent = "S/ " + tot.toFixed(2); };
   modal(`<div class="mi-hd"><span class="mi-ic">🍽️</span><h3>${esc(i.nombreOrig || i.nombre)}</h3><button onclick="cerrarModal()">${ico("x")}</button></div>
     <div class="mi-info">👤 Pedido por <b>${esc(i.por || ORDEN.mozo || "—")}</b>${i.t ? ` · ${fechaHora(new Date(i.t))}` : ""} · ${i.enviado ? `<span class="okm">✓ Enviado a ${esc(area)}${imp ? " (" + esc(imp.nombre) + ")" : ""}</span>` : `<span style="color:#b45309">Aún no se envía a cocina</span>`}</div>
     <h4 class="mi-st">Detalle del pedido</h4>
     <div class="mi-g"><div><label>Nombre de reemplazo</label><input id="miN" value="${esc(i.nombre)}" placeholder="${esc(i.nombreOrig || i.nombre)}"></div>
       <div style="text-align:center"><label>Cantidad</label><div class="mi-q"><button onclick="MI('q',-1)">−</button><b id="miQ">${st.q}</b><button onclick="MI('q',1)">+</button></div></div>
-      <div style="text-align:center"><label>Precio und.</label><div class="mi-p">S/<input id="miP" type="number" step="0.10" value="${Number(i.precio).toFixed(2)}"></div></div></div>
-    ${i.extras ? `<p class="muted" style="margin:6px 0 0">Guarnición / extras: <b>${esc(i.extras)}</b></p>` : ""}
+      <div style="text-align:center"><label>${gx.length ? "Precio del plato" : "Precio und."}</label><div class="mi-p">S/<input id="miP" type="number" step="0.10" value="${(gx.length ? st.base : Number(i.precio)).toFixed(2)}" oninput="MI('pp')"></div></div></div>
+    ${gx.length ? `<div class="miG"><div class="miGh"><b>Guarniciones / extras</b><span class="muted">cambia el precio o quítala (no borra el plato)</span></div><div id="miGx"></div><div class="miGt"><span>Precio por plato</span><b id="miTU"></b></div></div>` : ""}
     <div class="mi-g2"><div><label>Notas del pedido</label><input id="miNl" placeholder="Por ejm: Caliente, con ají, sin sal..." value="${esc([...sel].filter(x => !chips.includes(x)).join(", "))}">
         <div class="chips" style="margin-top:8px">${chips.map(t => `<button class="${sel.has(t) ? "act" : ""}" data-nt="${esc(t)}" onclick="this.classList.toggle('act')">${esc(t)}</button>`).join("")}</div></div>
       <div><label>Modalidad del pedido</label><div class="tgl" style="padding:6px 0;border:0"><div><b>Para llevar</b><span class="muted" id="miTpInfo"></span></div>${tg(st.llevar, "this.classList.toggle('on');MI('ll')")}</div>
@@ -8972,7 +8998,11 @@ function modalItem(key) {
     ${i.enviado ? `<div style="text-align:center;margin-top:12px"><button class="btn o" onclick="MI('re')">🖨️ Reimprimir en ${esc(area)}</button></div>` : ""}
     <div class="mfoot" style="grid-template-columns:repeat(4,1fr)"><button onclick="cerrarModal()">${ico("x")}Cancelar</button><button style="color:#dc2626" onclick="MI('agotar')">${ico("ban")}Agotar producto</button>
       <button class="r" onclick="MI('del')">${ico("trash")}Eliminar pedido</button><button class="p" onclick="MI('ok')">${ico("save")}Guardar cambios</button></div>`, "mi");
+  setTimeout(pintaG, 0);
   window.MI = (t, v) => {
+    if (t === "pp") return pintaG();
+    if (t === "gp") { const x = gx[v[0]]; if (x) { x.t = r2(Math.max(0, Number(v[1]) || 0)); x.pu = x.q ? r2(x.t / x.q) : x.t; const tu = $("#miTU"); if (tu) tu.textContent = "S/ " + r2(Number($("#miP").value || 0) + gx.reduce((a, y) => a + y.t, 0)).toFixed(2); } return; }
+    if (t === "gd") { gx.splice(v, 1); pintaG(); return; }
     if (t === "q") { st.q = Math.max(1, st.q + v); $("#miQ").textContent = st.q; }
     if (t === "ll") { st.llevar = !st.llevar; const ti = $("#miTpInfo"); if (ti) ti.textContent = st.llevar ? (llevaTaper(ORDEN, { ...i, llevar: true, sinTaper: false }) ? `Al guardar se suma el taper: +S/ ${precioTaper().toFixed(2)} por plato` : "Este producto no lleva taper") : ""; }
     if (t === "tp") { st.sinTaper = !st.sinTaper; return; }
@@ -8982,11 +9012,14 @@ function modalItem(key) {
     if (t === "agotar") { const p = prodById(i.producto_id); if (!p) return toast("Producto libre: no se puede agotar"); cerrarModal(); conPIN("agotar", () => marcarAgotado(p, true)); }
     if (t === "del") { cerrarModal(); if (i.enviado) return quitarEnviado(i); ORDEN.items = ORDEN.items.filter(x => x.key !== key); saveDB(); render(); }
     if (t === "ok") {
-      const precio = r2(Number($("#miP").value) || 0), nota = [...$$("[data-nt].act").map(b => b.dataset.nt), $("#miNl").value.trim()].filter(Boolean).join(", "), nom = $("#miN").value.trim() || i.nombre;
+      const extras2 = gx.length || dg.ex.some(x => !x.mod) ? gx.map(x => (x.q > 1 ? x.q + "x " : "") + x.n + (x.t > 0 ? ` (+S/ ${x.t.toFixed(2)})` : "")).join(", ") : i.extras;
+      const precio = r2((Number($("#miP").value) || 0) + (dg.ex.some(x => !x.mod) ? gx.reduce((a, x) => a + x.t, 0) : 0)), nota = [...$$("[data-nt].act").map(b => b.dataset.nt), $("#miNl").value.trim()].filter(Boolean).join(", "), nom = $("#miN").value.trim() || i.nombre;
       const aplicar = () => {
         if (st.q < (i.enviado || 0)) { toast("Para bajar platos ya enviados usa “−” (pide motivo y avisa a cocina)"); st.q = i.enviado; }
         if (nom !== i.nombre) { i.nombreOrig = i.nombreOrig || i.nombre; i.nombre = nom; }
-        i.cantidad = st.q; i.precio = precio; i.nota = nota; i.llevar = st.llevar;
+        const quitadas = dg.ex.filter(x => !x.mod && !gx.some(y => y.n === x.n)).map(x => x.n);
+        i.cantidad = st.q; i.precio = precio; i.nota = nota; i.llevar = st.llevar; i.extras = extras2;
+        if (quitadas.length && i.enviado) toast("Guarnición quitada: " + quitadas.join(", ") + ". Avisa a cocina si ya la estaban preparando.");
         if (st.sinTaper != null) i.sinTaper = st.sinTaper; i.sinTaperG = !!st.sinTaperG; aplicarTaper(ORDEN);
         i.cortesia = st.cort; i.cortesiaMotivo = st.cort ? ($("#miCm")?.value.trim() || "Cortesía") : ""; i.desc = st.cort ? lineBase(i) : Math.min(i.desc || 0, lineBase(i));
         if (i.enviado && ORDEN.pedidoId) encolarPedido(ORDEN); saveDB(); cerrarModal(); render();
@@ -10114,6 +10147,24 @@ function nPorc(i) { try { const p = prodById(i.producto_id), ob = new Set((p ? g
 function aplicarTaper(o) {
   if (!o) return; const tp = precioTaper();
   o.items.forEach(i => { const v = tp > 0 && llevaTaper(o, i) ? r2(tp * ((i.sinTaper ? 0 : 1) + (i.sinTaperG ? 0 : nPorc(i)))) : 0; if ((i.taper || 0) !== v) i.taper = v; });
+}
+
+/* ---------- TÁPERES DEL INVENTARIO: qué táper gasta cada plato para llevar ----------
+   Se configura en el Admin → Productos → 🥡 Táperes (por categoría y, si hace falta, por plato).
+   Delivery, recojo y web: todo va para llevar. En mesa: solo los platos marcados "para llevar". */
+function taperInsumoDe(p) {
+  if (!p) return ""; const v = String(p.taper_insumo || "").trim(); if (v) return v === "ninguno" ? "" : v;
+  const c = CAT.categorias.find(x => String(x.id) === String(p.categoria_id)) || CAT.categorias.find(x => plain(x.nombre) === plain(p.categoria || ""));
+  const w = String(c?.taper_insumo || "").trim(); return w === "ninguno" ? "" : w;
+}
+function taperesOrden(o) {
+  if (!o) return []; const todo = ["delivery", "recojo", "web"].includes(o.canal), tot = {};
+  (o.items || []).forEach(i => {
+    if (!(todo || i.llevar)) return; const p = prodById(i.producto_id), ins = taperInsumoDe(p); if (!ins) return;
+    const q = Number(i.cantidad) || 1, porPlato = (i.sinTaper ? 0 : 1) + (i.sinTaperG ? 0 : (typeof nPorc === "function" ? nPorc(i) : 0));
+    tot[ins] = (tot[ins] || 0) + q * Math.max(porPlato, 0);
+  });
+  return Object.entries(tot).filter(([, c]) => c > 0).map(([insumo, cantidad]) => ({ insumo, cantidad }));
 }
 
 /* =====================================================================
