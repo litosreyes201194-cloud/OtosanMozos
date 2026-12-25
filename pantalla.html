@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.24.2309";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.1312";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -7051,6 +7051,9 @@ async function sync() {
         else if (!SES && j.tipo === "descontar") { const r = await rpcM("pos_rec_descontar", { p_pedido: String(j.id) }); if (r?.faltantes?.length) toast("⚠️ Inventario: no alcanzó el stock de " + r.faltantes.map(f => f.nombre || f).join(", ")); }
         else if (!SES && j.tipo === "agotado") await rpcM("pos_producto_activo", { p_id: String(j.id), p_activo: !j.valor });
         else if (!SES && j.tipo === "anular") await rpcM("pos_pedido_patch", { p_id: String(j.id), p_data: { estado: "cancelado", status: "cancelado", motivo_anulacion: j.motivo } });
+        else if (j.tipo === "eliminado") {
+          try { SES ? await sb("/rest/v1/rpc/eliminado_registrar", { method: "POST", body: { p_row: j.row } }) : await rpcM("pos_eliminado_registrar", { p_row: j.row }); }
+          catch (e) { if (/eliminado_registrar|404|PGRST202|does not exist/i.test(e.message)) { j.error = "Falta ejecutar eliminados.sql en Supabase"; DB.colaV.push(DB.colaV.shift()); saveDB(); break; } throw e; } }
         else if (j.tipo === "taperes") {
           let r; try { r = SES ? await sb("/rest/v1/rpc/taper_descontar", { method: "POST", body: { p_pedido: String(j.id), p_items: j.items } }) : await rpcM("pos_taper_descontar", { p_pedido: String(j.id), p_items: j.items }); }
           catch (e) { if (/taper_descontar|404|PGRST202|does not exist/i.test(e.message)) { j.error = "Falta ejecutar taperes.sql en Supabase"; DB.colaV.push(DB.colaV.shift()); saveDB(); break; } throw e; }
@@ -9590,7 +9593,7 @@ function vCocina(m) {
   const tarjeta = t => { const mn = mins(t.hora), c = t.tipo === "anulacion" ? "an" : mn >= 20 ? "r" : mn >= 10 ? "y" : "";
     return `<div class="kt ${c}"><div class="kh"><span class="kMain">${esc(kdsMain(t.etiqueta))}</span><span>${t.tipo === "anulacion" ? "ANULADO" : mn + " min"}</span></div>${kdsNro(t.etiqueta) ? `<div class="kNro">${esc(kdsNro(t.etiqueta))}</div>` : ""}
       <div class="kb"><div class="muted" style="font-size:12px;font-weight:600">${esc(t.area)} · ${hora(t.hora)}${t.mozo ? " · " + esc(t.mozo) : ""}</div>
-      ${t.items.map(i => `<div>${t.tipo === "anulacion" ? "❌ " : ""}${i.cantidad} × ${esc(i.nombre)}</div>${i.nota ? `<small>» ${esc(i.nota)}</small>` : ""}${i.motivo ? `<small>${esc(i.motivo)}</small>` : ""}`).join("")}</div>
+      ${t.items.map(i => `<div${i.ok ? ' style="text-decoration:line-through;opacity:.55" title="El mozo lo marcó como preparado"' : ""}>${t.tipo === "anulacion" ? "❌ " : i.ok ? "✅ " : ""}${i.cantidad} × ${esc(i.nombre)}</div>${i.nota ? `<small>» ${esc(i.nota)}</small>` : ""}${i.motivo ? `<small>${esc(i.motivo)}</small>` : ""}`).join("")}</div>
       ${t.mozo && t.tipo !== "anulacion" ? `<button class="kcall" onclick="modalLlamar({mozo:'${js(String(t.mozo).split(",")[0].trim())}',motivo:'Pedido listo',mesa:'${js(String(t.etiqueta || "").replace(/^N°\d+\s*·\s*/, "").split(" · ")[0])}',de:'cocina'})">📣 Llamar a ${esc(nomCorto(String(t.mozo).split(",")[0]))}</button>` : ""}
       ${KTAB === "prep" ? `<button onclick="kdsMarcar('${t.id}','listo')">${t.tipo === "anulacion" ? "Visto ✓" : KDIRECTO ? "DESPACHAR ✓" : "LISTO ✓"}</button>` : `<button style="background:#eef1f6;color:#374151" onclick="kdsMarcar('${t.id}','pendiente')">↩ Regresar a preparación</button>`}</div>`; };
   let body;
@@ -11875,6 +11878,9 @@ function vHistorial(m) {
     <button class="btn o" onclick="corregirNumeracion()" title="Si el sistema anterior ya usó esos números">🔢 Corregir numeración</button>
     <button class="btn p" onclick="sync()">↻ Enviar pendientes (${pend.length})</button></div>
   ${lastErr ? `<div class="alert">Último intento: ${esc(lastErr)}</div>` : ""}
+  ${(() => { const E = (DB.eliminadosApp || []).filter(x => hoy(x.fecha) === HFECHA); if (!E.length) return "";
+    return `<details class="alert err" style="margin-bottom:10px"><summary><b>🗑 ${E.length} plato(s) eliminados desde la app de mozos este día</b> · ${S(r2(E.reduce((a, x) => a + x.precio * x.cantidad, 0)))}</summary>
+      ${E.map(x => `<div style="padding:4px 0;border-top:1px dashed #fca5a5"><b>${new Date(x.fecha).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })}</b> · ${esc(x.texto)} · <span class="muted">${esc(x.etiqueta)} · ${S(x.precio * x.cantidad)}</span></div>`).join("")}</details>`; })()}
   ${esSecundaria() && !CFG.prueba && (CFG.serieB === "B001" || CFG.serieF === "F001") ? `<div class="alert err">⚠️ <b>Esta caja (piso 2) usa la misma serie que la caja del piso 1 (${esc(CFG.serieB)} / ${esc(CFG.serieF)})</b>: cada caja cuenta sus números por separado y se repiten. Crea en Nubefact las series <b>B002</b>, <b>F002</b>, <b>BC02</b> y <b>FC02</b> y ponlas en <b>Ajustes → Empresa</b> de esta caja.</div>` : ""}
   ${(() => { const T = DB.comps.filter(c => reenviable(c) && !c.simulado); if (!T.length) return ""; const dias = [...new Set(T.map(c => hoy(c.fecha)))].sort(), fp = T.filter(fueraPlazo).length;
     return `<div class="alert" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1">📤 <b>${T.length} boleta(s)/factura(s) no llegaron a SUNAT</b> (Nubefact las rechazó) · ${dias.length === 1 ? fechaC(dias[0]) : "del " + fechaC(dias[0]) + " al " + fechaC(dias[dias.length - 1])} · ${S(r2(T.reduce((a, c) => a + c.total, 0)))}. Cuando Nubefact ya esté activo, envíalas con su mismo número.${fp ? ` <b>⚠️ ${fp} pasaron los 3 días que da SUNAT.</b>` : ""}</span><button class="btn p" onclick="reenviarTodos()">📤 Enviar todas a SUNAT</button></div>`; })()}
@@ -12281,7 +12287,7 @@ const MZT = () => String(CFG.mozosToken || "").trim();
 async function rpcM(fn, body = {}) { return sb("/rest/v1/rpc/" + fn, { method: "POST", body: { p_token: MZT(), ...body } }); }
 
 function itemsPub(o) { return o.items.map(i => ({ k: i.key, n: i.nombre, q: i.cantidad, env: i.enviado || 0, p: r2(Number(i.precio) + Number(i.taper || 0)), pu: r2(i.precio), tot: lineTot(i), ex: i.extras || "", nt: i.nota || "", ll: !!i.llevar, cort: !!i.cortesia,
-  nota: [i.llevar && o.canal === "salon" ? "PARA LLEVAR" : "", i.cortesia ? "CORTESÍA" : "", i.extras, i.nota].filter(Boolean).join(" · "), por: i.por || "" })); }
+  nota: [i.llevar && o.canal === "salon" ? "PARA LLEVAR" : "", i.cortesia ? "CORTESÍA" : "", i.extras, i.nota].filter(Boolean).join(" · "), por: i.por || "", sv: (i.servido || 0) >= i.cantidad && i.cantidad > 0 })); }
 /* avance del pedido para llevar / delivery: se guarda la hora de cada paso */
 function hitosOrden(o) {
   o.hitos = o.hitos || {}; const h = o.hitos, now = new Date().toISOString();
@@ -12503,6 +12509,16 @@ async function procesarEvento(e) {
       if (d.cortesia != null) { i.cortesia = !!d.cortesia; i.cortesiaMotivo = i.cortesia ? (d.motivo || "Cortesía") + " · " + (e.mozo || "") : ""; i.desc = i.cortesia ? lineBase(i) : Math.min(i.desc || 0, lineBase(i)); }
       aplicarTaper(o); if (o.pedidoId) encolarPedido(o); saveNow(); return { ok: true };
     }
+    case "item_preparado": {   /* el mozo marcó el plato como preparado y llevado a la mesa (por si falla la pantalla de cocina) */
+      const i = o && o.items.find(x => x.key === d.key); if (!i) return falla("Ese plato ya no está en la cuenta");
+      i.servido = i.cantidad; i.servidoPor = e.mozo || ""; i.servidoAt = new Date().toISOString();
+      const ids = kdsIdsDe(o), L = kdsLeer(), nb = plain(i.nombre);
+      L.filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion" && t.estado === "pendiente").forEach(t => {
+        (t.items || []).forEach(l => { if (plain(l.nombre) === nb) l.ok = true; });
+        if ((t.items || []).every(l => l.ok)) { t.estado = "listo"; t.listo = new Date().toISOString(); t.porMozo = e.mozo || ""; } });
+      LS.set("oto_pos_kds", L); saveNow(); render();
+      toast(`🍽️ ${e.mozo || "Mozo"}: ${i.cantidad} × ${i.nombre} preparado y llevado (${etiquetaOrden(o)})`, 4000); return { ok: true };
+    }
     case "item_anular": {
       const i = o && o.items.find(x => x.key === d.key); if (!i) return falla("Ese plato ya no está en la cuenta");
       if (CFG.pin && CFG.pinPara?.anular_item && String(d.pin || "") !== String(CFG.pin)) return falla("PIN de supervisor incorrecto (necesario para anular)");
@@ -12516,7 +12532,11 @@ async function procesarEvento(e) {
         kdsAgregar({ ordenId: o.id, etiqueta: etiquetaOrden(o), area, tipo: "anulacion", items: it });
         imprimir([{ printer: impParaArea(area), doc: docComanda({ etiqueta: etiquetaOrden(o), id: o.pedidoId, mozo: e.mozo || o.mozo }, it, area, "anulacion"), que: "Anulación " + i.nombre, tipo: "comanda" }]);
       }
-      if (o.pedidoId) encolarPedido(o); saveNow(); toast(`🗑 ${e.mozo || "Mozo"} anuló ${cant} × ${i.nombre} (${etiquetaOrden(o)})`, 5000); return { ok: true };
+      if (d.rapido) { const f = new Date(), txt = `${(e.mozo || "Mozo").toUpperCase()} MEDIANTE LA APP ELIMINÓ ${cant} × ${String(i.nombre).toUpperCase()}${env ? " YA MANDADO A COCINA" : " (aún no salía a cocina)"}`;
+        DB.eliminadosApp = [{ fecha: f.toISOString(), mozo: e.mozo || "", etiqueta: etiquetaOrden(o), nombre: i.nombre, cantidad: cant, precio: i.precio, enCocina: !!env, texto: txt }, ...(DB.eliminadosApp || [])].slice(0, 300);
+        if (!CFG.prueba) DB.colaV.push({ tipo: "eliminado", row: { id: "EL-" + uid(), fecha: f.toISOString(), mozo: e.mozo || "", etiqueta: etiquetaOrden(o), producto: i.nombre, cantidad: cant, precio: i.precio, en_cocina: !!env, texto: txt, caja: CFG.cajaNombre || "" } });
+        toast(`🗑 ${txt} · ${etiquetaOrden(o)}`, 8000); }
+      if (o.pedidoId) encolarPedido(o); saveNow(); if (!d.rapido) toast(`🗑 ${e.mozo || "Mozo"} anuló ${cant} × ${i.nombre} (${etiquetaOrden(o)})`, 5000); return { ok: true };
     }
     default: return falla("Acción desconocida: " + e.tipo);
   }
