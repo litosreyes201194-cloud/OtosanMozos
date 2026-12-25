@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.1312";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.1717";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -697,6 +697,7 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 @keyframes solPulse{50%{box-shadow:0 0 0 4px rgba(220,38,38,.25)}}
 .dpPago{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dpPago span{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:999px;padding:4px 10px;font-size:13px}
 .miG{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fafafa}.miGh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.miGr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--borde)}.miGr .mi-p input{width:80px}.miGr button{background:#fee2e2;border-radius:8px;padding:6px 10px}.miGt{display:flex;justify-content:space-between;margin-top:6px}
+.ocEd{background:#eef2ff;border-radius:8px;padding:2px 8px;font-size:14px;margin-left:4px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -6507,12 +6508,17 @@ function areaDe(nombre, pid) {
   const p = (pid && prodById(pid)) || prodByName(nombre);
   if (p && p.destino && areaByName(p.destino)) return areaByName(p.destino).nombre;
   if (p && p.destino && !areasAdmin().length) return p.destino;
-  if (/(^|[^a-z])(gaseosa|refresco|chicha|chicha morada|maracuya|limonada|cerveza|agua|jugo|te|cafe|bebida|pisco|ron|chilcano|inka|inca|coca|sprite|fanta|emoliente|infusion|vino)([^a-z]|$)/i.test(plain(nombre))) {
+  const catB = p ? plain((CAT.categorias.find(c => String(c.id) === String(p.categoria_id)) || {}).nombre || p.categoria || "") : "";
+  if (/bebida|refresco|gaseosa|cerveza|jugo|calient|frias?\b|cafe|infusion|trago|coctel/.test(catB) ||
+      /(^|[^a-z])(gaseosa|refresco|chicha|chicha morada|maracuya|limonada|naranjada|cerveza|agua|jugo|te|cafe|bebida|pisco|ron|chilcano|inka|inca|coca|sprite|fanta|guarana|kola|frugos|emoliente|infusion|anis|manzanilla|hierba luisa|chocolate|capuchino|mate|vino)([^a-z]|$)/i.test(plain(nombre))) {
     const b = areaByName("Barra") || areasAdmin().find(a => /barra|bebida|bar/i.test(a.nombre)); if (b) return b.nombre;
   }
   return areaDefecto();
 }
-const impParaArea = area => { const a = areaByName(area); return a ? impActiva(a.impresora_id) : null; };
+/* la BARRA (bebidas frías y calientes) por ahora es la caja: si el área no tiene impresora propia, sale directo
+   por la impresora de la caja (la misma IP de la precuenta), sin preguntar */
+const impParaArea = area => { const a = areaByName(area), p = a ? impActiva(a.impresora_id) : null; if (p) return p;
+  return /barra|bebida|bar\b|caja/i.test(plain(area || "")) ? impPrecuenta() : null; };
 function impParaComp(tipo) {
   const t = tipo === "nota_credito" ? "boleta" : tipo;
   const c = (CAT.cfgImp.comprobantes || []).find(x => x.tipo === t) || (CAT.cfgImp.comprobantes || [])[0];
@@ -8628,7 +8634,7 @@ function tarjetaOrden(o) {
     const est = estDel(o); cls = "";
     const lb = (DEL_EST.find(x => x[0] === est) || [, ""])[1];
     pill = lb ? `<span class="ocSt ${est === "listo" ? "ok" : est === "en_camino" ? "cam" : ""}">${est === "listo" ? "● " : ""}${lb}</span>` : "";
-    datos += `<div class="ocDir">${oci("pin")}<div><b>${esc(c.dir || "Sin dirección")}</b>${c.ref ? `<small>${esc(c.ref)}</small>` : ""}${c.refCasa ? `<small>${oci("casa")} ${esc(c.refCasa)}</small>` : ""}</div>${mapaLink(c) ? `<a target="_blank" href="${esc(mapaLink(c))}" onclick="event.stopPropagation()">Mapa ›</a>` : ""}</div>
+    datos += `<div class="ocDir">${oci("pin")}<div><b>${esc(c.dir || "Sin dirección")}</b> <button type="button" class="ocEd" title="Corregir nombre, celular o dirección" onclick="event.stopPropagation();corregirCliente('${o.id}')">✏️</button>${c.ref ? `<small>${esc(c.ref)}</small>` : ""}${c.refCasa ? `<small>${oci("casa")} ${esc(c.refCasa)}</small>` : ""}</div>${mapaLink(c) ? `<a target="_blank" href="${esc(mapaLink(c))}" onclick="event.stopPropagation()">Mapa ›</a>` : ""}</div>
       <div class="ocL">${oci("moto")}<span>${o.delivery?.motorizado ? "<b>" + esc(o.delivery.motorizado) + "</b>" + (() => { const t = motoTelDe(o.delivery.motorizado, o.delivery.motorizadoTel); return t ? ` <a class="motoWa" target="_blank" onclick="event.stopPropagation()" title="Preguntarle por WhatsApp" href="${waLink(t, `Hola ${o.delivery.motorizado} 👋 ¿Cómo va el pedido ${codOrden(o)}${o.cliente?.nombre ? " de " + o.cliente.nombre : ""}?`)}">${waI()}</a>` : ""; })() : `<span class="muted">${esLlama(o) ? "Motorizado de LLAMAFOOD" : "Sin motorizado"}</span>`} · envío ${S(o.delivery?.costo || 0)} · hace ${mins(o.creado)} min</span></div>`;
     const enCoc = o.items.some(i => i.enviado), estV = enCoc || o.listo || est !== "confirmado" ? est : "";   /* sin mandar a cocina: ninguna etapa activa */
     if (o.items.length) estados = `<div class="steps">${DEL_EST.map(([k, l], n) => { const est = estV, idx = DEL_EST.findIndex(x => x[0] === est); return `<button type="button" class="${est === k ? "act" : n < idx ? "hecho" : ""} ${k === "entregado" ? "ent" : ""}" onclick="event.stopPropagation();estadoDel('${o.id}','${k}')"><span>${n < idx ? "✓ " : ""}${l}</span>${stT(k)}</button>`; }).join("")}</div>`;
@@ -9072,6 +9078,7 @@ function editarCabecera() {
 function opsOrden(o) {
   const sal = o.canal === "salon";
   return [sal && ["Editar mesa", "editarCabecera()", "local", "Editar mesa"], sal && ["Liberar mesa", "liberarMesa()", "x", "Liberar"], sal && ["Reservar mesa", "modalReserva(ORDEN.mesa)", "reservas", "Reservar"], ["Dividir cuentas", "dividirCuentas()", "comp", "Dividir"], sal && ["⧉ Juntar mesas (grupo grande)", "juntarMesas()", "areas"], ["Unir mesas", "unirMesas()", "areas", "Unir"], sal && ["Mover pedidos", "moverPedidos()", "movs", "Mover"],
+    (o.canal === "recojo" || o.canal === "delivery" || o.canal === "web") && ["✏️ Corregir nombre, celular o dirección", "corregirCliente(ORDEN.id)", "clientes", "Corregir"],
     (o.canal === "recojo" || o.canal === "rapida") && !o.pagado && ["🛵 Pasar a delivery", "pasarADelivery()", "moto", "A delivery"],
     esLlama(o) && ["🟠 Monto LLAMAFOOD", "montoLlama(ORDEN.id)", "pay", "Monto LF"], ["Descuento", "conPIN('descuento',modalDescuento)", "pay", "Descuento"], ["Producto libre", "productoLibre()", "manual", "Prod. libre"], ["Agotar productos", "conPIN('agotar',()=>{MODO_AGOTAR=true;render()})", "ban", "Agotar"],
     ["Reimprimir comanda", "reComanda()", "print", "Reimprimir"], ["Anular pedido", "cancelarOrden()", "trash", "Anular"]].filter(Boolean);
@@ -9083,6 +9090,28 @@ function opcionesOrden() {
     ["Descuento", "conPIN('descuento',modalDescuento)", "pay"], ["Producto libre", "productoLibre()", "manual"], ["Agotar productos", "conPIN('agotar',()=>{MODO_AGOTAR=true;render()})", "ban"],
     ["Reimprimir comanda", "reComanda()", "print"], ["Anular pedido", "cancelarOrden()", "trash"]].filter(Boolean);
   modal(`<h3>Opciones · ${esc(etiquetaOrden(o))} <button onclick="cerrarModal()">${ico("x")}</button></h3><div class="cfgl">${op.map(([l, f, ic]) => `<div class="row1" onclick="cerrarModal();${f}">${ico(ic, 26)}<b style="${l === "Anular pedido" || l === "Liberar mesa" ? "color:var(--err)" : ""}">${l}</b></div>`).join("")}</div>`);
+}
+/* ✏️ corregir los datos del cliente de un pedido ya hecho (nombre, celular, dirección y referencia), aunque ya esté pagado o en camino */
+function corregirCliente(id) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return; const c = o.cliente || {}, del = o.canal === "delivery";
+  modal(`<h3>✏️ Corregir datos · ${esc(etiquetaOrden(o))} <button onclick="cerrarModal()">${ico("x")}</button></h3>
+    <label>Nombre</label><input id="ccN2" value="${esc(c.nombre || "")}" autocomplete="off">
+    <label>Celular</label><input id="ccT2" value="${esc(c.tel || "")}" inputmode="tel" autocomplete="off">
+    ${del ? `<label>Dirección</label><input id="ccD2" value="${esc(c.dir || "")}" autocomplete="off"><label>Referencia</label><input id="ccR2" value="${esc(c.ref || "")}" autocomplete="off"><label>Casa / puerta (color, piso…)</label><input id="ccC2" value="${esc(c.refCasa || "")}" autocomplete="off">` : ""}
+    <p class="muted" style="margin-top:8px">Se corrige en este pedido, en el cliente guardado y en la web. El pedido, los platos y el pago no cambian.</p>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" onclick="guardarCorreccion('${o.id}')">Guardar</button></div>`);
+  setTimeout(() => $("#ccN2")?.focus(), 50);
+}
+function guardarCorreccion(id) {
+  const o = DB.ordenes.find(x => x.id === id); if (!o) return cerrarModal(); const c = o.cliente = o.cliente || {}, antes = { ...c };
+  const nom = String($("#ccN2").value || "").trim().toUpperCase(), tel = telN($("#ccT2").value || "");
+  if (!nom) return toast("Falta el nombre"); if ($("#ccT2").value.trim() && tel.length < 9) return toast("El celular debe tener 9 dígitos");
+  c.nombre = nom; c.tel = tel;
+  if ($("#ccD2")) { const d = $("#ccD2").value.trim(); if (d !== (antes.dir || "")) { c.dir = d; delete c.lat; delete c.lng; delete c.mapa; } c.ref = $("#ccR2").value.trim(); c.refCasa = $("#ccC2").value.trim(); }
+  /* el cliente guardado: se actualiza el mismo registro (se busca por el celular de antes, así no se duplica) */
+  const viejo = DB.clientes.find(k => (antes.tel && k.tel === antes.tel) || (c.id && k.id === c.id));
+  if (viejo) { viejo.nombre = nom; if (tel) viejo.tel = tel; if (c.dir) viejo.dir = c.dir; } else if (tel) guardarCliente({ nombre: nom, tel, dir: c.dir || "" });
+  if (o.pedidoId) encolarPedido(o); saveNow(); cerrarModal(); render(); toast("✅ Datos corregidos");
 }
 function reComanda() {
   const o = ORDEN, env = o.items.filter(i => i.enviado); if (!env.length) return toast("Aún no se envió nada a cocina");
@@ -12357,7 +12386,10 @@ async function publicarMozos(forzar) {
 
 /* ---------- comandas de los celulares ---------- */
 function ordenDestino(c) {
-  if (c.orden) { const o = DB.ordenes.find(x => x.id === c.orden); if (o) return o; }
+  if (c.orden) { const o = DB.ordenes.find(x => x.id === c.orden);
+    /* seguridad: si la comanda es de una mesa y esa cuenta ahora es de OTRA mesa (no unida), se respeta la mesa que eligió el mozo */
+    if (o && !(c.canal === "salon" && c.mesa && o.canal === "salon" && o.mesa !== c.mesa && !(o.juntas || []).includes(String(c.mesa)))) return o;
+    if (o) console.warn("Comanda", c.id, "traía la cuenta de la mesa", o.mesa, "pero es para", c.mesa); }
   const cli = c.cliente || {}, ex = c.extra || {};
   if (c.canal === "salon") {
     let o = DB.ordenes.find(x => x.canal === "salon" && x.mesa === c.mesa && (x.cuenta || 1) === 1) || DB.ordenes.find(x => x.canal === "salon" && x.mesa === c.mesa);
@@ -12382,7 +12414,9 @@ function ingerirComanda(c) {
   const llevaD = o.canal === "recojo" || o.canal === "delivery", adicD = o.items.some(i => (i.enviado || 0) > 0);
   /* código común: el que puso el celular (ej. ZW3N36) es EL código del pedido en caja, cocina, despacho y app */
   const cApp = String(c.codigo || c.extra?.codigo || String(c.id || "").replace(/[^A-Za-z0-9]/g, "").slice(-6)).toUpperCase(); if (cApp) o.codsApp = [...new Set([...(o.codsApp || []), cApp])];
-  if (o.canal === "salon" && Array.isArray(c.extra?.juntas) && c.extra.juntas.length) o.juntas = [...new Set([...(o.juntas || []), ...c.extra.juntas.map(String).filter(x => x !== o.mesa && (estadoMesa(x).libre || (o.juntas || []).includes(x)))])].sort();
+  /* juntar mesas que vienen del celular: SOLO en la primera comanda de la mesa. Antes, un dato viejo guardado en el celular
+     volvía a unir otra mesa libre y los pedidos de esa mesa (ej. M07) terminaban en la principal (M12) */
+  if (o.canal === "salon" && !o.items.length && Array.isArray(c.extra?.juntas) && c.extra.juntas.length) o.juntas = [...new Set([...(o.juntas || []), ...c.extra.juntas.map(String).filter(x => x !== o.mesa && (estadoMesa(x).libre || (o.juntas || []).includes(x)))])].sort();
   if (llevaD && !o.codigo && !o.adicionalDe) o.codigo = String(c.codigo || c.extra?.codigo || cApp).toUpperCase();
   if (llevaD) asignarCodigo(o, "app");
   const nuevos = items.map(i => ({ key: uid(), producto_id: i.producto_id, nombre: i.nombre, precio: r2(i.precio), cantidad: Number(i.cantidad), extras: i.extras || "", nota: i.nota || "",
