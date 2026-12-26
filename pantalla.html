@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.2257";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.0002";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6436,8 +6436,16 @@ async function login(email, password) {
 const puedeEscribir = () => !CFG.prueba;
 
 /* ---------------- carta + impresoras desde Supabase ---------------- */
+/* ¿cambió la carta? (unos pocos bytes). Así no se baja la carta completa cada 2 minutos: ahorra datos de Supabase */
+let CARTA_V = LS.get("oto_carta_v", "");
+async function cartaCambio() {
+  try { const r = await sb("/rest/v1/carta_version?select=v&id=eq.1"), v = r && r[0] && r[0].v; if (!v) return true;
+    if (v === CARTA_V) return false; CARTA_V = v; LS.set("oto_carta_v", v); return true; } catch (e) { return true; }
+}
 async function cargarCatalogo(aviso = false) {
   if (!navigator.onLine) return;
+  if (!aviso && CAT.productos?.length && Date.now() - (CAT.full || 0) < 15 * 60000 && !(await cartaCambio())) return;
+  CAT.full = Date.now();
   const get = async (k, q) => { try { const d = await sb(`/rest/v1/${q}`); CAT.ok[k] = true; return d; } catch (e) { CAT.ok[k] = false; console.warn(k, e.message); return null; } };
   get("modificadores", "modificadores?select=*&order=orden.asc").then(m => { if (Array.isArray(m)) { CAT.modificadores = m; LS.set("oto_pos_cat3", CAT); } });
   get("notas_cocina", "notas_cocina?select=*&order=orden.asc").then(m => { if (Array.isArray(m)) { CAT.notasCocina = m; LS.set("oto_pos_cat3", CAT); } }).catch(() => {});
@@ -7864,7 +7872,8 @@ async function cargarWeb() {
   if (typeof esSecundaria === "function" && esSecundaria()) { WEB = []; WEBNEW = 0; try { $("#nWeb").style.display = "none"; } catch (e) {} return; }
   try {
     const desde = new Date(Date.now() - 18 * 3600000).toISOString();
-    WEB = (await sb(`/rest/v1/pedidos?select=*&created_at=gte.${encodeURIComponent(desde)}&order=created_at.desc&limit=200`)) || []; WEBERR = "";
+    /* solo los pedidos de la web/QR: los de la caja (POS-…) ya están aquí. Antes se bajaban todos cada 20 s (mucho consumo de Supabase) */
+    WEB = (await sb(`/rest/v1/pedidos?select=*&created_at=gte.${encodeURIComponent(desde)}&id=not.like.POS-*&order=created_at.desc&limit=200`)) || []; WEBERR = "";
     const nuevos = WEB.filter(p => estadoPed(p) === "pendiente" && !String(p.id).startsWith("POS-") && !DB.webVistos.includes(p.id));
     if (nuevos.length) { pitido(); if (typeof avisoWebVoz === "function") avisoWebVoz(); nuevos.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(p => { DB.webVistos.push(p.id); if (typeof nroExterno === "function") nroExterno(p.id); }); DB.webVistos = DB.webVistos.slice(-500); saveDB(); toast(`🔔 Nuevo pedido web: ${nuevos.map(p => p.id).join(", ")}`, 5000); }
     WEBNEW = WEB.filter(p => estadoPed(p) === "pendiente" && !String(p.id).startsWith("POS-")).length;
