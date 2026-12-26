@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.1907";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.2257";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6440,6 +6440,7 @@ async function cargarCatalogo(aviso = false) {
   if (!navigator.onLine) return;
   const get = async (k, q) => { try { const d = await sb(`/rest/v1/${q}`); CAT.ok[k] = true; return d; } catch (e) { CAT.ok[k] = false; console.warn(k, e.message); return null; } };
   get("modificadores", "modificadores?select=*&order=orden.asc").then(m => { if (Array.isArray(m)) { CAT.modificadores = m; LS.set("oto_pos_cat3", CAT); } });
+  get("notas_cocina", "notas_cocina?select=*&order=orden.asc").then(m => { if (Array.isArray(m)) { CAT.notasCocina = m; LS.set("oto_pos_cat3", CAT); } }).catch(() => {});
   const [c, p, g, e, imp, ci] = await Promise.all([
     get("categorias", "categorias?select=*&order=orden.asc"), get("productos", "productos?select=*&limit=1000"),
     get("guarniciones", "guarniciones?select=*"), get("empleados", "empleados?select=*"),
@@ -7120,10 +7121,22 @@ setInterval(sync, 30000);
    Viajan dentro de la nota del plato (así cocina los ve como nota, del mismo tamaño) y su precio va sumado al plato. */
 const MOD_PRECIO_RE = /\s*\(\s*\+\s*S\/\.?\s*[\d.,]+\s*\)/g;
 const arrJ = x => Array.isArray(x) ? x : (() => { try { const a = JSON.parse(x || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+/* una regla (modificador o nota) aplica al plato si lo eligieron suelto, o si es de su categoría y no lo desmarcaron */
+function aplicaA(m, p, cat) {
+  if (!m || m.activo === false || !p) return false; const id = String(p.id);
+  if (arrJ(m.platos).some(x => String(x) === id)) return true;
+  return arrJ(m.categorias).some(c => plain(c) === cat) && !arrJ(m.excluidos).some(x => String(x) === id);
+}
+/* notas para cocina del plato (Admin → Notas para cocina). Si aún no hay ninguna configurada, las de siempre */
+function notasDe(p) {
+  const R = CAT.notasCocina || []; if (!R.length) return lista(CFG.notas);
+  if (!p) return []; const cat = plain(catNombre(p));
+  return R.filter(m => aplicaA(m, p, cat)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map(m => m.nombre);
+}
 function modsDe(p) {
   if (!p) return [];
   const cat = plain(catNombre(p));
-  return (CAT.modificadores || []).filter(m => m && m.activo !== false && (arrJ(m.platos).some(x => String(x) === String(p.id)) || arrJ(m.categorias).some(c => plain(c) === cat)))
+  return (CAT.modificadores || []).filter(m => aplicaA(m, p, cat))
     .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map(m => ({ id: String(m.id), nombre: m.nombre, precio: Number(m.precio) || 0 }));
 }
 const modTxt = m => m.nombre + (m.precio ? ` (+ S/. ${Number(m.precio).toFixed(2)})` : "");
@@ -7370,7 +7383,11 @@ function procesarVenta(orden, cob) {
   if (orden.anticipos || orden.notaPago) { delete orden.anticipos; orden.notaPago = limpiarNotaSaldo(orden.notaPago); }
   orden.items.forEach(i => delete i.hold);
   if (CFG.autoComanda && orden.items.some(i => i.cantidad > (i.enviado || 0))) enviarComanda(orden, true, !!cob.despacho);   // comanda (+ despacho ya marcado PAGADO)
-  if (cerrar) { DB.ordenes = DB.ordenes.filter(o => o.id !== orden.id); archivarPedido(orden); }
+  if (cerrar) { DB.ordenes = DB.ordenes.filter(o => o.id !== orden.id); archivarPedido(orden);
+    /* cuentas vacías que quedaron de esa mesa (división, platos movidos): se cierran para que la mesa quede libre */
+    if (orden.canal === "salon") DB.ordenes.filter(x => x.canal === "salon" && x.mesa === orden.mesa && !x.items.length && !x.anticipos?.length && !x.pagado && x.id !== ORDEN?.id).forEach(x => {
+      if (x.pedidoId) { x.estadoPed = "cancelado"; try { encolarPedido(x, { motivo_anulacion: "Cuenta vacía (dividida)" }); } catch (e) {} }
+      DB.ordenes = DB.ordenes.filter(y => y.id !== x.id); }); }
   saveNow(); trasCobro(comp, cob);
   sync(); return { comp, venta };
 }
@@ -7731,7 +7748,7 @@ function quitarEnviado(i) {
   });
 }
 function notaItem(key) {
-  const i = ORDEN.items.find(x => x.key === key), sel = new Set(String(i.nota || "").split(", ").filter(Boolean)), chips = lista(CFG.notas);
+  const i = ORDEN.items.find(x => x.key === key), sel = new Set(String(i.nota || "").split(", ").filter(Boolean)), chips = notasDe(prodById(i.producto_id));
   modal(`<h3>Nota para cocina · ${esc(i.nombre)}</h3><div class="chips">${chips.map(t => `<button class="${sel.has(t) ? "act" : ""}" data-nt="${esc(t)}" onclick="this.classList.toggle('act')">${esc(t)}</button>`).join("")}</div>
     <label>Otra indicación</label><input id="ntLib" value="${esc([...sel].filter(x => !chips.includes(x)).join(", "))}" placeholder="Ej.: término medio, sin huevo">
     ${i.cantidad > 1 && !i.enviado ? `<label class="ck"><input type="checkbox" id="ntUno"> Aplicar solo a 1 unidad (separa el plato)</label>` : ""}
@@ -8304,7 +8321,7 @@ function modalGuarniciones(p, gs) {
   const ob = gs.filter(g => g.tipo === "Obligatoria"), op = gs.filter(g => g.tipo !== "Obligatoria");
   const o = ORDEN, sal = o && o.canal === "salon";
   const tp = precioTaper(), conTaper = tp > 0 && llevaTaper(o ? { ...o, canal: "salon" } : { canal: "salon" }, { producto_id: p.id, nombre: p.nombre, llevar: true });
-  const notasRap = lista(CFG.notas).filter(n => !/llevar/i.test(n)).slice(0, 10);
+  const notasRap = notasDe(p).filter(n => !/llevar/i.test(n)).slice(0, 12);
   const sel = { ob: null, op: {}, nota: "", chips: new Set(), mods: new Set(), llevar: !sal ? false : false }; let cant = 1;
   const MS = modsDe(p), modsT = () => MS.filter(m => sel.mods.has(m.id)).reduce((a, m) => a + m.precio, 0);
   const im = CFG.app.mostrarImagenes ? pImg(p) : "";
@@ -8990,7 +9007,7 @@ function elegirImpDespacho(cb) {
 /* ---- detalle de un producto del pedido (igual al modal de Restaurant.pe) ---- */
 function modalItem(key) {
   const i = ORDEN.items.find(x => x.key === key); if (!i) return;
-  const chips = lista(CFG.notas), sel = new Set(String(i.nota || "").split(", ").filter(Boolean));
+  const chips = notasDe(prodById(i.producto_id)), sel = new Set(String(i.nota || "").split(", ").filter(Boolean));
   const st = { q: i.cantidad, precio: i.precio, llevar: !!i.llevar, cort: !!i.cortesia, sinTaper: !!i.sinTaper, sinTaperG: !!i.sinTaperG }, nG = nPorc(i);
   const area = areaDe(i.nombre, i.producto_id), imp = impParaArea(area);
   /* guarniciones / extras por separado: se cambia su precio o se quitan sin borrar el plato */
@@ -10200,7 +10217,8 @@ function taperInsumoDe(p) {
 function taperesOrden(o) {
   if (!o) return []; const todo = ["delivery", "recojo", "web"].includes(o.canal), tot = {};
   (o.items || []).forEach(i => {
-    if (!(todo || i.llevar)) return; const p = prodById(i.producto_id), ins = taperInsumoDe(p); if (!ins) return;
+    let lleva = todo || i.llevar; try { if (!lleva && typeof llevaTaper === "function") lleva = !!llevaTaper(o, i); } catch (e) {}
+    if (!lleva) return; const p = prodById(i.producto_id) || CAT.productos.find(x => plain(x.nombre) === plain(i.nombre)), ins = taperInsumoDe(p); if (!ins) return;
     const q = Number(i.cantidad) || 1, porPlato = (i.sinTaper ? 0 : 1) + (i.sinTaperG ? 0 : (typeof nPorc === "function" ? nPorc(i) : 0));
     tot[ins] = (tot[ins] || 0) + q * Math.max(porPlato, 0);
   });
@@ -11673,7 +11691,8 @@ function pasarAMesa(id, mesaSug) {
 }
 function confirmarMesaEspera(id, mesa, remoto) {
   const o = DB.ordenes.find(x => x.id === id); if (!o) return;
-  if (DB.ordenes.some(x => x.canal === "salon" && x.mesa === mesa)) return toast("Esa mesa ya está ocupada");
+  if (DB.ordenes.some(x => x.canal === "salon" && x.mesa === mesa && (x.items.length || x.anticipos?.length))) return toast("Esa mesa ya está ocupada");
+  DB.ordenes = DB.ordenes.filter(x => !(x.canal === "salon" && x.mesa === mesa && !x.items.length && !x.anticipos?.length && !x.pagado));
   const antes = etiquetaOrden(o);
   o.mesa = mesa; registrarHistEspera(o, "sentado");
   o.canal = "salon"; o.cuenta = 1; o.deEspera = true; saveDB();
@@ -12150,7 +12169,16 @@ function refsYape() {
   DB.ventas.forEach(v => add(v.pagos)); DB.ordenes.forEach(o => add(o.anticipos)); if (PAGO) add(PAGO.pagos);
   return s;
 }
-const yapeUsado = a => refsYape().has(+a.id);
+/* Yapes cobrados "a mano" (se tocó Yape sin elegir el aviso, p. ej. en cuentas divididas desde el celular):
+   se emparejan solos con un aviso del mismo monto que llegó antes del cobro (hasta 90 min), sin repetir avisos */
+function yapesAuto() {
+  const usados = refsYape(), L = yapesCaja(), out = new Set(), d0 = new Date(desdeCaja()).getTime();
+  const man = []; DB.ventas.forEach(v => { const t = new Date(v.fecha || v.created_at || 0).getTime(); if (t < d0) return; (v.pagos || []).forEach(p => { if (/yape/i.test(p.metodo || "") && !/^yape:\d+$/.test(p.ref || "")) man.push({ t, m: r2(p.monto) }); }); });
+  man.sort((a, b) => a.t - b.t).forEach(x => { const a = L.find(y => !usados.has(+y.id) && !out.has(+y.id) && !y.usado && Math.abs(r2(Number(y.monto || 0)) - x.m) < 0.01 && new Date(y.created_at).getTime() <= x.t + 120000 && x.t - new Date(y.created_at).getTime() < 90 * 60000); if (a) out.add(+a.id); });
+  return out;
+}
+let _yaC = { t: 0, s: new Set() };
+const yapeUsado = a => { if (a.usado || refsYape().has(+a.id)) return true; if (Date.now() - _yaC.t > 1500) _yaC = { t: Date.now(), s: yapesAuto() }; return _yaC.s.has(+a.id); };
 const yapeEnCobroActual = a => !!PAGO && (PAGO.pagos || []).some(p => p.ref === "yape:" + a.id);
 /* al registrar la venta: marcar en Supabase (para el historial) */
 function marcarYapesServidor(pagos, donde) {
@@ -12339,7 +12367,7 @@ function hitosOrden(o) {
 }
 function estadoParaMozos() {
   const quien = o => [...new Set([o.mozo, o.tomadoPor, ...o.items.map(i => i.por)].filter(Boolean))].join(", ");
-  const mesas = DB.ordenes.filter(o => o.canal === "salon").map(o => ({ mesa: o.mesa, orden: o.id, cuenta: o.cuenta || 1, propina: Number(o.propina || 0), mozo: quien(o), personas: o.personas || 0, items: itemsPub(o),
+  const mesas = DB.ordenes.filter(o => o.canal === "salon" && (o.items.length || o.anticipos?.length || DB.ordenes.filter(x => x.canal === "salon" && x.mesa === o.mesa).length === 1)).map(o => ({ mesa: o.mesa, orden: o.id, cuenta: o.cuenta || 1, propina: Number(o.propina || 0), mozo: quien(o), personas: o.personas || 0, items: itemsPub(o),
     total: totalOrden(o), desde: o.creado, precuenta: !!o.precuenta, pend: o.items.some(i => i.cantidad > (i.enviado || 0)), cli: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", doc: o.cliente?.doc || "", dir: o.cliente?.dir || "", comp: o.cliente?.comp || "" }, listo: typeof ordenLista === "function" ? !!ordenLista(o.id) : false }));
   if (typeof OTRAS_MESAS !== "undefined") Object.values(OTRAS_MESAS).forEach(v => { if (mesas.some(m => m.mesa === v.mesa)) return; v.cuentas.forEach(c => mesas.push({ mesa: v.mesa, orden: "", cuenta: c.cuenta || 1, propina: 0, mozo: c.mozo || "", personas: c.personas || 0,
     items: (c.items || []).map(i => ({ k: "", n: i.n, q: i.q, p: i.q ? i.t / i.q : i.t, tot: i.t, ex: i.ex || "" })), total: c.total, desde: c.desde, precuenta: !!c.precuenta, pend: false, listo: !!c.listo, otraCaja: v.caja })); });
@@ -12356,7 +12384,7 @@ function estadoParaMozos() {
   const y = yapeCfg();
   /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
   const guar = {}; (CAT.productos || []).forEach(p => { const gs = guarnicionesDe(p); if (gs.length) guar[p.id] = gs.map(g => ({ id: g.id, n: g.nombre, p: Number(g.precio) || 0, ob: g.tipo === "Obligatoria" ? 1 : 0 })); });
-  return { disp: dispPublicar(), guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), comandas: DB.comandasIng.slice(-300), juntas: Object.fromEntries(DB.ordenes.filter(o => o.canal === "salon").flatMap(o => (o.juntas || []).map(c => [c, o.mesa]))), orden: { modo: typeof modoToma === "function" ? modoToma() : "admin", rank: typeof RANK !== "undefined" ? RANK.p || {} : {} },
+  return { disp: dispPublicar(), guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), notasR: (CAT.notasCocina || []).filter(m => m.activo !== false).map(m => ({ n: m.nombre, c: arrJ(m.categorias), p: arrJ(m.platos).map(String), x: arrJ(m.excluidos).map(String), o: m.orden || 0 })), comandas: DB.comandasIng.slice(-300), juntas: Object.fromEntries(DB.ordenes.filter(o => o.canal === "salon").flatMap(o => (o.juntas || []).map(c => [c, o.mesa]))), orden: { modo: typeof modoToma === "function" ? modoToma() : "admin", rank: typeof RANK !== "undefined" ? RANK.p || {} : {} },
     caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), taperEx: taperExcl(), taperId: prodTaper()?.id ?? null, tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi",
     emisor: { razon: CFG.razon || "", ruc: CFG.ruc || "", direccion: CFG.direccion || "", telefono: CFG.telefono || "" } };   /* para que el celular imprima la precuenta directo */
@@ -12367,9 +12395,18 @@ function estadoParaMozos() {
    Ahora solo la caja PRINCIPAL recibe pedidos y publica; las demás ventanas solo consultan. */
 const INST = (() => { try { let v = sessionStorage.getItem("oto_inst"); if (!v) { v = "I" + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("oto_inst", v); } return v; } catch (e) { return "I" + Math.random().toString(36).slice(2, 10); } })();
 let MI_TOMA = Number((() => { try { return sessionStorage.getItem("oto_toma") || 0; } catch (e) { return 0; } })()), LIDER = true, LIDER_T = 0, OTRA = "";
+function pestanaLider() {
+  /* gana la ventana que se abrió MÁS RECIENTE; si se cierra, en 12 s la otra vuelve a imprimir */
+  try { const k = "oto_lider_tab", ahora = Date.now(), x = JSON.parse(localStorage.getItem(k) || "null");
+    if (x && x.inst !== INST && ahora - x.t < 12000 && Number(x.toma || 0) > MI_TOMA) return false;
+    localStorage.setItem(k, JSON.stringify({ inst: INST, t: ahora, toma: MI_TOMA })); return true; } catch (e) { return true; }
+}
 async function revisarLider() {
   /* rol fijo: la del piso 1 SIEMPRE es la principal (aunque se reinicie); la del piso 2 nunca le quita los pedidos */
-  if (CFG.rolCaja === "principal") { if (!MI_TOMA) { MI_TOMA = Date.now(); try { sessionStorage.setItem("oto_toma", MI_TOMA); } catch (e) {} } LIDER = true; return true; }
+  if (CFG.rolCaja === "principal") { if (!MI_TOMA) { MI_TOMA = Date.now(); try { sessionStorage.setItem("oto_toma", MI_TOMA); } catch (e) {} }
+    /* dos ventanas del punto de venta en la MISMA PC (la app y una pestaña de Chrome): solo una recibe e imprime las comandas.
+       Antes las dos eran "principal" y la misma comanda salía impresa dos veces */
+    LIDER = pestanaLider(); if (!LIDER) OTRA = "otra ventana de esta PC"; return LIDER; }
   if (CFG.rolCaja === "secundaria") { LIDER = false; OTRA = "la caja principal (piso 1)"; return false; }
   if (Date.now() - LIDER_T < 8000) return LIDER; LIDER_T = Date.now();
   try {
@@ -12502,7 +12539,8 @@ async function procesarEvento(e) {
     case "espera_avisada": if (!o) return falla("Ya no está en la lista"); o.avisado = new Date().toISOString(); saveNow(); return { ok: true };
     case "espera_mesa": {
       if (!o) return falla("Ya no está en la lista");
-      if (DB.ordenes.some(x => x.canal === "salon" && x.mesa === d.mesa)) return falla(`La mesa ${d.mesa} ya está ocupada`);
+      if (DB.ordenes.some(x => x.canal === "salon" && x.mesa === d.mesa && (x.items.length || x.anticipos?.length))) return falla(`La mesa ${d.mesa} ya está ocupada`);
+      DB.ordenes = DB.ordenes.filter(x => !(x.canal === "salon" && x.mesa === d.mesa && !x.items.length && !x.anticipos?.length && !x.pagado));
       confirmarMesaEspera(o.id, d.mesa, true); toast(`🪑 ${e.mozo || "Mozo"} sentó a ${o.cliente?.nombre || "cliente"} en la mesa ${d.mesa}`, 5000); return { ok: true };
     }
     case "espera_fue": if (!o) return { ok: true }; o.motivoSeFue = d.motivo || ""; o.seFuePor = e.mozo || ""; registrarHistEspera(o, "seFue"); DB.ordenes = DB.ordenes.filter(x => x.id !== o.id); saveNow();
@@ -12526,6 +12564,8 @@ async function procesarEvento(e) {
         const q0 = i.cantidad, nv = { ...i, key: uid(), cantidad: c, enviado: Math.min(c, i.enviado || 0), desc: r2((i.desc || 0) * c / q0), taper: i.taper };
         i.cantidad -= c; i.enviado = Math.max(0, (i.enviado || 0) - nv.enviado); i.desc = r2((i.desc || 0) - nv.desc); mov.push(nv); });
       if (!mov.length) return falla("No elegiste platos");
+      /* si pasó TODOS los platos, no se crea otra cuenta (antes la cuenta vacía se quedaba "en precuenta" y bloqueaba la mesa) */
+      if (!o.items.length) { o.items = mov; saveNow(); return { ok: true, cuenta: o.cuenta || 1, total: totalOrden(o) }; }
       o.cuenta = o.cuenta || 1; const n = Math.max(...DB.ordenes.filter(x => x.canal === "salon" && x.mesa === o.mesa).map(x => x.cuenta || 1)) + 1;
       const c = nuevaOrden("salon", { mesa: o.mesa, mozo: o.mozo, cuenta: n, items: mov }); c.num = o.num; c.pedidoId = nuevoPedidoId(); encolarPedido(c); if (o.pedidoId) encolarPedido(o);
       saveNow(); return { ok: true, cuenta: n, total: totalOrden(c) };
@@ -12930,7 +12970,7 @@ let VSAL = LS.get("otosan_vsal", "plano");
 
 /* ---------- estado de una mesa (mismo criterio que la vista en cuadros) ---------- */
 function estadoMesa(code, rsv) {
-  const os = DB.ordenes.filter(o => o.canal === "salon" && o.mesa === code && (o.items.length || o.anticipos?.length || o.precuenta || o.id === ORDEN?.id));
+  const os = DB.ordenes.filter(o => o.canal === "salon" && o.mesa === code && (o.items.length || o.anticipos?.length || o.id === ORDEN?.id));
   const web = WEB.filter(p => p.tipo === "mesa" && norm(p.mesa) === norm(code) && esActivo(p) && !String(p.id).startsWith("POS-"));
   const rs = (rsv || reservasHoy()).find(r => r.mesa === code && !r.llego);
   const ot = !os.length && typeof OTRAS_MESAS !== "undefined" ? OTRAS_MESAS[code] : null;
