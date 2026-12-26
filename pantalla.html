@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.1252";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.1654";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6834,12 +6834,12 @@ function rasterTicket(rows, W) {
     const px = r.px || 24, lh = Math.round(px * K.lh), gap = r.gap ?? Math.round(px * K.gap);
     g.font = fnt(px, r.b); const rw = r.r ? Math.ceil(g.measureText(String(r.r)).width) + 12 : 0;   /* precio a la derecha */
     if (r.t === "row") { const ls = wrapW(r.l, px, r.b, W - 2 * M - rw); lay.push({ ls, px, b: r.b, y, lh, x: M, rr: r.r }); y += ls.length * lh + gap; continue; }
-    if (r.t === "it") { g.font = fnt(PX.plato, true); const qw = Math.round(g.measureText("00").width + PX.plato * 0.9);   /* misma columna para platos y acompañamientos */
+    if (r.t === "it") { const PP = rows.corto ? PXB.plato : PX.plato; g.font = fnt(PP, true); const qw = Math.round(g.measureText("00").width + PP * 0.9);   /* misma columna para platos y acompañamientos */
       const ls = wrapW(r.s, px, r.b, W - 2 * M - qw - (r.ind || 0) - rw); lay.push({ q: r.q, x: M + (r.ind || 0), qw, ls, px, b: r.b, y, lh, rr: r.r }); y += ls.length * lh + gap; continue; }
     if (r.fill) { lay.push({ fill: 1, ls: [r.s], px, b: r.b, y: y + 10, lh, x: M }); y += lh + gap + 14; continue; }
     const ls = wrapW(r.s, px, r.b, W - 2 * M - (r.ind || 0)); lay.push({ ls, px, b: r.b, a: r.a, y, lh, x: M + (r.ind || 0) }); y += ls.length * lh + gap;
   }
-  c.width = W; c.height = Math.ceil(y + M); g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height); g.fillStyle = "#000"; g.textBaseline = "top";
+  c._corto = !!rows.corto; c.width = W; c.height = Math.ceil(y + M); g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height); g.fillStyle = "#000"; g.textBaseline = "top";
   for (const L of lay) {
     if (L.hr) { for (let x = M; x < W - M; x += 14) g.fillRect(x, L.y, 8, 2); continue; }
     if (L.img) { try { g.drawImage(L.img, L.x, L.y, L.w, L.h); } catch (e) {} continue; }
@@ -6860,7 +6860,8 @@ function canvasEscpos(c) {
   const g = c.getContext("2d"), W = c.width, H = c.height, bw = W >> 3, d = g.getImageData(0, 0, W, H).data; let out = "\x1B@";
   for (let y0 = 0; y0 < H; y0 += 200) { const h = Math.min(200, H - y0); out += "\x1Dv0\x00" + String.fromCharCode(bw & 255, bw >> 8, h & 255, h >> 8);
     for (let y = y0; y < y0 + h; y++) for (let xb = 0; xb < bw; xb++) { let b = 0; for (let k = 0; k < 8; k++) { const i = (y * W + xb * 8 + k) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 160) b |= 128 >> k; } out += String.fromCharCode(b); } }
-  return out + "\n\n\n\n\x1DV\x41\x03";
+  /* GS V 65: la impresora avanza sola hasta la cuchilla y corta; la barra no deja papel en blanco */
+  return out + (c._corto ? "\x1DV\x41\x02" : "\n\n\n\n\x1DV\x41\x03");
 }
 const PX = { logo: 22, area: 42, banner: 40, mesa: 60, cli: 36, info: 25, cab: 24, plato: 36, guar: 30, nota: 27, sm: 21 };
 /* logo del ticket como imagen: se precarga una vez (sin él, el ticket sale igual) */
@@ -6875,16 +6876,20 @@ function imgTicket(src) {
 /* doc de la caja → filas de la imagen */
 const PX_NORMAL = PX;
 /* tamaños del comprobante compacto (≈ 25 % menos de letra, mismo tipo de letra) */
+/* comanda de BARRA (bebidas): solo es para control → ≈ 40 % más chica y sin papel en blanco al final */
+const PXB = { logo: 16, area: 24, banner: 22, mesa: 30, cli: 20, info: 17, cab: 16, plato: 22, guar: 19, nota: 17, sm: 15 };
 const PXC = { logo: 22, area: 30, banner: 28, mesa: 30, cli: 27, info: 19, cab: 19, plato: 24, guar: 21, nota: 19, sm: 16 };
 function filasDoc(doc) {
-  const comp = doc.some(x => x && x.t === "compacto"), PX = comp ? PXC : PX_NORMAL;
-  const rows = doc.filter(x => x && x.t !== "compacto").map(x => x.t === "hr" ? { t: "hr" } : x.t === "it" ? { t: "it", q: x.q, s: x.s, px: x.px || PX.plato, b: x.b !== false, r: x.r } : x.t === "row" ? { t: "row", l: x.l, r: x.r, px: x.px || (x.big ? PX.cli : PX.info), b: x.b !== false } : x.t === "qr" ? { t: "qr", d: x.d } : x.t === "tab" ? { t: "tab", q: x.q, s: x.s, pu: x.pu, imp: x.imp, px: x.px || (x.sm ? PX.sm : PX.info), b: !!x.b, hd: x.hd } : x.t === "img" ? { t: "img", src: x.src } : x.t === "feed" ? { t: "sp" } : x.t === "text" ? { t: "txt", s: x.ind ? String(x.s).trim() : x.s, px: x.px || (x.xl ? PX.mesa : x.big ? PX.banner : x.tall ? PX.plato : x.sm ? PX.sm : PX.info), b: x.b !== false, a: x.a, ind: x.ind, fill: x.fill } : null).filter(Boolean);
+  const comp = doc.some(x => x && (x.t === "compacto" || x.t === "barra")), PX = comp ? PXC : PX_NORMAL;
+  const rows = doc.filter(x => x && x.t !== "compacto" && x.t !== "barra").map(x => x.t === "hr" ? { t: "hr" } : x.t === "it" ? { t: "it", q: x.q, s: x.s, px: x.px || PX.plato, b: x.b !== false, r: x.r } : x.t === "row" ? { t: "row", l: x.l, r: x.r, px: x.px || (x.big ? PX.cli : PX.info), b: x.b !== false } : x.t === "qr" ? { t: "qr", d: x.d } : x.t === "tab" ? { t: "tab", q: x.q, s: x.s, pu: x.pu, imp: x.imp, px: x.px || (x.sm ? PX.sm : PX.info), b: !!x.b, hd: x.hd } : x.t === "img" ? { t: "img", src: x.src } : x.t === "feed" ? { t: "sp" } : x.t === "text" ? { t: "txt", s: x.ind ? String(x.s).trim() : x.s, px: x.px || (x.xl ? PX.mesa : x.big ? PX.banner : x.tall ? PX.plato : x.sm ? PX.sm : PX.info), b: x.b !== false, a: x.a, ind: x.ind, fill: x.fill } : null).filter(Boolean);
   if (comp) rows.compacto = true;
+  if (doc.some(x => x && x.t === "barra")) rows.corto = true;
   return rows;
 }
 function docComanda(info, items, area, tipo = "") {
   /* MISMO formato que la comanda de la app de mozos (caja, mesas, recojo, delivery) */
-  const d = [], et = String(info.etq || info.etiqueta || ""), cod = (et.match(/\b[DR]-\d{3}\b/) || [])[0] || "";
+  const barra = /barra|bebida/.test(norm(area)), PX = barra ? PXB : PX_NORMAL;
+  const d = barra ? [{ t: "barra" }] : [], et = String(info.etq || info.etiqueta || ""), cod = (et.match(/\b[DR]-\d{3}\b/) || [])[0] || "";
   d.push(D.t("OTOSAN", { a: "c", b: true, px: PX.logo }), D.t(tipo === "anulacion" ? "*** ANULACIÓN ***" : String(area).toUpperCase(), { a: "c", big: true, px: PX.area }));
   if (info.sinMesa) d.push(D.t("SIN MESA (ESPERA)", { a: "c", big: true, px: PX.banner }), ...(info.turno ? [D.t("TURNO " + info.turno, { a: "c", big: true, px: PX.cli })] : []));
   else if (info.llevar) d.push(D.t(info.llevar === "DELIVERY" ? "*** DELIVERY ***" : "*** LLEVAR ***", { a: "c", big: true, px: PX.banner }), ...(cod ? [D.t(cod, { a: "c", xl: true, b: true, px: PX.mesa })] : []), ...(info.cliente || et.includes(" · ") ? [D.t(String(info.cliente || et.split(" · ").slice(1).join(" · ")).toUpperCase(), { a: "c", big: true, px: PX.cli })] : []));
