@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.1717";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.25.1907";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6517,8 +6517,10 @@ function areaDe(nombre, pid) {
 }
 /* la BARRA (bebidas frías y calientes) por ahora es la caja: si el área no tiene impresora propia, sale directo
    por la impresora de la caja (la misma IP de la precuenta), sin preguntar */
-const impParaArea = area => { const a = areaByName(area), p = a ? impActiva(a.impresora_id) : null; if (p) return p;
-  return /barra|bebida|bar\b|caja/i.test(plain(area || "")) ? impPrecuenta() : null; };
+const impParaArea = area => { const a = areaByName(area), p = a ? impActiva(a.impresora_id) : null, esBarra = /barra|bebida|bar\b|caja/i.test(plain(area || ""));
+  /* Barra con impresora "de Windows" (abre la ventana de imprimir): si la de caja/precuenta es por IP, se usa esa */
+  if (p && esBarra && !(esRed(p) && p.ip)) { const c = impPrecuenta(); if (c && esRed(c) && c.ip) return c; }
+  if (p) return p; return esBarra ? impPrecuenta() : null; };
 function impParaComp(tipo) {
   const t = tipo === "nota_credito" ? "boleta" : tipo;
   const c = (CAT.cfgImp.comprobantes || []).find(x => x.tipo === t) || (CAT.cfgImp.comprobantes || [])[0];
@@ -6710,6 +6712,14 @@ const avisoSinAsignar = {};
 function impPorDefecto() { try { return impPrecuenta() || CAT.impresoras.find(p => p.activa !== false) || null; } catch { return CAT.impresoras.find(p => p.activa !== false) || null; } }
 function imprimir(trabajos, opt = {}) { PRINTQ = PRINTQ.then(() => _imprimir(trabajos, opt)).catch(e => console.error(e)); return PRINTQ; }
 /** trabajos: [{printer, doc, que, tipo:'comanda'|'caja'}] — printer null ⇒ ventana del navegador */
+/* un intento de impresión directa (QZ / IP): primero como imagen, si falla en texto */
+async function intentarImp(p, tb, opt = {}) {
+      const cols = parseInt(tb.tipo === "comanda" ? p.chars_comanda : p.chars_comprobante, 10) || (tb.tipo === "comanda" ? 42 : 48);
+      const comoImg = tb.tipo === "comanda" || tb.raster || (tb.tipo === "caja" && !CFG.app.ticketTexto);
+      let r; if (comoImg) { try { const gv = !!opt.gaveta && tb.tipo === "caja" ? ESC + "p\x00\x19\xFA" : ""; r = await qzImprimir(p, btoa(gv + canvasEscpos(rasterTicket(filasDoc(tb.doc), (String(p.ancho || "").includes("58") || cols <= 34) ? 384 : 576))), true); } catch (e) { r = null; } }
+      if (!r || (!r.ok && r.reason !== "noqz")) r = await qzImprimir(p, docESC(tb.doc, cols, !!opt.gaveta && tb.tipo === "caja", p.qr_tamano));
+      return r || { ok: false, reason: "sin respuesta" };
+}
 async function _imprimir(trabajos, opt = {}) {
   const nav = [];
   for (const tb of trabajos) {
@@ -6717,13 +6727,11 @@ async function _imprimir(trabajos, opt = {}) {
     /* sin impresora asignada para este documento: usar la impresora de caja/precuenta o la primera activa */
     if (!p) { p = impPorDefecto(); if (p && !avisoSinAsignar[tb.tipo]) { avisoSinAsignar[tb.tipo] = 1; toast(`ℹ️ “${tb.que}” no tiene impresora asignada: se imprime en ${p.nombre}. Asígnala en Gestión de impresión.`, 6000); } }
     if (p) {
-      const cols = parseInt(tb.tipo === "comanda" ? p.chars_comanda : p.chars_comprobante, 10) || (tb.tipo === "comanda" ? 42 : 48);
-      /* comandas: como imagen (mismo diseño que los celulares); si algo falla, en texto */
-      /* comprobantes y precuentas también como imagen: misma letra y tamaño que las comandas (si falla, en texto) */
-      const comoImg = tb.tipo === "comanda" || tb.raster || (tb.tipo === "caja" && !CFG.app.ticketTexto);
-      let r; if (comoImg) { try { const gv = !!opt.gaveta && tb.tipo === "caja" ? ESC + "p\x00\x19\xFA" : ""; r = await qzImprimir(p, btoa(gv + canvasEscpos(rasterTicket(filasDoc(tb.doc), (String(p.ancho || "").includes("58") || cols <= 34) ? 384 : 576))), true); } catch (e) { r = null; } }
-      if (!r || (!r.ok && r.reason !== "noqz")) r = await qzImprimir(p, docESC(tb.doc, cols, !!opt.gaveta && tb.tipo === "caja", p.qr_tamano));
+      let r = await intentarImp(p, tb, opt);
       if (r.ok) { logPrint(p, tb.que, true); continue; }
+      /* BARRA (bebidas): si su impresora no responde, sale directo por la impresora de la caja/precuenta (la que sí imprime por IP) */
+      const alt = tb.tipo === "comanda" && /barra|bebida/i.test(plain(tb.que || "")) ? impPrecuenta() : null;
+      if (alt && alt !== p) { const r2 = await intentarImp(alt, tb, opt); if (r2.ok) { logPrint(alt, tb.que, true); if (!avisoSinAsignar["barra"]) { avisoSinAsignar["barra"] = 1; toast(`ℹ️ La impresora de Barra (${p.nombre}) no respondió: las bebidas salen por ${alt.nombre}.`, 6000); } continue; } }
       logPrint(p, tb.que, false, r.reason === "noqz" ? "QZ Tray no abierto" : r.reason);
       if (r.reason !== "noqz") toast(`⚠️ ${p.nombre}: ${r.reason}. Se abre la ventana del navegador.`, 6000);
       else if (!qzAvisado) { qzAvisado = true; toast("ℹ️ QZ Tray no respondió en esta PC: se usa la ventana del navegador. Pulsa el botón “Sin QZ Tray” arriba para reconectar.", 6000); }
