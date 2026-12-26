@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.0002";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.0104";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6332,7 +6332,7 @@ const CFG_DEF = {
   salones: "SALÓN 1ER PISO;M;17",
   pseFn: "emitir-comprobante", docFn: "consulta-doc",
   mozos: "JULIO MALDONADO, PAOLA CELINA", motorizados: "",
-  taperNombre: "TAPER", taperPrecio: 0, taperExcluir: "bebida, gaseosa, refresco, jugo, cerveza, chicha, limonada, agua, infusión, café, inca kola, coca cola, extras",
+  taperNombre: "TAPER", taperPrecio: 0, taperExcluir: "gaseosa, inca kola, coca cola, sprite, fanta, pepsi, guaraná, cerveza, agua mineral, extras",
   cremas: "Sillao, Tamarindo en bolsita, Ají molido, Crema de rocoto, Mayonesa, Ketchup, Palitos chinos, Cubiertos", impDespachoId: "", impDespacho: true,
   notas: "Sin cebolla, Sin ají, Poco picante, Picante, Para llevar, Sin sal, Bien cocido, Extra salsa, Sin verduras, Sin arroz",
   pin: "", pinPara: { descuento: true, anular_item: true, anular_comp: true, caja: true, agotar: false },
@@ -7288,7 +7288,9 @@ const impDespacho = () => impActiva((despCfgAdmin() || {}).impresora_id) || impA
 const nk0 = nuevos => new Map((nuevos || []).map(i => [i.key, i.cantidad]));
 const esCatExtras = n => /^extras?$/.test(plain(n || ""));
 const esExtra = i => { const p = typeof prodById === "function" ? prodById(i.producto_id) : null; return !!p && esCatExtras(catNombre(p)); };
-const taperExcl = () => { const v = String(CFG.taperExcluir || ""); return /(^|,)\s*extras?\s*(,|$)/i.test(v) ? v : (v.trim() ? v.replace(/\s*,?\s*$/, "") + ", extras" : "extras"); };
+/* la lista vieja excluía TODAS las bebidas; ahora solo las gaseosas (botella) no llevan taper: chichas y bebidas calientes sí */
+const TAPER_EX_VIEJA = "bebida, gaseosa, refresco, jugo, cerveza, chicha, limonada, agua, infusión, café, inca kola, coca cola, extras";
+const taperExcl = () => { let v = String(CFG.taperExcluir || ""); if (plain(v.replace(/\s+/g, " ")) === plain(TAPER_EX_VIEJA)) { v = "gaseosa, inca kola, coca cola, sprite, fanta, pepsi, guaraná, cerveza, agua mineral, extras"; CFG.taperExcluir = v; try { saveCfg(); } catch (e) {} } return /(^|,)\s*extras?\s*(,|$)/i.test(v) ? v : (v.trim() ? v.replace(/\s*,?\s*$/, "") + ", extras" : "extras"); };
 function docDespacho(o, nuevos, opt = {}) {
   /* Se imprime como imagen, con la misma letra de la comanda de cocina: platos grandes, cremas más pequeñas */
   const pag = !!o.pagado, tot = totalOrden(o), adic = opt.adic != null ? opt.adic : !!(nuevos && o.items.some(i => (i.enviado || 0) > 0)), P = PX.plato, I = PX.info, C = PX.nota;
@@ -8552,6 +8554,7 @@ function vEscritorio(m) {
    ===================================================================== */
 let MFILT = "todas";
 function vSalon(m) {
+  try { limpiarMesasVacias(); } catch (e) {}
   const sls = salones(); if (SALON >= sls.length) SALON = 0;
   const s = sls[SALON]; let h = "";
   const rsv = reservasHoy();
@@ -10194,6 +10197,8 @@ function llevaTaper(o, i) {
   if (!o || i.cortesia) return false;   /* "sin taper" del plato o de sus guarniciones se aplica en aplicarTaper */
   if (!(o.canal === "recojo" || o.canal === "delivery" || i.llevar)) return false;
   const p = prodById(i.producto_id), tp = prodTaper(); if (tp && p && String(p.id) === String(tp.id)) return false;
+  /* lo que el Admin marcó en el plato (Productos → 🥡 Taper al llevar) manda sobre la lista */
+  const ct = String(p?.cobra_taper || ""); if (ct === "si") return true; if (ct === "no") return false;
   const cat = plain(p ? catNombre(p) : ""), excl = lista(taperExcl()).map(plain);
   return !excl.some(x => x && (palabraEn(cat, x) || palabraEn(plain(i.nombre), x)));
 }
@@ -12374,9 +12379,19 @@ function hitosOrden(o) {
   const paso = o.estadoPed === "en_camino" ? "camino" : h.listo ? "listo" : h.cocina ? "cocina" : "recibido";
   return { paso, hitos: { ...h } };
 }
+/* MESA SIN PLATOS = MESA LIBRE AL INSTANTE: el mozo entró, puso personas y salió sin pedir, o borró todos los platos.
+   (los platos que el mozo aún no manda a cocina viven en su celular y allí la mesa sigue avisando "FALTA MANDAR A COCINA") */
+function vaciaSalon(o) { return o.canal === "salon" && !(o.items || []).some(i => Number(i.cantidad) > 0) && !o.anticipos?.length && !o.pagado; }
+function limpiarMesasVacias() {
+  const v = DB.ordenes.filter(o => vaciaSalon(o) && o.id !== ORDEN?.id && Date.now() - new Date(o.creado || 0).getTime() > 5000);
+  if (!v.length) return false;
+  v.forEach(x => { if (x.pedidoId) { x.estadoPed = "cancelado"; try { encolarPedido(x, { motivo_anulacion: "Mesa sin platos" }); } catch (e) {} } });
+  DB.ordenes = DB.ordenes.filter(o => !v.includes(o)); saveNow(); return true;
+}
 function estadoParaMozos() {
+  try { limpiarMesasVacias(); } catch (e) {}
   const quien = o => [...new Set([o.mozo, o.tomadoPor, ...o.items.map(i => i.por)].filter(Boolean))].join(", ");
-  const mesas = DB.ordenes.filter(o => o.canal === "salon" && (o.items.length || o.anticipos?.length || DB.ordenes.filter(x => x.canal === "salon" && x.mesa === o.mesa).length === 1)).map(o => ({ mesa: o.mesa, orden: o.id, cuenta: o.cuenta || 1, propina: Number(o.propina || 0), mozo: quien(o), personas: o.personas || 0, items: itemsPub(o),
+  const mesas = DB.ordenes.filter(o => o.canal === "salon" && !vaciaSalon(o)).map(o => ({ mesa: o.mesa, orden: o.id, cuenta: o.cuenta || 1, propina: Number(o.propina || 0), mozo: quien(o), personas: o.personas || 0, items: itemsPub(o),
     total: totalOrden(o), desde: o.creado, precuenta: !!o.precuenta, pend: o.items.some(i => i.cantidad > (i.enviado || 0)), cli: { nombre: o.cliente?.nombre || "", tel: o.cliente?.tel || "", doc: o.cliente?.doc || "", dir: o.cliente?.dir || "", comp: o.cliente?.comp || "" }, listo: typeof ordenLista === "function" ? !!ordenLista(o.id) : false }));
   if (typeof OTRAS_MESAS !== "undefined") Object.values(OTRAS_MESAS).forEach(v => { if (mesas.some(m => m.mesa === v.mesa)) return; v.cuentas.forEach(c => mesas.push({ mesa: v.mesa, orden: "", cuenta: c.cuenta || 1, propina: 0, mozo: c.mozo || "", personas: c.personas || 0,
     items: (c.items || []).map(i => ({ k: "", n: i.n, q: i.q, p: i.q ? i.t / i.q : i.t, tot: i.t, ex: i.ex || "" })), total: c.total, desde: c.desde, precuenta: !!c.precuenta, pend: false, listo: !!c.listo, otraCaja: v.caja })); });
@@ -12979,7 +12994,7 @@ let VSAL = LS.get("otosan_vsal", "plano");
 
 /* ---------- estado de una mesa (mismo criterio que la vista en cuadros) ---------- */
 function estadoMesa(code, rsv) {
-  const os = DB.ordenes.filter(o => o.canal === "salon" && o.mesa === code && (o.items.length || o.anticipos?.length || o.id === ORDEN?.id));
+  const os = DB.ordenes.filter(o => o.canal === "salon" && o.mesa === code && (!vaciaSalon(o) || o.id === ORDEN?.id));
   const web = WEB.filter(p => p.tipo === "mesa" && norm(p.mesa) === norm(code) && esActivo(p) && !String(p.id).startsWith("POS-"));
   const rs = (rsv || reservasHoy()).find(r => r.mesa === code && !r.llego);
   const ot = !os.length && typeof OTRAS_MESAS !== "undefined" ? OTRAS_MESAS[code] : null;
