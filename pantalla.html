@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.0104";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.1252";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -12409,7 +12409,7 @@ function estadoParaMozos() {
   /* acompañamientos de cada plato tal como los ve la caja (así la app de mozos muestra los mismos) */
   const guar = {}; (CAT.productos || []).forEach(p => { const gs = guarnicionesDe(p); if (gs.length) guar[p.id] = gs.map(g => ({ id: g.id, n: g.nombre, p: Number(g.precio) || 0, ob: g.tipo === "Obligatoria" ? 1 : 0 })); });
   return { disp: dispPublicar(), guar, mesas, llevar, entregados, esperas: esperas_, salones: salones(), mesaCfg: CFG.mesaCfg || {}, agotados: DB.agotados.map(String), notas: lista(CFG.notas), notasR: (CAT.notasCocina || []).filter(m => m.activo !== false).map(m => ({ n: m.nombre, c: arrJ(m.categorias), p: arrJ(m.platos).map(String), x: arrJ(m.excluidos).map(String), o: m.orden || 0 })), comandas: DB.comandasIng.slice(-300), juntas: Object.fromEntries(DB.ordenes.filter(o => o.canal === "salon").flatMap(o => (o.juntas || []).map(c => [c, o.mesa]))), orden: { modo: typeof modoToma === "function" ? modoToma() : "admin", rank: typeof RANK !== "undefined" ? RANK.p || {} : {} },
-    caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), taperEx: taperExcl(), taperId: prodTaper()?.id ?? null, tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
+    caja: !!DB.caja.abierta, apertura: DB.caja.apertura || null, cajero: DB.caja.cajero || "", taper: precioTaper(), taperEx: taperExcl(), taperId: prodTaper()?.id ?? null, taperProd: Object.fromEntries((CAT.productos || []).filter(p => p.cobra_taper === "si" || p.cobra_taper === "no").map(p => [String(p.id), p.cobra_taper])), tarifa: typeof tarifaBase === "function" ? tarifaBase() : 5,
     yape: { qr: y.qrSolo || (typeof YAPE_QR_NUBE !== "undefined" ? YAPE_QR_NUBE : ""), numero: y.numero || "", titular: y.nombre || "" }, comercial: CFG.comercial || "Otosan Ichi",
     emisor: { razon: CFG.razon || "", ruc: CFG.ruc || "", direccion: CFG.direccion || "", telefono: CFG.telefono || "" } };   /* para que el celular imprima la precuenta directo */
 }
@@ -14235,7 +14235,7 @@ document.addEventListener("keydown", e => {
   DB.ventas = DB.ventas.filter(v => v.fecha > lim); DB.comps = DB.comps.filter(c => c.fecha > lim || c.estado === "PENDIENTE");
   DB.anulaciones = DB.anulaciones.filter(a => a.fecha > lim); DB.movs = DB.movs.filter(a => a.fecha > lim); DB.reservas = DB.reservas.filter(r => r.fecha > lim);
   $("#reloj").textContent = hora(); render();
-  if (!KIOSK) { cargarCatalogo(); cargarWeb(); cargarTienda(); setTimeout(cicloYape, 2000); setTimeout(sync, 1500); setInterval(() => cargarCatalogo(), 2 * 60000); window.addEventListener("focus", () => { if (Date.now() - (CAT.ts || 0) > 60000) cargarCatalogo(); }); qzConectar(); }
+  if (!KIOSK) { cargarCatalogo(); cargarWeb(); cargarTienda(); setTimeout(cicloYape, 2000); setTimeout(sync, 1500); setInterval(() => cargarCatalogo(), 20000);   /* solo pregunta "¿cambió la carta?" (1 fila): lo que cambie el Admin llega en ~20 s */ window.addEventListener("focus", () => { if (Date.now() - (CAT.ts || 0) > 60000) cargarCatalogo(); }); qzConectar(); }
 })();
 /* =====================================================================
    AJUSTE AUTOMÁTICO A CUALQUIER PANTALLA
