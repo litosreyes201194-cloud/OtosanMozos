@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.2353";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.27.0004";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -7149,6 +7149,7 @@ function notasDe(p) {
   return R.filter(m => aplicaA(m, p, cat)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map(m => m.nombre);
 }
 function modsDe(p) {
+  if (p && /gaseosa/i.test(p.nombre || "")) return [];   /* gaseosas: de fábrica, sin cambios a la receta */
   if (!p) return [];
   const cat = plain(catNombre(p));
   return (CAT.modificadores || []).filter(m => aplicaA(m, p, cat))
