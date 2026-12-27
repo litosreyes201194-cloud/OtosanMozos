@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.2011";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.2353";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -8463,10 +8463,11 @@ setInterval(() => { if (KIOSK) return; const L = DB.ordenes.length;
    (web + POS) y corrigiendo sus errores: % vs semana pasada con flecha coherente,
    sin tarjetas "S/-" y sin quedarse cargando.
    ===================================================================== */
-let ESC_R = "7d", ESCD = null, ESC_ERR = "", ESC_DE = "", ESC_A = "";
+let ESC_R = "rango", ESCD = null, ESC_ERR = "", ESC_DE = "", ESC_A = "";   /* solo rango de fechas (por defecto: hoy) */
 function rangoEsc() {
   const d = new Date(), f = n => hoy(new Date(Date.now() - n * 864e5));
   /* rango elegido con fechas: se compara con el mismo número de días justo antes */
+  if (ESC_R === "rango") { if (!ESC_DE) ESC_DE = hoy(); if (!ESC_A) ESC_A = hoy(); }
   if (ESC_R === "rango" && ESC_DE && ESC_A) { const a = ESC_DE <= ESC_A ? ESC_DE : ESC_A, b = ESC_DE <= ESC_A ? ESC_A : ESC_DE, n = Math.round((new Date(b) - new Date(a)) / 864e5) + 1, g = (x, k) => hoy(new Date(new Date(x + "T12:00:00-05:00").getTime() - k * 864e5));
     const fm = x => new Date(x + "T12:00:00-05:00").toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
     return { a, b, pa: g(a, n), pb: g(a, 1), lbl: a === b ? fm(a) : `${fm(a)} – ${fm(b)}`, plbl: `${n} día${n === 1 ? "" : "s"} anteriores` }; }
@@ -8489,7 +8490,7 @@ function datosEsc() {
   const R = rangoEsc(), M = new Map();
   (ESCD?.rows || []).forEach(p => { const st = String(p.estado || p.status || "").toLowerCase(); M.set(p.id, { id: p.id, f: p.created_at, anul: st === "cancelado" || st === "anulado", canal: p.tipo === "mesa" ? (String(p.id).startsWith("POS-") ? "Salones" : "Mesa QR") : p.tipo === "delivery" ? "Delivery" : String(p.id).startsWith("POS-") ? "Venta rápida / recojo" : "Recojo web",
     total: Number(p.total) || 0, items: (p.items || []).map(i => ({ n: i.n || i.nombre, q: Number(i.qty) || 1, t: (Number(i.p) || 0) * (Number(i.qty) || 1) })), pago: String(p.pago || ""), cli: p.cliente_telefono || p.cliente_nombre || "", mozo: p.mozo || "", personas: Number(p.personas) || 0 }); });
-  DB.ventas.forEach(v => { if (M.has(v.pedido_id)) { const x = M.get(v.pedido_id); x.mozo = x.mozo || v.mozo; x.pago = v.pagos.map(p => p.metodo + (p.detalle ? " " + p.detalle : "")).join("+"); x.personas = x.personas || v.personas; return; }
+  DB.ventas.forEach(v => { if (M.has(v.pedido_id)) { const x = M.get(v.pedido_id); if (v.estado === "PAGADA" && !x.anul) x.total = Number(v.total) || x.total; x.mozo = x.mozo || v.mozo; x.pago = v.pagos.map(p => p.metodo + (p.detalle ? " " + p.detalle : "")).join("+"); x.personas = x.personas || v.personas; return; }
     M.set(v.pedido_id || v.local_id, { id: v.pedido_id, f: v.fecha, anul: v.estado !== "PAGADA", canal: { salon: "Salones", rapida: "Venta rápida / recojo", recojo: "Venta rápida / recojo", delivery: "Delivery", web: "Recojo web" }[v.canal] || v.canal,
       total: v.total, items: v.items.map(i => ({ n: i.nombre, q: i.cantidad, t: i.total })), pago: v.pagos.map(p => p.metodo + (p.detalle ? " " + p.detalle : "")).join("+"), cli: v.tel || v.cliente, mozo: v.mozo, personas: v.personas }); });
   const all = [...M.values()], dentro = (x, a, b) => { const d = hoy(x.f); return d >= a && d <= b; };
@@ -8528,8 +8529,8 @@ function vEscritorio(m) {
    <div class="promo"><b style="font-size:20px">OTOSAN ICHI</b><span>Tu punto de venta propio, enlazado a la web de pedidos y al Admin: inventario con merma, reportes y SUNAT en un solo lugar.</span>
      <span style="font-size:12px;opacity:.8">Atajos: F2 buscar · F4 pedir · F9 pagar · Esc cerrar</span><img src="${esc(CFG.logo)}" alt=""></div></div>
   <div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0;flex:1">Resumen de ventas</h2>
-     <div class="seg" style="width:auto">${[["hoy", "Hoy"], ["7d", "7 días"], ["30d", "30 días"]].map(([k, l]) => `<button class="${ESC_R === k ? "act" : ""}" onclick="ESC_R='${k}';ESCD=null;render()">${l}</button>`).join("")}</div>
-     <div class="rgEsc ${ESC_R === "rango" ? "act" : ""}" title="Elige desde y hasta"><span>📅</span><input type="date" value="${ESC_DE || hoy(new Date(Date.now() - 6 * 864e5))}" max="${hoy()}" onchange="ESC_DE=this.value;ESC_A=ESC_A||hoy();ESC_R='rango';ESCD=null;render()"><span>→</span><input type="date" value="${ESC_A || hoy()}" max="${hoy()}" onchange="ESC_A=this.value;ESC_DE=ESC_DE||this.value;ESC_R='rango';ESCD=null;render()"></div>
+     <button class="btn sm" onclick="abrirCuadre()" title="Explica la diferencia entre la caja abierta y este resumen">🔍 ¿Cuadra con la caja?</button>
+     <div class="rgEsc act" title="Elige desde y hasta"><span>📅</span><input type="date" value="${ESC_DE || hoy()}" max="${hoy()}" onchange="ESC_DE=this.value;ESC_A=ESC_A||hoy();ESC_R='rango';ESCD=null;render()"><span>→</span><input type="date" value="${ESC_A || hoy()}" max="${hoy()}" onchange="ESC_A=this.value;ESC_DE=ESC_DE||this.value;ESC_R='rango';ESCD=null;render()"></div>
      <button class="btn sm" onclick="ESCD=null;cargarEsc()">↻</button></div>
    ${!ESCD ? `<p class="muted">Leyendo pedidos de Supabase…</p>` : !ESCD.ok ? `<div class="alert">No se pudieron leer los pedidos de Supabase${ESC_ERR ? " (" + esc(ESC_ERR) + ")" : ""}. Se muestran solo las ventas de esta caja.</div>` : ""}
    <div class="kpis">
@@ -8815,6 +8816,56 @@ function botonCaja() {
   return DB.caja.abierta
     ? `<button class="cajaBtn cerrar" onclick="cerrarCaja()" title="Cerrar el turno"><span class="cbI">${lock(false)}</span><span class="cbT"><b>Cerrar caja</b><small>Abierta desde ${hora(DB.caja.apertura)}${DB.caja.cajero ? " · " + esc(nomCorto(DB.caja.cajero)) : ""}</small></span></button>`
     : `<button class="cajaBtn abrir" onclick="abrirCaja()" title="Empezar el turno"><span class="cbI">${lock(true)}</span><span class="cbT"><b>Abrir caja</b><small>Empezar el turno</small></span></button>`;
+}
+
+/* =====================================================================
+   🔍 ¿Por qué no cuadran la CAJA (turno abierto) y el RESUMEN de ventas (día en Supabase)?
+   Lista pedido por pedido lo que está en uno y no en el otro, o con otro monto.
+   ===================================================================== */
+async function abrirCuadre() {
+  modal(`<h2>🔍 Caja vs. Resumen de ventas</h2><p class="muted">Comparando la caja con los pedidos de hoy en Supabase…</p>`, "lg");
+  const d = hoy(), desde = new Date(d + "T00:00:00-05:00").toISOString(), hasta = new Date(d + "T23:59:59.999-05:00").toISOString();
+  let rows = null, err = "";
+  try { rows = await sb(`/rest/v1/pedidos?select=id,created_at,estado,status,tipo,mesa,cliente_nombre,total,pago&created_at=gte.${encodeURIComponent(desde)}&created_at=lte.${encodeURIComponent(hasta)}&order=created_at.asc&limit=5000`); } catch (e) { err = e.message || String(e); }
+  const R = resumenCaja(), caja = new Map(); (R.lista || []).forEach(v => caja.set(String(v.pedido_id || v.local_id), v));
+  const loc = new Map(); DB.ventas.forEach(v => { if (v.pedido_id) loc.set(String(v.pedido_id), v); });
+  const anulado = p => /cancel|anul/.test(String(p.estado || p.status || "").toLowerCase());
+  const nomP = (p, v) => (p && p.tipo === "mesa" ? "Mesa " + (p.mesa || v?.mesa || "") : p && p.tipo === "delivery" ? "Delivery" : p && p.tipo === "recojo" ? "Recojo" : v ? ({ salon: "Mesa " + (v.mesa || ""), delivery: "Delivery", recojo: "Recojo", rapida: "Venta rápida", web: "Web" }[v.canal] || v.canal) : "Pedido") + ((p?.cliente_nombre || v?.cliente) ? " · " + (p?.cliente_nombre || v?.cliente) : "");
+  /* lo que suma el Resumen de HOY: pedidos no anulados de Supabase (con lo cobrado si la venta está aquí) + ventas de hoy que aún no subieron */
+  const dash = new Map();
+  (rows || []).forEach(p => { if (anulado(p)) return; const v = loc.get(String(p.id)); dash.set(String(p.id), { p, v, t: r2(v && v.estado === "PAGADA" ? Number(v.total) : Number(p.total) || 0) }); });
+  DB.ventas.forEach(v => { const k = String(v.pedido_id || v.local_id); if (dash.has(k) || v.estado !== "PAGADA" || hoy(v.fecha) !== d) return; if (v.pedido_id && (rows || []).some(p => String(p.id) === String(v.pedido_id))) return; dash.set(k, { p: null, v, t: r2(Number(v.total) || 0) }); });
+  const totCaja = r2(R.total), totDash = r2([...dash.values()].reduce((a, x) => a + x.t, 0)), dif = r2(totCaja - totDash);
+  const soloDash = [], soloCaja = [], distinto = [];
+  dash.forEach((x, k) => { const vc = caja.get(k); if (vc) { if (Math.abs(r2(vc.total) - x.t) > 0.009) distinto.push({ k, x, vc }); return; }
+    let por = "Aún sin cobrar (mesa abierta o pedido en curso)";
+    if (x.v && x.v.estado === "PAGADA") por = x.v.caja && x.v.caja !== CFG.caja ? `Cobrado en otra caja (${x.v.caja})` : new Date(x.v.fecha) < new Date(R.desde) ? "Cobrado hoy ANTES de abrir esta caja" : "Cobrado, pero fuera de este turno";
+    else if (x.p && /pendiente|confirmado|en_camino|preparando/.test(String(x.p.estado || x.p.status || "").toLowerCase())) por = x.p.tipo === "mesa" ? "Mesa abierta: aún sin cobrar" : "Pedido en curso: aún sin cobrar";
+    else if (x.p && String(x.p.id).startsWith("POS-")) por = "Cobrado en otra caja";
+    else if (x.p && x.p.tipo === "mesa") por = "Pedido del QR de mesa aún sin cobrar";
+    else if (x.p) por = "Pedido web/recojo aún sin cobrar aquí";
+    soloDash.push({ k, x, por }); });
+  caja.forEach((v, k) => { if (dash.has(k)) return; const p = (rows || []).find(r => String(r.id) === k);
+    soloCaja.push({ k, v, por: p && anulado(p) ? "En Supabase figura ANULADO" : hoy(v.fecha) !== d ? "Cobrado ayer (el turno empezó antes de medianoche)" : !rows ? "No se pudo leer Supabase" : "Todavía no subió a Supabase" }); });
+  const sum = (L, f) => r2(L.reduce((a, x) => a + f(x), 0));
+  const fila = (n, por, t, f) => `<tr><td>${esc(f ? hora(f) : "")}</td><td>${esc(n)}</td><td>${esc(por)}</td><td style="text-align:right"><b>${t > 0 ? "+" : ""}${S(t)}</b></td></tr>`;
+  /* Yapes que llegaron y no están en ningún cobro: aquí aparece quién yapeó de más */
+  const Y = (typeof yapesCaja === "function" ? yapesCaja() : []).filter(a => !esPruebaY(a) && !yapeUsado(a));
+  const tabla = (tit, L, pie) => L.length ? `<h3 style="margin:14px 0 4px">${tit}</h3><table><tr><th>Hora</th><th>Pedido</th><th>Motivo</th><th style="text-align:right">Efecto</th></tr>${L.join("")}</table>${pie || ""}` : "";
+  const explicado = r2(sum(soloCaja, x => Number(x.v.total)) - sum(soloDash, x => x.x.t) + sum(distinto, x => Number(x.vc.total) - x.x.t));
+  modal(`<h2>🔍 Caja vs. Resumen de ventas · hoy</h2>
+    ${err ? `<div class="alert">No se pudo leer Supabase (${esc(err)}). Solo se ve lo de esta caja.</div>` : ""}
+    <div class="grid g3"><div class="kp"><span class="t">Caja (desde ${esc(fechaHora(R.desde))})</span><b>${S(totCaja)}</b></div><div class="kp"><span class="t">Resumen de ventas (hoy)</span><b>${S(totDash)}</b></div>
+      <div class="kp"><span class="t">Diferencia</span><b style="color:${Math.abs(dif) < 0.01 ? "var(--ok)" : "var(--err)"}">${dif > 0 ? "+" : ""}${S(dif)}</b><span class="muted">${Math.abs(dif) < 0.01 ? "✓ cuadra" : "caja − resumen"}</span></div></div>
+    <p class="muted" style="margin:10px 0 0">La caja suma lo cobrado en <b>esta caja</b> desde que se abrió. El resumen suma los pedidos de <b>todo el día</b> en Supabase (todas las cajas, web y QR), aunque todavía no estén cobrados.</p>
+    ${tabla("➕ Está en la caja y no en el resumen", soloCaja.map(x => fila(nomP(null, x.v), x.por, Number(x.v.total), x.v.fecha)))}
+    ${tabla("➖ Está en el resumen y no en la caja", soloDash.map(x => fila(nomP(x.x.p, x.x.v), x.por, -x.x.t, x.x.p?.created_at || x.x.v?.fecha)))}
+    ${tabla("≠ Mismo pedido con otro monto", distinto.map(x => fila(nomP(x.x.p, x.vc), `Caja ${S(x.vc.total)} · Supabase ${S(x.x.p ? x.x.p.total : x.x.t)} (se agregó o quitó algo después de subirlo)`, r2(Number(x.vc.total) - x.x.t), x.vc.fecha)))}
+    ${Math.abs(dif) >= 0.01 ? `<p style="margin-top:10px"><b>Explicado: ${explicado > 0 ? "+" : ""}${S(explicado)}</b> de ${dif > 0 ? "+" : ""}${S(dif)}${Math.abs(explicado - dif) < 0.01 ? " ✓" : ` · falta ${S(r2(dif - explicado))} (pedidos de ayer en la caja o un pedido editado en Supabase)`}</p>` : ""}
+    ${Y.length ? `<h3 style="margin:14px 0 4px">📱 Yapes que llegaron y no están en ningún cobro (${S(sum(Y, a => Number(a.monto || 0)))})</h3>
+      <table><tr><th>Hora</th><th>Quién yapeó</th><th style="text-align:right">Monto</th></tr>${Y.map(a => `<tr><td>${hora(a.created_at)}</td><td>${esc(nombreY(a))}</td><td style="text-align:right"><b>${S(Number(a.monto || 0))}</b></td></tr>`).join("")}</table>
+      <p class="muted">Puede ser alguien que yapeó de más, un Yape cobrado "a mano" con otro monto o un pago aún sin registrar. Confírmalo en la app de Yape.</p>` : ""}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="cerrarModal()">Cerrar</button></div>`, "lg");
 }
 I.clock = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
 
@@ -12277,13 +12328,13 @@ function porMedio(R) {
 function vCajaAp(m) {
   if (!DB.caja.abierta) return vCajaApViejo(m);
   const R = resumenCaja(), M = porMedio(R), nomCanal = { salon: "Salones", rapida: "Venta rápida", delivery: "Delivery", recojo: "Recojo", web: "Web", espera: "Reserva en mesa" };
-  const Y = yapesCaja().filter(a => !esPruebaY(a)), yRec = r2(Y.reduce((a, x) => a + Number(x.monto || 0), 0)), yCob = cobrosYapeCaja(R), yDif = r2(yRec - yCob);
+  const Y = yapesCaja().filter(a => !esPruebaY(a)), Ysin = Y.filter(a => !yapeUsado(a)), yRec = r2(Y.reduce((a, x) => a + Number(x.monto || 0), 0)), yCob = cobrosYapeCaja(R), yDif = r2(yRec - yCob);
   const nTx = (R.lista || []).length, ticket = nTx ? r2(R.total / nTx) : 0, pe = R.pendientes.boletas + R.pendientes.facturas + R.pendientes.nc;
   const delAb = DB.ordenes.filter(o => o.canal === "delivery" && !o.entregado).length;
   cargarYapesCaja();
   const tile = ([k, ic, col]) => { const x = M[k] || { t: 0, n: 0, det: {} }; if (!x.n && !["Efectivo", "Tarjeta", "Yape"].includes(k)) return "";
     const extra = k === "Efectivo" ? `<div class="cm-x">En gaveta: <b>${S(R.efectivoEsperado)}</b></div>`
-      : k === "Yape" ? `<div class="cm-x">Llegó al celular: <b>${S(yRec)}</b> (${Y.length}) ${Math.abs(yDif) < 0.01 ? '<span class="chip ok">✓ cuadra</span>' : `<span class="chip ${yDif > 0 ? "w" : "e"}">${yDif > 0 ? "+" : ""}${S(yDif)}</span>`}</div>`
+      : k === "Yape" ? `<div class="cm-x">Llegó al celular: <b>${S(yRec)}</b> (${Y.length}) ${Math.abs(yDif) < 0.01 ? '<span class="chip ok">✓ cuadra</span>' : `<span class="chip ${yDif > 0 ? "w" : "e"}">${yDif > 0 ? "+" : ""}${S(yDif)}</span>`}</div>${Ysin.length ? `<div class="cm-x" style="color:#92400E">Sin usar en un cobro: ${Ysin.slice(0, 3).map(a => `<b>${esc(nombreY(a))}</b> ${S(Number(a.monto || 0))}`).join(" · ")}${Ysin.length > 3 ? ` · y ${Ysin.length - 3} más` : ""} <button class="btn sm" onclick="abrirCuadre()">🔍 Ver</button></div>` : ""}`
       : k === "Tarjeta" && Object.keys(x.det).length ? `<div class="cm-x">${Object.entries(x.det).map(([d, v]) => `${esc(d.replace(/^Tarjeta\s*·?\s*/i, "") || "Tarjeta")} ${S(v)}`).join(" · ")}</div>` : "";
     return `<div class="cm" style="--c:${col}"><div class="cm-h"><span class="cm-i">${ic}</span><span>${k}</span></div><b class="cm-t">${S(x.t)}</b><div class="cm-n"><b>${x.n}</b> ${x.n === 1 ? "cobro" : "cobros"}</div>${extra}</div>`; };
   m.innerHTML = `
@@ -14013,7 +14064,7 @@ function vAsistente(m) {
   if (!IA.datos && !IA.cargando) setTimeout(() => cargarIA(), 0);
   m.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h1 style="margin:0;flex:1">🤖 Asistente del negocio</h1>
       <div class="chips">${[[1, "Hoy"], [7, "7 días"], [30, "30 días"], [90, "90 días"]].map(([d, l]) => `<button class="${IA.dias === d ? "act" : ""}" onclick="IA.dias=${d};cargarIA(true)">${l}</button>`).join("")}</div>
-      <button class="btn" onclick="cargarIA(true)">↻ Actualizar</button></div>
+      <button class="btn" onclick="abrirCuadre()" title="Detalla de dónde sale la diferencia entre la caja y el resumen de ventas">🔍 ¿Por qué no cuadra la caja?</button><button class="btn" onclick="cargarIA(true)">↻ Actualizar</button></div>
     ${IA.err ? `<div class="alert warn">${esc(IA.err)}</div>` : ""}
     <div class="card iaBox">${IA.cargando ? `<p class="muted">Leyendo el historial de pedidos, tiempos y recetas…</p>` : IA.datos ? `
       <p class="muted" style="margin-top:0">Analicé <b>${IA.datos.ped.length}</b> pedidos de todas las plataformas, <b>${IA.datos.hist.length}</b> con tiempos por etapa y ${Object.keys(IA.datos.costos).length ? `<b>${Object.keys(IA.datos.costos).length}</b> recetas con costo` : "sin costos del Recetario"} (últimos ${IA.dias === 1 ? "1 día" : IA.dias + " días"}). Pregúntame lo que quieras o toca un tema:</p>
