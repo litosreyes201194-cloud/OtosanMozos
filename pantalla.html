@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.27.0004";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.27.1826";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -8396,6 +8396,9 @@ function nroExterno(id) {
 
 /* ===== PEDIDOS EN ESPERA (recojo / delivery): el cliente vuelve a llamar o demora en responder ===== */
 const enPausa = o => !!o.pausa && pendientesEnvio(o).length > 0;
+/* arriba, en amarillo: en espera a mano O con la cuenta ya enviada al cliente (recojo y delivery igual) */
+const enEsperaCli = o => enPausa(o) || (typeof esperandoCliente === "function" && esperandoCliente(o) && !!o.confEnviada);
+const desdeEspera = o => o.pausa || o.confEnviada || o.creado;
 function ponerEnEspera() {
   const o = ORDEN; if (!o) return;
   o.pausa = new Date().toISOString(); saveDB(); ORDEN = null;
@@ -8405,11 +8408,11 @@ function continuarPedido(id) { const o = DB.ordenes.find(x => x.id === id); if (
 function aceptoPausa(id) { const o = DB.ordenes.find(x => x.id === id); if (!o) return; delete o.pausa; ORDEN = o; saveDB(); aceptoPedir(); }
 function rechazoPausa(id) { const o = DB.ordenes.find(x => x.id === id); if (!o) return; ORDEN = o; noAcepto(); }
 function tarjetaPausa(o) {
-  const mn = mins(o.pausa), tot = totalOrden(o), pend = pendientesEnvio(o);
+  const mn = mins(desdeEspera(o)), tot = totalOrden(o), pend = pendientesEnvio(o);
   return `<div class="oc pau ${mn >= 10 ? "late" : ""}" data-q="${esc(plain([o.nro, o.cliente?.nombre, o.cliente?.tel].filter(Boolean).join(" ")))}">
     <h4><span>${esc(etiquetaOrden(o))}</span><span class="pauT">⏱ ${mn < 1 ? "recién" : mn + " min"}</span></h4>
-    <div class="muted">${MEDIOS[o.medio] ? MEDIOS[o.medio][1] + " " + MEDIOS[o.medio][0] : ""}${o.cliente?.tel ? " · 📞 " + esc(o.cliente.tel) : ""} · en espera desde ${hora(o.pausa)}</div>
-    ${o.confEnviada && new Date(o.confEnviada) >= new Date(o.pausa) - 600000 ? `<div class="alert ${mins(o.confEnviada) >= 15 ? "err" : "info"}" style="margin:6px 0">${waI()} Cuenta enviada al cliente hace <b>${mins(o.confEnviada) < 1 ? "un momento" : mins(o.confEnviada) + " min"}</b>. Esperando su respuesta…</div>` : ""}
+    <div class="muted">${MEDIOS[o.medio] ? MEDIOS[o.medio][1] + " " + MEDIOS[o.medio][0] : ""}${o.cliente?.tel ? " · 📞 " + esc(o.cliente.tel) : ""} · en espera desde ${hora(desdeEspera(o))}</div>
+    ${o.confEnviada && new Date(o.confEnviada) >= new Date(desdeEspera(o)) - 600000 ? `<div class="alert ${mins(o.confEnviada) >= 15 ? "err" : "info"}" style="margin:6px 0">${waI()} Cuenta enviada al cliente hace <b>${mins(o.confEnviada) < 1 ? "un momento" : mins(o.confEnviada) + " min"}</b>. Esperando su respuesta…</div>` : ""}
     <div class="pauIt">${pend.map(i => `<div><b>${i.cantidad - (i.enviado || 0)}×</b> ${esc(i.nombre)}${i.extras ? ` <span class="muted">(${esc(i.extras)})</span>` : ""}</div>`).join("")}</div>
     <div class="pauTot"><span>Total</span><b>${S(tot)}</b></div>
     <div class="row"><button class="btn sm" style="color:var(--err)" onclick="rechazoPausa('${o.id}')">✕ Rechazó</button>${o.cliente?.tel ? `<button class="btn sm g" onclick="cuentaPausa('${o.id}')">${waI()} ${o.confEnviada ? "Reenviar cuenta" : "Enviar cuenta al cliente"}</button>` : ""}<button class="btn sm" onclick="continuarPedido('${o.id}')">▶ Abrir</button><button class="btn sm p" onclick="aceptoPausa('${o.id}')">✅ Aceptó · a cocina</button></div></div>`;
@@ -8420,6 +8423,7 @@ if (!KIOSK) setInterval(() => { if (["recojo", "delivery"].includes(VIEW) && doc
 /* nota al pasar el mouse por un plato: quién lo pidió, a qué hora y en qué estado está */
 function estadoItem(i, o) {
   if (!i.enviado) return "⏳ Aún no se manda a cocina";
+  if ((i.servido || 0) >= i.cantidad) return `🍽️ Preparado y llevado${i.servidoPor ? " · " + nomCorto(i.servidoPor).split(" ")[0] : ""}${i.servidoAt ? " " + hora(i.servidoAt) : ""}`;
   const ids = kdsIdsDe(o), ts = kdsLeer().filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion" && (t.items || []).some(x => x.nombre === i.nombre));
   if (ts.length && ts.every(t => t.estado === "listo")) return "✅ Ya está servido";
   return "🔥 Está en cocina";
@@ -8446,7 +8450,7 @@ function cuentaPausa(id) {
 /* estado de atención que manda el ADMIN (Abrir ahora / Hoy no abrimos / Horario automático) */
 async function revisarTienda() {
   if (KIOSK) return; const t = await cargarTienda(true), el = document.getElementById("tiendaPill"); if (!el) return;
-  const m = t?.modo_manual || "auto";
+  let m = t?.modo_manual || "auto"; if (m !== "auto" && t?.modo_hasta && Date.now() > new Date(t.modo_hasta).getTime()) m = "auto";   /* lo manual dura solo hoy */
   if (m === "auto") { el.style.display = "none"; return; }
   el.style.display = ""; el.className = "pill " + (m === "cerrado_hoy" ? "off" : "ok");
   el.innerHTML = `<span class="dot"></span>${m === "cerrado_hoy" ? "Web cerrada hoy (Admin)" : "Web abierta (Admin)"}`;
@@ -8635,8 +8639,8 @@ function vLista(canal) {
   const m = $("#main"), conTabs = canal === "recojo" || canal === "delivery", TAB = conTabs ? TABL[canal] || "todos" : "todos";
   if (TAB === "entregados" || TAB === "rechazados") return vListaFilas(m, canal, TAB);
   const todos = DB.ordenes.filter(o => o.canal === canal && (TAB === "todos" || tabDe(o) === TAB)).sort((a, b) => new Date(a.recojo?.hora || a.creado) - new Date(b.recojo?.hora || b.creado));
-  const pau = todos.filter(enPausa).sort((a, b) => new Date(a.pausa) - new Date(b.pausa)), deben = todos.filter(o => o.entregado && !o.pagado && o.motoDebe),
-    os = todos.filter(o => !enPausa(o) && !(o.entregado && !o.pagado && o.motoDebe)).sort(ordenUrgencia);
+  const pau = todos.filter(enEsperaCli).sort((a, b) => new Date(desdeEspera(a)) - new Date(desdeEspera(b))), deben = todos.filter(o => o.entregado && !o.pagado && o.motoDebe),
+    os = todos.filter(o => !enEsperaCli(o) && !(o.entregado && !o.pagado && o.motoDebe)).sort(ordenUrgencia);
   const web = []; /* los pedidos de la página web solo se ven y se trabajan en "Pedidos web" */
   const titulo = { rapida: "Venta rápida", delivery: "Delivery", recojo: "Recojo en local" }[canal];
   const botones = canal === "rapida" ? `<button class="btn p" onclick="abrirRapida()">+ Nueva venta rápida</button>` : canal === "delivery" ? `<button class="btn p" onclick="modalDelivery()">+ Nuevo delivery</button>`
@@ -8895,7 +8899,7 @@ function vOrden(m) {
     return `<div class="it ${chk ? "ck" : ""}" ${tip ? `data-tip="${esc(tip)}"` : ""} ${mia ? `onclick="modalItem('${i.key}')"` : 'style="cursor:default;opacity:.85"'}>
       ${chk ? `<div onclick="event.stopPropagation()">${i.cantidad > (i.enviado || 0) ? `<input type="checkbox" ${i.hold ? "" : "checked"} onchange="ORDEN.items.find(x=>x.key==='${i.key}').hold=!this.checked;saveDB();render()" title="Enviar a cocina">` : ""}</div>` : ""}
       <div class="q" onclick="event.stopPropagation()">${mia ? `<button onclick="cant('${i.key}',1)">+</button><span>${i.cantidad}</span><button onclick="cant('${i.key}',-1)">−</button>` : `<span>${i.cantidad}</span>`}</div>
-      <div><div class="nm">${todas ? `<span class="tag ar">C${c.cuenta || 1}</span> ` : ""}${pos ? `<span class="tag ar">P${pos}</span> ` : ""}${esc(i.nombre)}${i.enviado ? `<span class="tag env">✓${i.enviado < i.cantidad ? " " + i.enviado : ""}</span>` : ""}${i.cortesia ? '<span class="tag ct">CORTESÍA</span>' : ""}</div>
+      <div><div class="nm">${todas ? `<span class="tag ar">C${c.cuenta || 1}</span> ` : ""}${pos ? `<span class="tag ar">P${pos}</span> ` : ""}${esc(i.nombre)}${i.enviado ? `<span class="tag env">✓${i.enviado < i.cantidad ? " " + i.enviado : ""}</span>` : ""}${(i.servido || 0) >= i.cantidad ? `<span class="tag srv" title="El mozo lo marcó como preparado y llevado">🍽️ Servido</span>` : ""}${i.cortesia ? '<span class="tag ct">CORTESÍA</span>' : ""}</div>
         ${i.extras ? (() => { const d = desglose(i); return d.conPrecio ? `<div class="dsg"><span>S/ ${d.base.toFixed(2)} c/u</span>${d.ex.filter(x => !x.mod).map(x => `<span class="nt">+ ${x.q * i.cantidad > 1 ? x.q * i.cantidad + "× " : ""}${esc(x.n)}${x.pu ? ` · S/ ${x.pu.toFixed(2)} c/u` : " · gratis"}</span>`).join("")}</div>` : `<span class="nt">${esc(i.extras)}</span>`; })() : ""}${i.nota ? `<span class="nt" style="background:#fff3df;color:#b45309">${esc(i.nota)}</span>` : ""}
         ${i.llevar ? '<div class="lv">🥡 Para llevar</div>' : ""}</div>
       <div class="pr">${i.desc ? `<s>${lineBase(i).toFixed(2)}</s>` : ""}S/ ${lineTot(i).toFixed(2)}</div></div>`; };
@@ -10129,7 +10133,9 @@ async function guardarClienteSB(c, silencio) {
   guardarCliente(c);
   if (!c._verificado && c.doc && !(DB.docCache || {})[String(c.doc).replace(/\D/g, "")]?.oficial) setTimeout(() => verificarDocCliente({ ...c, _verificado: true }), 1500);
   if (!navigator.onLine) { if (!silencio) toast("Sin internet: el cliente quedó guardado en esta caja"); return; }
-  if (!c.id) { const ex = (CLIS_SB || []).map(cliNorm).find(x => (c.tel && telN(x.tel) === telN(c.tel)) || (c.doc && x.doc === c.doc)); if (ex?.id) c.id = ex.id; }
+  if (!c.id) { const ex = (CLIS_SB || []).map(cliNorm).find(x => (c.doc && String(x.doc || "").replace(/\D/g, "") === String(c.doc).replace(/\D/g, "")) || (c.tel && telN(x.tel) === telN(c.tel))); if (ex?.id) c.id = ex.id; }
+  /* un DNI/RUC = un solo cliente: si no está en la lista de esta caja, se pregunta a Supabase antes de crear otro */
+  if (!c.id && c.doc && SES) { try { const dd = String(c.doc).replace(/\D/g, ""); const ex = await sb(`/rest/v1/clientes?select=id&documento=eq.${dd}&limit=1`); if (ex?.[0]?.id) c.id = ex[0].id; } catch (e) {} }
   if (typeof MZT === "function" && MZT()) {
     try { const row = await rpcM("cli_guardar", { p_c: { nombre: c.nombre || "", tel: c.tel || "", dir: c.dir || "", doc: c.doc || "", email: c.email || "", ref: c.ref || "", ...(c.dirx ? { dirx: c.dirx } : {}), ...(c.dirBorrar ? { dir_borrar: c.dirBorrar } : {}) } });
       if (row?.id) c.id = row.id; CLIS_SB = CLIS_SB || []; const k = CLIS_SB.findIndex(x => String(x.id) === String(c.id)); if (row) { if (k >= 0) CLIS_SB[k] = row; else CLIS_SB.unshift(row); }
@@ -11554,12 +11560,14 @@ async function consultarDoc(d, forzar) {
   if (d.length === 11 && !rucValido(d)) throw new Error("RUC inválido: el dígito verificador no coincide. Revísalo con el cliente.");
   DB.docCache = DB.docCache || {};
   const c = DB.docCache[d];
-  /* solo se reutiliza lo que vino de RENIEC/SUNAT (30 días) */
-  if (!forzar && c && c.oficial !== false && !c.deBase && Date.now() - c.fecha < 30 * 86400000) { corregirClientesDoc(d, nomOficial(c), c.direccion); return c; }
+  /* PRIMERO lo que ya se conoce (no gasta consultas de Decolecta): lo consultado antes en esta caja y la base de clientes.
+     Solo si es un cliente nuevo (o se pulsa ↻ Actualizar) se pregunta a RENIEC/SUNAT. */
+  if (!forzar && c && Date.now() - c.fecha < 30 * 86400000) return c;
+  if (!forzar) { const b = clienteDeBase(d); if (b) { b.fuente = "Clientes (Supabase)"; return b; } }
   const deBase = msg => { const b = clienteDeBase(d); if (b) { b.aviso = msg; toast("⚠️ " + msg + ": se usa el nombre guardado (" + b.nombre + "), NO verificado.", 6000); return b; } return null; };
   if (!navigator.onLine) { const b = deBase("Sin internet"); if (b) return b; throw new Error("Sin internet: escribe los datos a mano."); }
   let r;
-  try { r = await sb(`/functions/v1/${CFG.docFn}`, { method: "POST", body: { tipo: d.length === 11 ? "ruc" : "dni", numero: d } }); }
+  try { r = await sb(`/functions/v1/${CFG.docFn}`, { method: "POST", body: { tipo: d.length === 11 ? "ruc" : "dni", numero: d, ...(forzar ? { forzar: true } : {}) } }); }
   catch (err) {
     const t = String(err.message || "");
     if (/requested function|function was not found/i.test(t) || (err.status === 404 && !/RUC|DNI/.test(t))) { const b = deBase("Falta instalar la consulta RENIEC/SUNAT"); if (b) return b; throw new Error("Falta instalar la función consulta-doc en Supabase. Escribe los datos a mano."); }
@@ -11567,10 +11575,10 @@ async function consultarDoc(d, forzar) {
     throw new Error((d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI") + ". Revisa el número o escríbelo a mano.");
   }
   if (!r || r.error || !(r.razon_social || r.nombre)) throw new Error((d.length === 11 ? "SUNAT no encontró ese RUC" : "RENIEC no encontró ese DNI") + ".");
-  const s = { ...r, tipo: d.length === 11 ? "ruc" : "dni", numero: d, fecha: Date.now(), oficial: true };
+  const s = { ...r, tipo: d.length === 11 ? "ruc" : "dni", numero: d, fecha: Date.now(), oficial: !r.de_base };
   if (s.direccion && s.direccion.trim() === "-") s.direccion = "";
   DB.docCache[d] = s;
-  corregirClientesDoc(d, nomOficial(s), s.direccion);
+  if (!r.de_base) corregirClientesDoc(d, nomOficial(s), s.direccion);   /* solo lo que viene de RENIEC/SUNAT corrige nombres */
   const ks = Object.keys(DB.docCache); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete DB.docCache[k]);
   saveDB(); return s;
 }
@@ -12697,10 +12705,10 @@ async function procesarEvento(e) {
       i.servido = i.cantidad; i.servidoPor = e.mozo || ""; i.servidoAt = new Date().toISOString();
       const ids = kdsIdsDe(o), L = kdsLeer(), nb = plain(i.nombre);
       L.filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion" && t.estado === "pendiente").forEach(t => {
-        (t.items || []).forEach(l => { if (plain(l.nombre) === nb) l.ok = true; });
+        (t.items || []).forEach(l => { const ln = plain(l.nombre); if (ln === nb || ln.startsWith(nb) || nb.startsWith(ln)) l.ok = true; });
         if ((t.items || []).every(l => l.ok)) { t.estado = "listo"; t.listo = new Date().toISOString(); t.porMozo = e.mozo || ""; } });
       LS.set("oto_pos_kds", L); saveNow(); render();
-      toast(`🍽️ ${e.mozo || "Mozo"}: ${i.cantidad} × ${i.nombre} preparado y llevado (${etiquetaOrden(o)})`, 4000); return { ok: true };
+      avisoServido(e.mozo || "Mozo", i.cantidad, i.nombre, etiquetaOrden(o)); return { ok: true };
     }
     case "item_anular": {
       const i = o && o.items.find(x => x.key === d.key); if (!i) return falla("Ese plato ya no está en la cuenta");
@@ -13011,6 +13019,21 @@ function soloPrincipal(que) {
     <p class="muted">Tómalo en la caja del piso 1 o desde la app de mozos (Llevar / Delivery): llega directo a la principal.</p>
     <div class="row"><button class="btn p" onclick="cerrarModal()">Entendido</button></div>`);
   return true;
+}
+
+/* 🍽️ aviso destacado (rojo) cuando un mozo marca un plato como preparado y llevado */
+function estiloServ() {
+  if (!document.getElementById("estServ")) { const st = document.createElement("style"); st.id = "estServ";
+    st.textContent = `.toast.serv{background:linear-gradient(135deg,#B91C1C,#7F1D1D);color:#fff;border:1.5px solid #FCA5A5;box-shadow:0 12px 34px rgba(127,29,29,.45);padding:12px 18px;border-radius:14px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:min(560px,92vw)}
+      .toast.serv .ic{font-size:26px;line-height:1}.toast.serv b{font-weight:800}.toast.serv .lug{background:#fff;color:#991B1B;border-radius:8px;padding:3px 9px;font-weight:900;white-space:nowrap}.toast.serv small{display:block;opacity:.85;font-size:12px}
+      .tag.srv{background:#DCFCE7;color:#166534;border:1px solid #86EFAC}`;
+    document.head.appendChild(st); } }
+estiloServ();
+function avisoServido(mozo, cant, nombre, lugar) {
+  estiloServ(); $$(".toast").forEach(x => x.remove());
+  const t = document.createElement("div"); t.className = "toast serv";
+  t.innerHTML = `<span class="ic">🍽️</span><span><small>${esc(mozo)} marcó como servido</small><b>${esc(cant)} × ${esc(nombre)}</b></span><span class="lug">${esc(lugar)}</span>`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
 }
 /* =====================================================================
    🗺️ PLANO DEL SALÓN (V4.s): las mesas dibujadas como están en el local
