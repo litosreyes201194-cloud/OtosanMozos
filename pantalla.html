@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.1654";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.26.2011";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6703,7 +6703,7 @@ function navegadorImprimir(bloques, opt = {}) {
     f.style.cssText = `position:fixed;left:-10000px;top:0;width:${opt.a4 ? "210mm" : "80mm"};height:2000px;border:0;background:#fff`;
     document.body.appendChild(f);
     const d = f.contentDocument;
-    d.open(); d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>&#8203;</title><style>${css}</style><style>html,body{margin:0;padding:0;background:#fff;height:auto;overflow:visible;display:block}#print{display:block!important}</style><style id="pg"></style></head><body><div id="print">${html}</div></body></html>`); d.close();
+    d.open(); d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${opt.titulo ? esc(opt.titulo) : "&#8203;"}</title><style>${css}</style><style>html,body{margin:0;padding:0;background:#fff;height:auto;overflow:visible;display:block}#print{display:block!important}</style><style id="pg"></style></head><body><div id="print">${html}</div></body></html>`); d.close();
     const listo = () => {
       let pg;
       if (opt.a4) pg = "@page{size:A4;margin:12mm}";
@@ -7005,6 +7005,8 @@ const clientePor = (k, v) => v ? DB.clientes.find(c => c[k] === v) : null;
    ===================================================================== */
 const nuevoPedidoId = () => "POS-" + String(Date.now()).slice(-7) + String(Math.floor(10 + Math.random() * 90));
 const TIPO_PED = { espera: "mesa", salon: "mesa", rapida: "recojo", delivery: "delivery", recojo: "recojo" };
+/* recojo "Listo para recojo" → la web lo muestra en su paso propio (se guarda como en_camino, valor que ya acepta la tabla) */
+function estPedWeb(o) { const e = o.estadoPed || "confirmado"; return (o.canal === "recojo" && o.listo && e === "confirmado") ? "en_camino" : e; }
 function pedidoDesdeOrden(o, extra = {}) {
   const items = o.items.map(i => ({ id: i.producto_id || "", n: i.nombre, p: r2(lineTot(i) / i.cantidad), qty: i.cantidad, extras: i.extras || "", obs: [i.nota, i.llevar ? "PARA LLEVAR" : "", i.cortesia ? "CORTESÍA: " + (i.cortesiaMotivo || "") : ""].filter(Boolean).join(" · ") }));
   const sub = r2(items.reduce((a, i) => a + i.p * i.qty, 0)), del = envioCaja(o);
@@ -7012,7 +7014,7 @@ function pedidoDesdeOrden(o, extra = {}) {
   const vias = { whatsapp: " · pedido por WhatsApp", llamada: " · pedido por llamada", persona: " · pedido en el local" };
   return Object.assign({
     ...(o.tiempoMin ? { tiempo_estimado: o.tiempoMin } : {}),
-    id: o.pedidoId, created_at: o.creado, estado: o.estadoPed || "confirmado", status: o.estadoPed || "confirmado", tipo: TIPO_PED[o.canal], mesa: o.canal === "salon" ? o.mesa : null,
+    id: o.pedidoId, created_at: o.creado, estado: estPedWeb(o), status: estPedWeb(o), tipo: TIPO_PED[o.canal], mesa: o.canal === "salon" ? o.mesa : null,
     cliente_nombre: o.cliente?.nombre || (o.canal === "salon" ? "Mesa " + o.mesa : "Cliente en local"), cliente_telefono: o.cliente?.tel || "", cliente_email: null,
     direccion: o.canal === "delivery" ? (o.cliente?.dir || "") : o.canal === "salon" ? "Salón — Mesa " + o.mesa : o.canal === "espera" ? "Salón — en espera (sin mesa)" : "Recojo en Jr. San Martín 916, Huaraz",
     referencia: ref + (o.cliente?.refCasa ? " · Casa: " + o.cliente.refCasa : "") + (vias[o.medio] || ""), mapa_url: o.canal === "delivery" ? (mapaLink(o.cliente) || null) : null, items, subtotal: sub, costo_delivery: del, total: r2(sub + del),
@@ -9381,7 +9383,24 @@ function enviarMail() {
 }
 
 /* PDF: abre la ventana de impresión con el ticket → "Guardar como PDF" */
-function pdfComp(id) { const c = DB.comps.find(x => x.local_id === id); if (c) { toast("Elige “Guardar como PDF” en la ventana de impresión (hoja A4)"); navegadorImprimir([docA4(c)], { a4: true }); } }
+/* 📄 PDF del comprobante: se guarda con su número (B001-00004893.pdf) en la carpeta que se eligió UNA sola vez en esta PC */
+async function pdfComp(id) {
+  const c = DB.comps.find(x => x.local_id === id); if (!c) return;
+  const nombre = nombreArchivo(c.numero || "comprobante") + ".pdf";
+  let b = null; try { b = await pdfComprobante(c); } catch (e) { console.warn("pdf", e); }
+  if (b) {
+    if (carpetaSoportada()) {
+      if (!CARPETA) { toast("📁 Elige UNA vez la carpeta donde se guardarán los PDF en esta PC (ej. RECIBOS ELECTRONICOS)", 6000); await carpetaElegir(); }
+      else if (!CARPETA_OK) await carpetaPermiso();
+      if (CARPETA && CARPETA_OK && await carpetaEscribir([], nombre, b)) return toast(`✅ ${nombre} guardado en «${CARPETA.name}»`, 4000);
+    }
+    const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    return toast(`⬇ ${nombre} descargado`);
+  }
+  /* sin la librería de PDF: ventana de impresión, ya con el número como nombre del archivo */
+  const t0 = document.title; document.title = c.numero || t0; setTimeout(() => { document.title = t0; }, 60000);
+  toast("Elige “Guardar como PDF” en la ventana de impresión (hoja A4)"); navegadorImprimir([docA4(c)], { a4: true, titulo: c.numero });
+}
 /* Comprobante en hoja A4 (solo para el PDF que se envía al cliente) */
 function docA4(c) {
   const nom = { boleta: "BOLETA DE VENTA ELECTRÓNICA", factura: "FACTURA ELECTRÓNICA", nota_credito: "NOTA DE CRÉDITO ELECTRÓNICA", nota_venta: "NOTA DE VENTA" }[c.tipo], esNV = c.tipo === "nota_venta", qr = esNV ? "" : qrDataURL(c.cadena_qr);
@@ -11979,6 +11998,7 @@ function vHistorial(m) {
 
 async function descargarPDF(id) {
   const c = DB.comps.find(x => x.local_id === id); if (!c) return;
+  return pdfComp(id);
   if (typeof pdfComprobante === "function") {
     try { const b = await pdfComprobante(c); if (b) { const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = `${c.numero}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return; } } catch (e) { console.warn(e); }
   }
