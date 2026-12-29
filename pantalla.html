@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.0005";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.0047";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -231,7 +231,16 @@ td{padding:9px 8px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
 .kds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .kt{background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 4px #0001}
 .kt .kh{padding:9px 12px;color:#fff;display:flex;justify-content:space-between;font-weight:800;background:var(--ok)}
-.kt.y .kh{background:var(--warn)}.kt.r .kh{background:var(--err)}.kt.an .kh{background:#111}
+.kt.y .kh{background:var(--warn)}.kt.r .kh{background:var(--err)}.kt.an .kh{background:#111}.kt.an .kh{background:#B91C1C}.kt.tieneAn{box-shadow:0 0 0 3px #FCA5A5}
+.cqHoras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}.cqHoras>div{background:#F1F5F9;border-radius:12px;padding:8px 12px}.cqHoras small{display:block;color:#64748B;font-size:12px}.cqHoras b{font-size:16px}.cqHoras span{display:block;font-size:12px;color:#475569}
+.cqVenta{background:linear-gradient(135deg,#ECFDF5,#D1FAE5);border:2px solid #34D399;border-radius:14px;padding:10px 14px;margin-bottom:10px}.cqVenta small{display:block;font-weight:800;color:#065F46;letter-spacing:.04em}.cqVenta>b{font-size:30px;color:#065F46}.cqVenta span b{font-size:inherit}.cqL b,.cqDebe b{white-space:nowrap}.cqVenta span{display:block;font-size:13px;color:#065F46;margin-top:2px}.cqVenta .cqNo{color:#92400E;margin-top:6px}
+.cqT{margin:12px 0 6px;font-size:16px}.cqT small{color:#64748B;font-weight:600;font-size:12px}
+.cqMs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.cqM{border:1.5px solid #E2E8F0;border-radius:14px;padding:8px 12px;background:#fff}.cqMh{font-size:16px;margin-bottom:4px}
+.cqL{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:3px 0;border-bottom:1px dashed #EEF2F7}.cqL span{color:#334155}.cqL.men b,.cqL.men span{color:#B91C1C}.cqL.mas b{color:#15803D}.cqL.warn{background:#FEF3C7;border-radius:6px;padding:3px 6px}.cqL.warn span,.cqL.warn b{color:#92400E;font-weight:800}.cqL.info span,.cqL.info b{color:#64748B;font-size:12px}
+.cqDebe{display:flex;justify-content:space-between;margin-top:6px;padding:7px 8px;background:#111827;color:#fff;border-radius:10px}.cqDebe b{font-size:17px;color:#FDE68A}
+.cqY{border:2px solid #A855F7;background:#FAF5FF;border-radius:14px;padding:10px 12px;margin-top:10px}.cqY>small{display:block;color:#6B21A8;margin:2px 0 6px}.cqYr{border-top:1px solid #E9D5FF;padding:7px 0}.cqYr.ok>div:first-child::after{content:" ✓ explicado";color:#15803D;font-weight:800}.cqYr .chips{margin:4px 0}.cqYr .chips button{font-size:12px;padding:4px 9px}.cqYr input{font-size:13px;padding:6px 8px}
+.kAn{color:#B91C1C}.kAn s{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#DC2626;opacity:.75}.kAn b{background:#DC2626;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;margin-left:4px}
+.kAnP{background:#FEE2E2;color:#B91C1C;border-radius:6px;padding:0 6px;font-size:12px;font-weight:800}.kAnM{color:#B91C1C!important;font-weight:700}
 .kt .kb{padding:10px 12px;flex:1}.kt .kb div{font-size:16px;font-weight:700;padding:3px 0}.kt .kb small{display:block;color:var(--err);font-weight:700;font-size:12.5px;padding-left:20px}
 .kt button{padding:12px;background:var(--okc);color:var(--ok);font-weight:800;font-size:15px}
 body.dark .kdsw{background:#111827}body.dark .kt{background:#1f2937;color:#f3f4f6}
@@ -252,6 +261,10 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:6px 12px;border-radius:16px;background:var(--azc);color:var(--az2);font-weight:700;font-size:12px}
 .chips button.act{background:var(--az);color:#fff}
 .err{color:var(--err);font-size:12.5px;margin-top:6px;min-height:15px;font-weight:600}.okm{color:var(--ok);font-size:12.5px;margin-top:6px;font-weight:600}
+.toast.t-del,.toast.t-call,.toast.t-new,.toast.t-ok{display:flex;flex-direction:column;gap:3px;padding:10px 18px 11px;border-radius:14px;font-weight:600;font-size:15px;border-left:7px solid #0003;animation:tIn .25s ease-out}
+.toast.t-del{background:linear-gradient(135deg,#DC2626,#991B1B)}.toast.t-new{background:linear-gradient(135deg,#2563EB,#1E3A8A)}.toast.t-ok{background:linear-gradient(135deg,#16A34A,#166534)}.toast.t-call{background:linear-gradient(135deg,#F59E0B,#B45309)}
+.toast .tTag{font-size:10.5px;letter-spacing:.08em;font-weight:800;opacity:.85}.toast .tPill{background:#fff;color:#111;border-radius:7px;padding:0 7px;font-weight:800;margin:0 2px}
+@keyframes tIn{from{transform:translate(-50%,14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:12px 20px;border-radius:10px;z-index:99;font-size:14px;box-shadow:0 8px 24px #0005;max-width:90vw}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.pinpad button{padding:16px;border-radius:10px;background:#eef1f6;font-size:22px;font-weight:700}
 .svgc{width:100%;height:190px}
@@ -6329,7 +6342,19 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast("⚠️ Memoria del navegador llena: cierra caja y sincroniza"); } }
 };
-function toast(m, ms = 2900) { $$(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+/* avisos de abajo con color según lo que pasó: 🔴 eliminado/anulado/error · 🔵 pedido nuevo · 🟢 movido/listo/cobrado · 🟠 llamado/espera */
+const TOAST_TIPOS = [["del", "ELIMINADO / ANULADO", /🗑|❌|✖|🚫|anul|elimin|rechaz|no se pudo|error|incorrect|vetad|⛔|sin conexi|no hay|falla/i],
+  ["call", "AVISO", /📣|⏳|llamando|espera|ocupado|⚠️|falta|revisa|elige|escribe/i], ["new", "PEDIDO NUEVO", /plato\(s\) de|📱|📲|pidió|nuevo pedido|comanda|🧾|envió|pedido por qr/i],
+  ["ok", "LISTO", /⇄|⧉|movi[óo]|unid[ao]|✅|listo|guardad|💾|corregid|cobr[óo]|💰|🪑|sent[óo]|actualiz|liberad|💳/i]];
+function toast(m, ms = 2900) {
+  if (typeof ms !== "number") ms = 2900;
+  $$(".toast:not(.serv)").forEach(x => x.remove());
+  const txt = String(m ?? ""), tp = TOAST_TIPOS.find(x => x[2].test(txt)), t = document.createElement("div");
+  t.className = "toast" + (tp ? " t-" + tp[0] : "");
+  const html = esc(txt).replace(/(Mesa\s+[A-Z]?\d+[\w-]*|\bM\d{2}\b|\b[DR]-\d{3}\b|\bPV-\d{4}\b)/g, '<b class="tPill">$1</b>');
+  t.innerHTML = tp ? `<span class="tTag">${tp[1]}</span><span class="tMsg">${html}</span>` : html;
+  document.body.appendChild(t); setTimeout(() => t.remove(), Math.max(ms, tp && tp[0] === "del" ? 4200 : ms));
+}
 
 /* ---------------- configuración ---------------- */
 const MODO_URL = (new URLSearchParams(location.search).get("modo") || "cliente"), DISPLAY = MODO_URL === "cliente", KIOSK = MODO_URL === "cocina" || DISPLAY;
@@ -7103,6 +7128,9 @@ async function sync() {
           if (r?.errores?.length) toast("⚠️ Táperes: " + r.errores[0], "w"); }
         else if (j.tipo === "liberacion") { try { if (SES) await sb("/rest/v1/mesas_liberadas", { method: "POST", body: { id: j.id, fecha: j.data.fecha, mesa: j.data.mesa, motivo: j.data.motivo, datos: j.data }, headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } }); else await rpcM("pos_liberacion", { p_data: j.data }); }
           catch (e) { if (/mesas_liberadas|pos_liberacion|404|PGRST|does not exist/i.test(e.message)) { j.error = "Falta ejecutar mesas_liberadas.sql en Supabase"; DB.colaV.push(DB.colaV.shift()); saveDB(); break; } throw e; } }
+        else if (j.tipo === "cierre") {   /* apertura y cierre de caja → Admin (caja_cierres.sql) */
+          try { if (SES) await sb("/rest/v1/caja_cierres?on_conflict=id", { method: "POST", body: j.data, headers: { Prefer: "resolution=merge-duplicates,return=minimal" } }); else await rpcM("pos_cierre", { p_data: j.data }); }
+          catch (e) { if (/caja_cierres|pos_cierre|404|PGRST|does not exist/i.test(e.message)) { j.error = "Falta ejecutar caja_cierres.sql en Supabase"; DB.colaV.push(DB.colaV.shift()); saveDB(); break; } throw e; } }
         else if (j.tipo === "pedido") await upsertPedido(j.data);
         else if (j.tipo === "patch") await patchPedido(j.id, j.data);
         else if (j.tipo === "descontar") { const r = await sb("/rest/v1/rpc/rec_descontar_pedido", { method: "POST", body: { p_pedido: String(j.id) } }); if (r?.faltantes?.length) toast("⚠️ Inventario: no alcanzó el stock de " + r.faltantes.map(x => x.nombre).join(", ")); }
@@ -7360,12 +7388,31 @@ const kdsLeer = () => LS.get("oto_pos_kds", []);
 /* comandas de cocina de una orden: las suyas y las de la mesa de donde se movieron sus platos */
 const kdsIdsDe = (o, id) => [id || o?.id, ...((o && o.kdsIds) || [])].filter(Boolean);
 function kdsAgregar(t) { const L = kdsLeer(); L.push({ id: "K-" + uid(), hora: new Date().toISOString(), estado: "pendiente", ...t }); LS.set("oto_pos_kds", L.filter(x => x.estado === "pendiente" || mins(x.hora) < 720).slice(-300)); }
+/* un plato anulado (por el mozo o la caja) se TACHA en la comanda de cocina donde salió.
+   Devuelve cuántos encontró; lo que no se encuentre (comanda ya borrada) sale como comanda de anulación aparte. */
+function kdsTachar(o, nombre, cant, motivo) {
+  if (!o || !(cant > 0)) return 0;
+  const ids = kdsIdsDe(o, o.id), L = kdsLeer(), nb = plain(nombre); let falta = cant;
+  const ts = L.filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion").sort((a, b) => (a.estado === "pendiente" ? 0 : 1) - (b.estado === "pendiente" ? 0 : 1) || String(b.hora).localeCompare(String(a.hora)));
+  for (const t of ts) {
+    for (const l of (t.items || [])) { if (falta <= 0) break; const ln = plain(l.nombre); if (!(ln === nb || ln.startsWith(nb) || nb.startsWith(ln))) continue;
+      const libre = (Number(l.cantidad) || 1) - (l.an || 0); if (libre <= 0) continue; const q = Math.min(libre, falta); l.an = (l.an || 0) + q; l.anMot = l.anMot && motivo && l.anMot.indexOf(motivo) < 0 ? l.anMot + " · " + motivo : motivo || l.anMot || ""; falta -= q; t.cambio = new Date().toISOString(); if (t.estado === "listo") { t.estado = "pendiente"; t.reabierto = true; } }
+    if ((t.items || []).some(l => l.an) && (t.items || []).every(l => (l.an || 0) >= (Number(l.cantidad) || 1))) t.todoAnulado = true;
+    if (falta <= 0) break;
+  }
+  LS.set("oto_pos_kds", L); return cant - falta;
+}
+/* tacha y, si no encontró la comanda, deja la comanda de anulación aparte */
+function kdsAnular(o, area, its) {
+  const rest = its.map(x => ({ ...x, cantidad: x.cantidad - kdsTachar(o, x.nombre, x.cantidad, x.motivo) })).filter(x => x.cantidad > 0);
+  if (rest.length) kdsAgregar({ ordenId: o.id, etiqueta: etiquetaOrden(o), area, tipo: "anulacion", items: rest });
+}
 function kdsMarcar(id, estado) { const L = kdsLeer(); const t = L.find(x => x.id === id); if (t) { t.estado = estado; t.listo = new Date().toISOString(); } LS.set("oto_pos_kds", L); render(); }
 /* LISTO = cocina no tiene nada pendiente de esa orden y todo lo pedido ya se envió.
    (Las comandas despachadas se borran de la pantalla de cocina a las 12 h: por eso no basta con buscarlas) */
 const ordenLista = id => {
   const o = DB.ordenes.find(x => x.id === id), ids = kdsIdsDe(o, id);
-  const ts = kdsLeer().filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion");
+  const ts = kdsLeer().filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion" && !t.todoAnulado);
   if (ts.some(t => t.estado !== "listo")) return false;
   if (o && o.items.some(i => (i.enviado || 0) < i.cantidad)) return false;
   return ts.length > 0 || !!(o && o.items.length && o.items.some(i => (i.enviado || 0) > 0));
@@ -9590,7 +9637,9 @@ function abrirCaja(next) {
     } else if (!caj && CAT.empleados.length) return toast("Elige el cajero responsable del turno");
     abrirConCajero(caj, cajId, V);
   };
-  function abrirConCajero(caj, cajId, V, via) { CFG.ultCajero = caj; saveCfg(); DB.caja = { abierta: true, cajero: caj, cajero_id: cajId || "", autorizo: via || "", apertura: new Date().toISOString(), monto_inicial: V.monto, yape_inicial: V.yape, turno: V.turno, usuario: SES?.user?.email || "" }; saveNow(); cerrarModal(); render(); if (typeof next === "function") next(); }
+  function abrirConCajero(caj, cajId, V, via) { CFG.ultCajero = caj; saveCfg(); DB.caja = { abierta: true, sesion: "S-" + uid(), cajero: caj, cajero_id: cajId || "", autorizo: via || "", apertura: new Date().toISOString(), monto_inicial: V.monto, yape_inicial: V.yape, turno: V.turno, usuario: SES?.user?.email || "" }; saveNow();
+    registrarSesionCaja({ id: DB.caja.sesion, caja: CFG.caja, cajero: caj, turno: V.turno, apertura: DB.caja.apertura, estado: "abierta", datos: { monto_inicial: V.monto, yape_inicial: V.yape, autorizo: via || "" } });
+    cerrarModal(); render(); if (typeof next === "function") next(); }
 }
 /* lo pagado a motorizados externos (no entra a caja): total y por empresa */
 function extDe(ventas) {
@@ -9706,24 +9755,32 @@ async function cerrarCaja() {
   const R = resumenCaja();
   const pint = cont => {
     const YE = yapeEsperado(R); YE.esperado = r2(YE.esperado + (R.yapeMov || 0));
-    modal(`<h3>Cerrar caja <button onclick="cerrarModal()">${ico("x")}</button></h3>${fila("💵 Efectivo esperado en gaveta", S(R.efectivoEsperado))}${fila("📱 Yape esperado en la cuenta", S(YE.esperado), "color:#742284")}
-      <p class="muted" style="font-size:12px;margin:2px 0 8px">Yape: inicial ${S(YE.inicial)} + llegó en el turno ${S(YE.llego)} (${YE.n} yape${YE.n === 1 ? "" : "s"}).</p>
-      ${R.yapeMov ? `<p class="muted" style="font-size:12px;margin:-4px 0 8px">Ya se restó ${S(-R.yapeMov)} pagado por Yape a motorizados externos.</p>` : ""}
+    const Q = cuadreCaja(R), cEf = Q.C.find(c => c.k === "Efectivo"), cY = Q.C.find(c => c.k === "Yape");
+    if (cY) YE.esperado = cY.debe;
+    modal(`<h3>🔒 Cerrar caja <button onclick="cerrarModal()">${ico("x")}</button></h3>${cuadreHtml(R, Q, true)}
       ${R.tarjetasTotal ? `<div class="cardPOS"><b>💳 Cierre del POS de tarjetas: ${S(R.tarjetasTotal)}</b><div>${Object.entries(R.tarjetas).filter(([, v]) => v).map(([k, v]) => `<span>${esc(k)}<b>${S(v)}</b></span>`).join("")}</div><small>El reporte de cierre del POS debe marcar estos montos.</small></div>` : ""}
-      ${R.externos.n ? `<div class="alert info" style="margin:4px 0 10px">🛵 <b>Pagado a motorizados externos: ${S(R.externos.total)}</b> en ${R.externos.n} delivery(s) — ${R.externos.por.map(([k, v]) => `${esc(k)}: ${S(v.t)} (${v.n})`).join(" · ")}. No entra a la caja.${Object.keys(R.motoMedio || {}).length ? `<br>💸 <b>Lo que el local les pagó:</b> ${Object.entries(R.motoMedio).map(([k, v]) => `${esc(k)} ${S(v)}`).join(" · ")} (ya descontado de cada medio).` : ""}</div>` : ""}
-      ${R.llama.n || R.llama.saldo ? `<div class="alert info llAl" style="margin:4px 0 10px">🟠 <b>LLAMAFOOD: diferencia separada ${S(R.llama.dif)}</b>${R.llama.n ? ` en ${R.llama.n} pedido(s) (pagó ${S(R.llama.pagado)}, platos ${S(R.llama.platos)})` : ""}${Object.keys(R.llama.por).length ? " — " + Object.entries(R.llama.por).map(([k, v]) => `${esc(k)}: ${S(v)}`).join(" · ") : ""}. No entra a caja.<br>Acumulado por devolver: <b>${S(R.llama.saldo)}</b>${R.llama.saldo >= LLAMA_TOPE() ? " ⚠️ toca devolver" : ""}</div>` : ""}
-      <label>Efectivo contado</label><input id="ccC" type="number" step="0.1" value="${cont ?? ""}" oninput="$('#ccDf').textContent=S(+this.value-${R.efectivoEsperado})"><p class="muted">Diferencia: <b id="ccDf">${cont != null ? S(cont - R.efectivoEsperado) : "—"}</b> · <a href="#" onclick="ccGuardaTmp();cerrarModal();arqueo('cierre');return false">${DB.caja.arqueoDet ? "Ver / corregir arqueo" : "Hacer arqueo"}</a>${DB.caja.arqueoDet ? `<br><small>${esc(detTxt(DB.caja.arqueoDet))}</small>` : ""}</p>
-      <label>📱 Saldo que muestra la app de Yape ahora</label><input id="ccY" type="number" step="0.1" placeholder="${YE.esperado.toFixed(2)}" value="${DB.caja.yapeTmp ?? ""}" oninput="$('#ccYd').textContent=this.value===''?'—':S(+this.value-${YE.esperado})"><p class="muted">Diferencia Yape: <b id="ccYd">${DB.caja.yapeTmp != null && DB.caja.yapeTmp !== "" ? S(+DB.caja.yapeTmp - YE.esperado) : "—"}</b></p>
+      ${R.externos.n ? `<p class="muted" style="font-size:12.5px;margin:6px 0">🛵 Motorizados externos: ${S(R.externos.total)} en ${R.externos.n} delivery(s) — ${R.externos.por.map(([k, v]) => `${esc(k)}: ${S(v.t)} (${v.n})`).join(" · ")}.</p>` : ""}
+      ${R.llama.saldo ? `<p class="muted" style="font-size:12.5px;margin:6px 0">🟠 LLAMAFOOD: acumulado por devolver <b>${S(R.llama.saldo)}</b>${R.llama.saldo >= LLAMA_TOPE() ? " ⚠️ toca devolver" : ""}.</p>` : ""}
+      <h4 class="cqT">Ahora cuenta <small>y escribe lo que hay de verdad</small></h4>
+      <label>💵 Efectivo contado en la gaveta <small class="muted">(debe haber ${S(R.efectivoEsperado)})</small></label><input id="ccC" type="number" step="0.1" value="${cont ?? ""}" oninput="$('#ccDf').textContent=S(+this.value-${R.efectivoEsperado})"><p class="muted">Diferencia: <b id="ccDf">${cont != null ? S(cont - R.efectivoEsperado) : "—"}</b> · <a href="#" onclick="ccGuardaTmp();cerrarModal();arqueo('cierre');return false">${DB.caja.arqueoDet ? "Ver / corregir arqueo" : "Hacer arqueo"}</a>${DB.caja.arqueoDet ? `<br><small>${esc(detTxt(DB.caja.arqueoDet))}</small>` : ""}</p>
+      <label>📱 Saldo que muestra la app de Yape ahora <small class="muted">(debe haber ${S(YE.esperado)})</small></label><input id="ccY" type="number" step="0.1" placeholder="${YE.esperado.toFixed(2)}" value="${DB.caja.yapeTmp ?? ""}" oninput="$('#ccYd').textContent=this.value===''?'—':S(+this.value-${YE.esperado})"><p class="muted">Diferencia Yape: <b id="ccYd">${DB.caja.yapeTmp != null && DB.caja.yapeTmp !== "" ? S(+DB.caja.yapeTmp - YE.esperado) : "—"}</b></p>
       <label>Efectivo que se deja para el siguiente turno</label><input id="ccL" type="number" step="0.1" value="${DB.caja.fondoTot ?? 100}">
       <p class="muted" style="margin-top:4px"><a href="#" onclick="ccGuardaTmp();cerrarModal();arqueo('fondo');return false">💵 ${DB.caja.fondoDet ? "Ver / corregir billetes y monedas que se dejan" : "Contar billetes y monedas que se dejan"}</a>${DB.caja.fondoDet ? `<br><small>${esc(detTxt(DB.caja.fondoDet))} = <b>${S(detTot(DB.caja.fondoDet))}</b></small>` : ""}</p>
       <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn" id="ccNo">Cerrar sin imprimir</button><button class="btn r" id="ccOk">Cerrar caja e imprimir (Z)</button></div>`);
     window.ccGuardaTmp = () => { DB.caja.yapeTmp = $("#ccY").value; const c = $("#ccC").value; if (c !== "" && !DB.caja.arqueoDet) DB.caja.contado = Number(c); saveNow(); };
+    window.__cqRepintar = () => { ccGuardaTmp(); const y = document.querySelector("#modalRoot .modal, #modalRoot > div")?.scrollTop || 0; pint(DB.caja.contado); const b = document.querySelector("#modalRoot .modal, #modalRoot > div"); if (b) b.scrollTop = y; };
     $("#ccNo").onclick = () => { window.__cierreSinImp = true; $("#ccOk").click(); };
     $("#ccOk").onclick = () => {
       const imp = !window.__cierreSinImp; window.__cierreSinImp = false;
       const c = Number($("#ccC").value || 0);
       DB.cierres.push({ local_id: "K-" + uid(), caja: CFG.caja, apertura: DB.caja.apertura, cierre: new Date().toISOString(), turno: DB.caja.turno, usuario: DB.caja.usuario, cajero: DB.caja.cajero || "", monto_inicial: R.monto_inicial, efectivo_esperado: R.efectivoEsperado, efectivo_contado: c, diferencia: r2(c - R.efectivoEsperado), dejado: Number($("#ccL").value || 0), yape_inicial: YE.inicial, yape_llego: YE.llego, yape_esperado: YE.esperado, yape_contado: $("#ccY").value === "" ? null : Number($("#ccY").value), yape_dejado: $("#ccY").value === "" ? YE.esperado : Number($("#ccY").value), resumen: { ...R, lista: undefined }, yape: (() => { const L = yapesCaja().filter(a => !esPruebaY(a)), rec = r2(L.reduce((a, x) => a + Number(x.monto || 0), 0)), cob = cobrosYapeCaja(R); return { recibidos: L.length, recibido: rec, cobrado: cob, diferencia: r2(rec - cob), sinUsar: L.filter(a => !yapeUsado(a)).map(a => ({ id: a.id, monto: a.monto, de: nombreY(a), hora: a.created_at })) }; })() });
-      { const k = DB.cierres[DB.cierres.length - 1]; k.arqueo_det = DB.caja.arqueoDet || null; k.dejado_det = DB.caja.fondoDet && detTot(DB.caja.fondoDet) === k.dejado ? DB.caja.fondoDet : null; R.fondoDet = k.dejado_det; R.dejado = k.dejado; R.arqueoDet = k.arqueo_det; }
+      { const k = DB.cierres[DB.cierres.length - 1]; k.arqueo_det = DB.caja.arqueoDet || null; k.dejado_det = DB.caja.fondoDet && detTot(DB.caja.fondoDet) === k.dejado ? DB.caja.fondoDet : null; R.fondoDet = k.dejado_det; R.dejado = k.dejado; R.arqueoDet = k.arqueo_det;
+        /* cuadre sol a sol + yapes explicados: queda en el cierre y va al Admin */
+        k.venta_local = Q.ventaLocal; k.envios_moto = Q.envEnVenta; k.no_venta = Q.noVenta; k.yapes_justificados = Object.entries(Q.J).map(([id, j]) => ({ id, ...j })); k.yapes_sin_explicar = Q.sinExp > 0 ? Q.sinExp : 0;
+        k.cuadre = Q.C.map(c => ({ medio: c.k, inicial: c.inicial, ventas: c.ventas, n: c.nVentas, lineas: c.lineas, debe: c.debe }));
+        registrarSesionCaja({ id: DB.caja.sesion || k.local_id, caja: CFG.caja, cajero: k.cajero, turno: k.turno, apertura: k.apertura, cierre: k.cierre, estado: "cerrada", venta_local: k.venta_local, vendido: R.total,
+          efectivo_esperado: k.efectivo_esperado, efectivo_contado: k.efectivo_contado, diferencia: k.diferencia, yape_esperado: k.yape_esperado, yape_contado: k.yape_contado, dejado: k.dejado,
+          datos: { gastos: (R.movimientos || []).filter(m => m.tipo === "egreso" && !m.auto).map(m => ({ motivo: m.motivo || "Gasto", monto: m.monto, medio: m.medio || "Efectivo", fecha: m.fecha })), cuadre: k.cuadre, yapes_justificados: k.yapes_justificados, yapes_sin_explicar: k.yapes_sin_explicar, no_venta: k.no_venta, envios_moto: k.envios_moto, metodos: R.metodos, ventas: R.ventas, anuladas: R.anuladas, tarjetas: R.tarjetas, llamafood: R.llama, externos: R.externos, boletas: R.boletas, facturas: R.facturas, nv: R.nv, monto_inicial: R.monto_inicial, yape_inicial: R.yape_inicial } }); }
       DB.cierres[DB.cierres.length - 1].pedidos = DB.pedHist || []; DB.pedHist = []; DB.nro = 0; DB.nroFecha = ""; DB.nroExt = {};
       DB.agotados.forEach(id => DB.colaV.push({ tipo: "agotado", id, valor: false })); DB.agotados = [];
       DB.caja = { abierta: false }; saveNow(); cerrarModal();
@@ -9784,18 +9841,20 @@ const kdsMain = e => String(e || "").replace(/^N°\s*\d+\s*·\s*/, "");
 function vCocina(m) {
   const L = kdsLeer(), ars = [...new Set([...areasAdmin().map(a => a.nombre), ...L.map(t => t.area)])], f = t => !KAREA || t.area === KAREA;
   const pend = L.filter(t => t.estado === "pendiente" && f(t)).sort((a, b) => a.hora.localeCompare(b.hora)), listos = L.filter(t => t.estado === "listo" && f(t) && mins(t.listo || t.hora) < 720).sort((a, b) => (b.listo || "").localeCompare(a.listo || ""));
-  const tarjeta = t => { const mn = mins(t.hora), c = t.tipo === "anulacion" ? "an" : mn >= 20 ? "r" : mn >= 10 ? "y" : "";
-    return `<div class="kt ${c}"><div class="kh"><span class="kMain">${esc(kdsMain(t.etiqueta))}</span><span>${t.tipo === "anulacion" ? "ANULADO" : mn + " min"}</span></div>${kdsNro(t.etiqueta) ? `<div class="kNro">${esc(kdsNro(t.etiqueta))}</div>` : ""}
+  const tarjeta = t => { const mn = mins(t.hora), anT = t.tipo === "anulacion" || t.todoAnulado, c = anT ? "an" : mn >= 20 ? "r" : mn >= 10 ? "y" : "";
+    return `<div class="kt ${c}${(t.items || []).some(i => i.an) ? " tieneAn" : ""}"><div class="kh"><span class="kMain">${esc(kdsMain(t.etiqueta))}</span><span>${anT ? "ANULADO" : mn + " min"}</span></div>${kdsNro(t.etiqueta) ? `<div class="kNro">${esc(kdsNro(t.etiqueta))}</div>` : ""}
       <div class="kb"><div class="muted" style="font-size:12px;font-weight:600">${esc(t.area)} · ${hora(t.hora)}${t.mozo ? " · " + esc(t.mozo) : ""}</div>
-      ${t.items.map(i => `<div${i.ok ? ' style="text-decoration:line-through;opacity:.55" title="El mozo lo marcó como preparado"' : ""}>${t.tipo === "anulacion" ? "❌ " : i.ok ? "✅ " : ""}${i.cantidad} × ${esc(i.nombre)}</div>${i.nota ? `<small>» ${esc(i.nota)}</small>` : ""}${i.motivo ? `<small>${esc(i.motivo)}</small>` : ""}`).join("")}</div>
+      ${t.items.map(i => { const an = Math.min(Number(i.an) || 0, Number(i.cantidad) || 0), vivo = (Number(i.cantidad) || 0) - an;
+        if (an && !vivo) return `<div class="kAn"><s>${i.cantidad} × ${esc(i.nombre)}</s> <b>ANULADO</b></div>${i.anMot ? `<small class="kAnM">✖ ${esc(i.anMot)}</small>` : ""}`;
+        return `<div${i.ok ? ' style="text-decoration:line-through;opacity:.55" title="El mozo lo marcó como preparado"' : ""}>${t.tipo === "anulacion" ? "❌ " : i.ok ? "✅ " : ""}${vivo} × ${esc(i.nombre)}${an ? ` <span class="kAnP">✖ ${an} anulado${an > 1 ? "s" : ""}</span>` : ""}</div>${i.nota ? `<small>» ${esc(i.nota)}</small>` : ""}${i.motivo ? `<small>${esc(i.motivo)}</small>` : ""}${an && i.anMot ? `<small class="kAnM">✖ ${esc(i.anMot)}</small>` : ""}`; }).join("")}</div>
       ${t.mozo && t.tipo !== "anulacion" ? `<button class="kcall" onclick="modalLlamar({mozo:'${js(String(t.mozo).split(",")[0].trim())}',motivo:'Pedido listo',mesa:'${js(String(t.etiqueta || "").replace(/^N°\d+\s*·\s*/, "").split(" · ")[0])}',de:'cocina'})">📣 Llamar a ${esc(nomCorto(String(t.mozo).split(",")[0]))}</button>` : ""}
-      ${KTAB === "prep" ? `<button onclick="kdsMarcar('${t.id}','listo')">${t.tipo === "anulacion" ? "Visto ✓" : KDIRECTO ? "DESPACHAR ✓" : "LISTO ✓"}</button>` : `<button style="background:#eef1f6;color:#374151" onclick="kdsMarcar('${t.id}','pendiente')">↩ Regresar a preparación</button>`}</div>`; };
+      ${KTAB === "prep" ? `<button onclick="kdsMarcar('${t.id}','listo')">${t.tipo === "anulacion" || t.todoAnulado ? "Visto ✓" : KDIRECTO ? "DESPACHAR ✓" : "LISTO ✓"}</button>` : `<button style="background:#eef1f6;color:#374151" onclick="kdsMarcar('${t.id}','pendiente')">↩ Regresar a preparación</button>`}</div>`; };
   let body;
   if (KTAB === "agot") {
     const ag = CAT.productos.filter(p => agotado(p) || p.activo === false);
     body = ag.length ? `<div class="card"><table><tr><th>Producto</th><th>Categoría</th><th></th></tr>${ag.map(p => `<tr><td><b>${esc(p.nombre)}</b></td><td class="muted">${esc(catNombre(p))}</td><td>${agotado(p) ? `<button class="btn sm g" onclick="marcarAgotado(prodById('${js(p.id)}'),false)">Reactivar</button>` : '<span class="muted">Oculto desde el Admin</span>'}</td></tr>`).join("")}</table></div>` : `<div class="card">${vacio("No hay productos agotados")}</div>`;
   } else if (KMODO === "platos" && KTAB === "prep") {
-    const agg = {}; pend.filter(t => t.tipo !== "anulacion").forEach(t => t.items.forEach(i => { const k = i.nombre + (i.nota ? " » " + i.nota : ""); agg[k] = agg[k] || { q: 0, mesas: [] }; agg[k].q += Number(i.cantidad) || 0; agg[k].mesas.push(t.etiqueta); }));
+    const agg = {}; pend.filter(t => t.tipo !== "anulacion" && !t.todoAnulado).forEach(t => t.items.forEach(i => { const q = (Number(i.cantidad) || 0) - (Number(i.an) || 0); if (q <= 0 || i.ok) return; const k = i.nombre + (i.nota ? " » " + i.nota : ""); agg[k] = agg[k] || { q: 0, mesas: [] }; agg[k].q += q; agg[k].mesas.push(t.etiqueta); }));
     body = Object.keys(agg).length ? `<div class="card"><table><tr><th style="width:70px">Cant.</th><th>Plato</th><th>Para</th></tr>${Object.entries(agg).sort((a, b) => b[1].q - a[1].q).map(([k, x]) => `<tr><td style="font-size:22px;font-weight:800;color:var(--az2)">${x.q}</td><td style="font-size:16px;font-weight:700">${esc(k)}</td><td class="muted">${esc([...new Set(x.mesas)].join(", "))}</td></tr>`).join("")}</table></div>` : `<div class="card">${vacio("Sin platos en preparación 🎉")}</div>`;
   } else {
     const arr = KTAB === "prep" ? pend : listos.slice(0, 40);
@@ -10077,7 +10136,7 @@ function pintarClientes() {
   CLIS_VIS = todosClientes().map(c => [pun(c), c]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || (a[1].nombre || "~").localeCompare(b[1].nombre || "~")).map(x => x[1]).slice(0, 60);
   $("#clL").innerHTML = CLIS_VIS.map((c, k) => `<div class="clrow" onclick="elegirCliente(${k})"><span class="ci">${ico("clientes", 22)}</span><div style="flex:1;min-width:0"><div class="cn">${esc(c.nombre || "----")}</div>
       <div class="cd2">${c.doc ? (c.doc.length === 11 ? "RUC" : "DNI") + esc(c.doc) : "<i>Sin documento</i>"}${c.tel ? " · 💬 " + esc(c.tel) : ""}</div></div><button class="ced" onclick="event.stopPropagation();formCliente(CLIS_VIS[${k}])">✎ Editar</button></div>`).join("")
-    || `<div class="empty" style="padding:20px">${ico("clientes", 50)}<span>No se encontró “${esc($("#clQ")?.value || "")}”.</span><button class="btn p" onclick="formCliente({nombre:/\\d/.test($('#clQ').value)?'':$('#clQ').value,tel:/^\\d{9}$/.test($('#clQ').value.trim())?$('#clQ').value.trim():''})">+ Crear nuevo cliente</button></div>`;
+    || `<div class="empty" style="padding:20px">${ico("clientes", 50)}<span>No se encontró “${esc($("#clQ")?.value || "")}”.</span><button class="btn p" onclick="formCliente(cliDeTexto($('#clQ').value))">+ Crear nuevo cliente${(() => { const x = cliDeTexto($("#clQ")?.value); return x.doc ? (x.doc.length === 11 ? " con RUC " : " con DNI ") + esc(x.doc) : x.tel ? " con celular " + esc(x.tel) : ""; })()}</button></div>`;
 }
 function elegirCliente(k) {
   const c = { ...CLIS_VIS[k] }, L = dirsDe(c);
@@ -10091,11 +10150,20 @@ function elegirCliente(k) {
   }
   usarCliente(c);
 }
+/* lo escrito en el buscador pasa al nuevo cliente: 8 cifras = DNI, 11 = RUC, 9 empezando con 9 = celular, letras = nombre */
+function cliDeTexto(q) {
+  const s = String(q || "").trim(), d = s.replace(/[\s.\-]/g, "");
+  if (/^\d{11}$/.test(d)) return { doc: d, autoBuscar: true };
+  if (/^\d{8}$/.test(d)) return { doc: d, autoBuscar: true };
+  if (/^(\+?51)?9\d{8}$/.test(d)) return { tel: d.slice(-9) };
+  if (/[a-záéíóúñ]/i.test(s)) return { nombre: s };
+  return {};
+}
 function modalCliente(crear) {
   if (crear) return formCliente(crear === true ? { ...(ORDEN?.cliente || {}) } : crear);
   modal(`<div class="clhd"><h3 style="margin:0">${ico("clientes", 26)} Selecciona un cliente</h3><button onclick="if(CLI_CB&&NV){CLI_CB=null;NV.pint()}else cerrarModal()">${ico("x", 24)}</button></div>
     <div class="clbar"><div class="srch"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#9ca3af;stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="clQ" placeholder="Buscar por nombre, DNI/RUC o celular" oninput="pintarClientes()"></div>
-      <button class="btn p" style="padding:14px 20px;font-size:15px" onclick="formCliente({})">${ico("clientes")} Crear nuevo cliente</button></div>
+      <button class="btn p" style="padding:14px 20px;font-size:15px" onclick="formCliente(cliDeTexto($('#clQ').value))">${ico("clientes")} Crear nuevo cliente</button></div>
     <div id="clL" class="cllist"></div><div class="clft"><button onclick="if(CLI_CB&&NV){CLI_CB=null;NV.pint()}else cerrarModal()">${ico("x", 22)}<span>Cancelar</span></button></div>`, "w cl");
   pintarClientes(); cargarClientesSB(); setTimeout(() => $("#clQ")?.focus(), 30);
 }
@@ -10176,7 +10244,10 @@ function formCliente(c0) {
   };
   if (del) NV.pint = () => { leer(); NV.cli = c; pint(); };
   window.CL_SETC = x => { Object.assign(c, x); if (x.doc) td = String(x.doc).length === 11 ? "ruc" : "dni"; };
-  pint();
+  delete c.autoBuscar; pint();
+  /* vino del buscador con DNI o RUC: se busca el nombre de una vez (primero en la base de clientes) */
+  if (c0 && c0.autoBuscar && c.doc) setTimeout(() => { try { CLT("buscar"); } catch (e) {} }, 60);
+  else if (c0 && c0.tel) setTimeout(() => { try { cliExiste(c.tel); } catch (e) {} }, 60);
 }
 /* guarda en Supabase (tabla clientes). Si la tabla no tiene alguna columna, reintenta solo con las básicas. */
 async function guardarClienteSB(c, silencio) {
@@ -10779,7 +10850,7 @@ async function liberarMesa() {
     const falta = env.filter(x => (x.i.enviado || 0) > prep[x.i.key]);
     if (falta.length) { const it = falta.map(({ i }) => ({ cantidad: (i.enviado || 0) - prep[i.key], nombre: i.nombre, motivo: "Mesa liberada" }));
       const area = areaDe(falta[0].i.nombre, falta[0].i.producto_id);
-      try { kdsAgregar({ ordenId: ORDEN.id, etiqueta: etiquetaOrden(ORDEN), area, tipo: "anulacion", items: it }); imprimir([{ printer: impParaArea(area), doc: docComanda({ etiqueta: etiquetaOrden(ORDEN), id: ORDEN.pedidoId, mozo: ORDEN.mozo }, it, area, "anulacion"), que: "Mesa liberada " + mesa, tipo: "comanda" }]); } catch (e) {} }
+      try { kdsAnular(ORDEN, area, it); imprimir([{ printer: impParaArea(area), doc: docComanda({ etiqueta: etiquetaOrden(ORDEN), id: ORDEN.pedidoId, mozo: ORDEN.mozo }, it, area, "anulacion"), que: "Mesa liberada " + mesa, tipo: "comanda" }]); } catch (e) {} }
     DB.ordenes = DB.ordenes.filter(x => !ctas.includes(x)); saveNow(); sync(); cerrarModal(); VERTODAS = false; ORDEN = null;
     toast(`🔓 Mesa ${mesa} liberada · ${mot}${reg.preparados ? ` · ${reg.preparados} plato(s) preparados descontados del inventario` : ""}`, 6000); ir("salon");
   };
@@ -12400,7 +12471,7 @@ function vCajaAp(m) {
   m.innerHTML = `
   <div class="cx-top">
     <div class="cx-h">
-      <div class="cx-c"><div class="cx-caja">${esc(String(CFG.caja || "Caja").toUpperCase())}</div><div class="cx-l">TOTAL VENDIDO</div><div class="cx-tot">${S(R.total)}</div>
+      <div class="cx-c"><div class="cx-caja">${esc(String(CFG.caja || "Caja").toUpperCase())}</div><div class="cx-l">VENTA DEL LOCAL</div><div class="cx-tot">${S(cuadreCaja(R).ventaLocal)}</div>${cuadreCaja(R).envEnVenta ? `<div class="cx-meta"><span>Cobrado ${S(R.total)} − envíos de motorizados externos ${S(cuadreCaja(R).envEnVenta)}</span></div>` : ""}
         <div class="cx-meta"><span><i class="dot ok"></i>Apertura: 💵 ${S(R.monto_inicial)} · 📱 Yape ${S(R.yape_inicial || 0)}</span><span>📅 ${fechaHora(R.desde)}</span><span>👤 ${esc(DB.caja.cajero || (DB.caja.usuario || "—").split("@")[0])}</span></div>
         <span class="cx-turno">TURNO ${esc(String(DB.caja.turno || "DÍA").toUpperCase())}</span>
         <div class="cx-btns"><button class="btn o" onclick="arqueo()">🧮 Arqueo de caja</button><button class="btn o" onclick="paloteo()">🖨️ Imprimir paloteo</button><button class="btn o" onclick="imprimir([{printer:impParaComp('boleta'),doc:docCierre(resumenCaja(),DB.caja.contado||0,false),que:'Reporte X',tipo:'caja'}])">📄 Reporte X</button></div></div>
@@ -12774,7 +12845,7 @@ async function procesarEvento(e) {
       if (env) {
         DB.anulaciones.push({ fecha: new Date().toISOString(), etiqueta: etiquetaOrden(o), mozo: e.mozo || o.mozo || "", nombre: i.nombre, producto_id: i.producto_id, cantidad: env, precio: i.precio, motivo, preparado: !!d.preparado, area });
         const it = [{ cantidad: env, nombre: i.nombre, motivo }];
-        kdsAgregar({ ordenId: o.id, etiqueta: etiquetaOrden(o), area, tipo: "anulacion", items: it });
+        kdsAnular(o, area, it);
         imprimir([{ printer: impParaArea(area), doc: docComanda({ etiqueta: etiquetaOrden(o), id: o.pedidoId, mozo: e.mozo || o.mozo }, it, area, "anulacion"), que: "Anulación " + i.nombre, tipo: "comanda" }]);
       }
       if (d.rapido) { const f = new Date(), txt = `${(e.mozo || "Mozo").toUpperCase()} MEDIANTE LA APP ELIMINÓ ${cant} × ${String(i.nombre).toUpperCase()}${env ? " YA MANDADO A COCINA" : " (aún no salía a cocina)"}`;
@@ -14313,7 +14384,7 @@ function confirmarAnular() {
     if (env) { DB.anulaciones.push({ fecha: ahora, etiqueta: et, mozo: o.mozo || "", nombre: i.nombre, producto_id: i.producto_id, cantidad: env, precio: i.precio, motivo, preparado: prep, area });
       (g[area] = g[area] || []).push({ cantidad: env, nombre: i.nombre, motivo }); }
     const q0 = i.cantidad; i.cantidad -= q; i.enviado = Math.max(0, (i.enviado || 0) - env); i.servido = Math.min(i.servido || 0, i.cantidad); i.desc = r2((i.desc || 0) * i.cantidad / q0); });
-  Object.entries(g).forEach(([a, its]) => { try { kdsAgregar({ ordenId: o.id, etiqueta: et, area: a, tipo: "anulacion", items: its }); } catch (e) {} });
+  Object.entries(g).forEach(([a, its]) => { try { kdsAnular(o, a, its); } catch (e) {} });
   if (Object.keys(g).length) imprimir(Object.entries(g).map(([a, its]) => ({ printer: impParaArea(a), doc: docComanda({ etiqueta: et, id: o.pedidoId, mozo: o.mozo }, its, a, "anulacion"), que: "Anulación " + et, tipo: "comanda" })));
   o.items = o.items.filter(i => i.cantidad > 0);
   /* el mozo que lo pidió lo ve en su app */
@@ -14383,6 +14454,78 @@ function guardarCambioPago() {
   if (v.pedido_id && !CFG.prueba) DB.colaV.push({ tipo: "patch", id: v.pedido_id, data: { pago: pagoTexto(nuevos) } });
   saveNow(); try { sync(); } catch (e) {} cerrarModal(); render(); toast(`💳 Forma de pago corregida: ${txt(nuevos)}`);
 }
+/* =====================================================================
+   🧾 CIERRE DE CAJA CLARO — sol a sol
+   - Hora de apertura y de cierre (y cuánto duró el turno).
+   - VENTA DEL LOCAL = lo vendido menos lo que no es del local (envíos de motorizados externos).
+   - ¿Dónde está la plata? Por cada medio (efectivo, Yape, tarjeta…): ventas + otros ingresos − salidas = debe haber.
+   - Yapes de sobra (no son de ninguna venta): se explican uno por uno (vuelto de motorizado, personal…) y lo ve el Admin.
+   - Apertura y cierre se guardan en Supabase (tabla caja_cierres) para el Admin.
+   ===================================================================== */
+const MOTIVOS_YAPE = ["Vuelto de motorizado", "Pago de un pedido de otro día", "Dinero personal / del dueño", "Préstamo o devolución", "Error del cliente (se devolvió)"];
+function medioMov(x) { const t = String(x.medio || "Efectivo").toLowerCase(); return /yape/.test(t) ? "Yape" : /plin/.test(t) ? "Plin" : /tarjeta|visa|master|amex|diners/.test(t) ? "Tarjeta" : /transfer/.test(t) ? "Transferencia" : "Efectivo"; }
+function yapesJust() { return DB.caja.yapesJust || (DB.caja.yapesJust = {}); }
+function duracion(a, b) { const m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"; }
+/* cuadre por medio de pago, con cada concepto separado */
+function cuadreCaja(R) {
+  const M = porMedio(R), mv = R.movimientos || [], C = {};
+  const med = k => C[k] = C[k] || { k, ventas: 0, nVentas: 0, lineas: [], debe: 0 };
+  Object.entries(M).forEach(([k, x]) => { const c = med(k); c.ventas = x.t; c.nVentas = x.n; });
+  ["Efectivo", "Yape"].forEach(med);
+  const add = (k, txt, monto, tipo) => { if (!monto) return; const c = med(k), l = c.lineas.find(z => z.txt === txt && z.tipo === tipo); if (l) l.monto = r2(l.monto + monto); else c.lineas.push({ txt, monto: r2(monto), tipo }); };
+  mv.forEach(x => {
+    const k = medioMov(x), ing = x.tipo === "ingreso";
+    const txt = x.auto === "llamafood" ? (ing ? "Diferencia LLAMAFOOD (no es venta, se devuelve)" : /sobre/i.test(x.motivo || "") ? "Separado al sobre de LLAMAFOOD" : "Devuelto a LLAMAFOOD")
+      : x.auto === "delivery_externo" ? (ing ? "Envío cobrado para el motorizado externo" : "Pagado al motorizado externo")
+      : ing ? "Otros ingresos de caja" + (x.motivo ? " (" + x.motivo + ")" : "") : "Gastos de caja" + (x.motivo ? " (" + x.motivo + ")" : "");
+    add(k, txt, x.monto, ing ? "+" : "−");
+  });
+  /* Yape: lo que llegó al celular vs. lo registrado */
+  const Y = yapesCaja().filter(a => !esPruebaY(a)), J = yapesJust(), llego = r2(Y.reduce((a, x) => a + Number(x.monto || 0), 0));
+  const just = Y.filter(a => !yapeUsado(a) && J[a.id]), justT = r2(just.reduce((a, x) => a + Number(x.monto || 0), 0));
+  const ingY = r2(mv.filter(x => x.tipo === "ingreso" && medioMov(x) === "Yape").reduce((a, x) => a + x.monto, 0)), cobY = (C.Yape || {}).ventas || 0;
+  const sinExp = r2(llego - cobY - ingY - justT);
+  if (justT) add("Yape", "Yapes de otros motivos (explicados)", justT, "+");
+  if (sinExp > 0.009) add("Yape", "Yapes que llegaron SIN EXPLICAR", sinExp, "?");
+  if (sinExp < -0.009) add("Yape", "Cobros con Yape sin aviso en el celular (confirmados a mano)", -sinExp, "!");
+  /* "debe haber" de cada medio */
+  Object.values(C).forEach(c => {
+    const mas = c.lineas.filter(l => l.tipo === "+" || l.tipo === "?").reduce((a, l) => a + l.monto, 0), menos = c.lineas.filter(l => l.tipo === "−").reduce((a, l) => a + l.monto, 0);
+    const ini = c.k === "Efectivo" ? R.monto_inicial : c.k === "Yape" ? (R.yape_inicial || 0) : 0;
+    c.inicial = ini; c.debe = c.k === "Yape" ? r2(ini + llego - menos) : r2(ini + c.ventas + mas - menos);
+  });
+  /* venta del local: lo vendido menos los envíos que eran del motorizado externo (cuando el envío entró como parte de la venta) */
+  const deIng = r2(mv.filter(x => x.auto === "delivery_externo" && x.tipo === "ingreso").reduce((a, x) => a + x.monto, 0)), deEgr = r2(mv.filter(x => x.auto === "delivery_externo" && x.tipo === "egreso").reduce((a, x) => a + x.monto, 0));
+  const envEnVenta = Math.max(0, r2(deEgr - deIng)), ventaLocal = r2(R.total - envEnVenta);
+  const noVenta = r2(mv.filter(x => x.tipo === "ingreso").reduce((a, x) => a + x.monto, 0) + justT + Math.max(0, sinExp));
+  return { C: Object.values(C).sort((a, b) => ["Efectivo", "Yape", "Tarjeta", "Plin", "Transferencia", "Otros"].indexOf(a.k) - ["Efectivo", "Yape", "Tarjeta", "Plin", "Transferencia", "Otros"].indexOf(b.k)),
+    ventaLocal, envEnVenta, vendido: R.total, noVenta, llegoY: llego, justT, sinExp, Ysin: Y.filter(a => !yapeUsado(a)), J };
+}
+function cuadreHtml(R, Q, conYapes) {
+  const ic = { Efectivo: "💵", Yape: "📱", Tarjeta: "💳", Plin: "📲", Transferencia: "🏦", Otros: "🧾" }, donde = { Efectivo: "en la gaveta", Yape: "en la app de Yape", Tarjeta: "en el cierre del POS", Plin: "en Plin", Transferencia: "en la cuenta", Otros: "" };
+  const ap = DB.caja.apertura, ahora = new Date().toISOString();
+  let h = `<div class="cqHoras"><div><small>🔓 Se abrió</small><b>${fechaHora(ap)}</b><span>${esc(DB.caja.cajero || "")}</span></div><div><small>🔒 Se está cerrando</small><b>${fechaHora(ahora)}</b><span>turno de ${duracion(ap, ahora)}</span></div></div>`;
+  h += `<div class="cqVenta"><small>💰 VENTA DEL LOCAL</small><b>${S(Q.ventaLocal)}</b>${Q.envEnVenta ? `<span>Se cobró ${S(Q.vendido)} en ventas, pero ${S(Q.envEnVenta)} eran envíos del motorizado externo: no son del local.</span>` : `<span>${R.ventas} venta${R.ventas === 1 ? "" : "s"} cobrada${R.ventas === 1 ? "" : "s"}.</span>`}
+    ${Q.noVenta ? `<span class="cqNo">Además entraron <b>${S(Q.noVenta)}</b> que <b>no son venta</b> (diferencias LLAMAFOOD, envíos para motorizados, yapes de otros motivos…). Están abajo, medio por medio.</span>` : ""}</div>`;
+  h += `<h4 class="cqT">¿Dónde está la plata? <small>sol a sol</small></h4><div class="cqMs">` + Q.C.filter(c => c.ventas || c.lineas.length || c.k === "Efectivo" || c.k === "Yape").map(c => `<div class="cqM"><div class="cqMh">${ic[c.k] || "🧾"} <b>${c.k}</b></div>
+      ${c.inicial ? `<div class="cqL"><span>Con lo que se abrió</span><b>${S(c.inicial)}</b></div>` : ""}
+      <div class="cqL"><span>+ Ventas cobradas <small>(${c.nVentas})</small></span><b>${S(c.ventas)}</b></div>
+      ${c.lineas.map(l => `<div class="cqL ${l.tipo === "−" ? "men" : l.tipo === "?" ? "warn" : l.tipo === "!" ? "info" : "mas"}"><span>${l.tipo === "−" ? "−" : l.tipo === "!" ? "ℹ️" : "+"} ${esc(l.txt)}</span><b>${l.tipo === "!" ? "(" + S(l.monto) + ")" : S(l.monto)}</b></div>`).join("")}
+      <div class="cqDebe"><span>Debe haber ${donde[c.k] || ""}</span><b>${S(c.debe)}</b></div></div>`).join("") + `</div>`;
+  if (conYapes && Q.Ysin.length) h += `<div class="cqY"><b>📱 Yapes que llegaron y no son de ninguna venta (${Q.Ysin.length})</b><small>Si un yape es por otro motivo (vuelto de un motorizado, plata personal…), escríbelo. El Admin lo verá en el cierre.</small>
+      ${Q.Ysin.map(a => { const j = Q.J[a.id]; return `<div class="cqYr ${j ? "ok" : ""}"><div><b>${S(Number(a.monto || 0))}</b> · ${esc(nombreY(a))} · ${hora(a.created_at)}</div>
+        <div class="chips">${MOTIVOS_YAPE.map(m => `<button class="${j && j.motivo === m ? "act" : ""}" onclick="justYape('${a.id}',${JSON.stringify(m).replace(/"/g, "&quot;")})">${esc(m)}</button>`).join("")}</div>
+        <input placeholder="Otro motivo / detalle…" value="${esc(j && !MOTIVOS_YAPE.includes(j.motivo) ? j.motivo : (j && j.nota) || "")}" onchange="justYape('${a.id}',this.value,true)"></div>`; }).join("")}</div>`;
+  return h;
+}
+function justYape(id, motivo, esTexto) {
+  const J = yapesJust(), a = yapesCaja().find(x => String(x.id) === String(id)); if (!a) return;
+  motivo = String(motivo || "").trim();
+  if (!motivo) delete J[id]; else if (esTexto && J[id] && MOTIVOS_YAPE.includes(J[id].motivo)) J[id].nota = motivo; else J[id] = { motivo, monto: Number(a.monto || 0), de: nombreY(a), hora: a.created_at, por: DB.caja.cajero || "" };
+  saveNow(); if (window.__cqRepintar) window.__cqRepintar();
+}
+/* registro en Supabase para el Admin: apertura (sin cierre) y luego el cierre completo */
+function registrarSesionCaja(datos) { if (CFG.prueba) return; DB.colaV.push({ tipo: "cierre", id: datos.id, data: datos }); saveDB(); try { sync(); } catch (e) {} }
 
 /* =====================================================================
    GESTIÓN DE IMPRESIÓN — Impresoras / Área donde se prepara / Comprobantes / Precuentas
