@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.0047";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.1805";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -724,6 +724,13 @@ h4{margin:14px 0 8px;font-size:14px;color:#374151}
 .dpPago{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dpPago span{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:999px;padding:4px 10px;font-size:13px}
 .miG{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fafafa}.miGh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.miGr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--borde)}.miGr .mi-p input{width:80px}.miGr button{background:#fee2e2;border-radius:8px;padding:6px 10px}.miGt{display:flex;justify-content:space-between;margin-top:6px}
 .ocEd{background:#eef2ff;border-radius:8px;padding:2px 8px;font-size:14px;margin-left:4px;vertical-align:middle}
+.avp{position:fixed;left:86px;bottom:14px;z-index:900;width:340px;max-width:calc(100vw - 28px);background:#FFFBEB;border:2px solid #F59E0B;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;font-size:13px;color:#111}
+.avp.urg{background:#FEF2F2;border-color:#DC2626}.avp:not(.ab){width:auto}
+.avpH{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:10px 12px;cursor:pointer;font:inherit;text-align:left;color:inherit}
+.avpH span{font-size:18px}.avp.urg .avpH span{animation:avpR 1s infinite}@keyframes avpR{50%{transform:rotate(-18deg)}}.avpH b{flex:1}
+.avpB{padding:0 12px 12px}.avpI{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:10px;padding:8px;margin:6px 0;border-left:4px solid #F59E0B}
+.avpI.mal{border-left-color:#DC2626}.avpI small{color:#6B7280}.avpM{text-align:right;font-weight:800;white-space:nowrap}
+.avpB p{margin:8px 0;font-size:12px;color:#374151}.avpOk{width:100%;background:#111;color:#fff;border:0;border-radius:10px;padding:9px;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -14526,6 +14533,39 @@ function justYape(id, motivo, esTexto) {
 }
 /* registro en Supabase para el Admin: apertura (sin cierre) y luego el cierre completo */
 function registrarSesionCaja(datos) { if (CFG.prueba) return; DB.colaV.push({ tipo: "cierre", id: datos.id, data: datos }); saveDB(); try { sync(); } catch (e) {} }
+/* ===================== AVISOS DE PAGOS FIJOS (V91) =====================
+   Luz, agua, gas Quavii, alquiler y demás costos fijos que vencen MAÑANA u HOY (o ya vencieron)
+   y siguen sin marcarse como pagados en Admin → Empleados → Costos fijos. La caja solo los ve;
+   se apagan cuando el administrador los marca como pagados. Necesita costos_fijos.sql. */
+const AVP = { L: [], abierto: false };
+function avpHoy() { return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }
+async function avisosPago() {
+  if (KIOSK || !navigator.onLine || !(SES || MZT())) return;
+  try { const r = await rpcM("pos_avisos_pago"); AVP.L = Array.isArray(r) ? r : []; } catch (e) { return; }
+  pintarAvisosPago();
+}
+function avpCuando(d) { return d < 0 ? "venció hace " + (-d) + " día" + (d === -1 ? "" : "s") : d === 0 ? "vence HOY" : "vence MAÑANA"; }
+function pintarAvisosPago() {
+  let el = document.getElementById("avisoPagos");
+  const visto = LS.get("oto_avp_visto", {}), hoy = avpHoy();
+  const L = AVP.L.filter(x => visto[x.costo_id + "|" + x.vence] !== hoy);
+  if (!L.length) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "avisoPagos"; document.body.appendChild(el); }
+  const urg = L.some(x => x.dias <= 0), tot = L.reduce((s, x) => s + (+x.monto || 0), 0);
+  el.className = "avp" + (urg ? " urg" : "") + (AVP.abierto ? " ab" : "");
+  el.innerHTML = `<button type="button" class="avpH" onclick="AVP.abierto=!AVP.abierto;pintarAvisosPago()"><span>🔔</span><b>${L.length === 1 ? "1 pago" : L.length + " pagos"} por vencer · S/ ${tot.toFixed(2)}</b><i>${AVP.abierto ? "▾" : "▴"}</i></button>` +
+    (AVP.abierto ? `<div class="avpB">${L.map(x => `<div class="avpI ${x.dias <= 0 ? "mal" : ""}"><div><b>${esc(x.concepto)}</b>${x.empresa ? ` <small>${esc(x.empresa)}</small>` : ""}${x.suministro ? `<br><small>Suministro ${esc(x.suministro)}</small>` : ""}</div><div class="avpM">S/ ${(+x.monto || 0).toFixed(2)}<br><small>${avpCuando(x.dias)} · ${x.vence.slice(8, 10)}/${x.vence.slice(5, 7)}</small></div></div>`).join("")}
+      <p>Avisa al administrador. Se quita solo cuando lo marquen como <b>pagado</b> en el Admin.</p>
+      <button type="button" class="avpOk" onclick="avpVisto()">Entendido, ocultar por hoy</button></div>` : "");
+}
+function avpVisto() {
+  const v = LS.get("oto_avp_visto", {}), hoy = avpHoy();
+  Object.keys(v).forEach(k => { if (v[k] !== hoy) delete v[k]; });
+  AVP.L.forEach(x => { v[x.costo_id + "|" + x.vence] = hoy; });
+  LS.set("oto_avp_visto", v); AVP.abierto = false; pintarAvisosPago();
+}
+setTimeout(avisosPago, 20000);
+setInterval(avisosPago, 30 * 60000);
 
 /* =====================================================================
    GESTIÓN DE IMPRESIÓN — Impresoras / Área donde se prepara / Comprobantes / Precuentas
