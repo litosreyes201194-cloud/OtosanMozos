@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.2355";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.30.1255";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -10453,15 +10453,23 @@ function taperInsumoDe(p) {
   const c = CAT.categorias.find(x => String(x.id) === String(p.categoria_id)) || CAT.categorias.find(x => plain(x.nombre) === plain(p.categoria || ""));
   const w = String(c?.taper_insumo || "").trim(); return w === "ninguno" ? "" : w;
 }
+function llevarExtrasDe(p) {
+  if (!p) return []; const lee = v => { if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } } return Array.isArray(v) ? v : null; };
+  const pv = lee(p.llevar_extras); if (pv) return pv;
+  const c = CAT.categorias.find(x => String(x.id) === String(p.categoria_id)) || CAT.categorias.find(x => plain(x.nombre) === plain(p.categoria || ""));
+  return lee(c?.llevar_extras) || [];
+}
 function taperesOrden(o) {
   if (!o) return []; const todo = ["delivery", "recojo", "web"].includes(o.canal), tot = {};
   (o.items || []).forEach(i => {
     let lleva = todo || i.llevar; try { if (!lleva && typeof llevaTaper === "function") lleva = !!llevaTaper(o, i); } catch (e) {}
-    if (!lleva) return; const p = prodById(i.producto_id) || CAT.productos.find(x => plain(x.nombre) === plain(i.nombre)), ins = taperInsumoDe(p); if (!ins) return;
-    const q = Number(i.cantidad) || 1, porPlato = (i.sinTaper ? 0 : 1) + (i.sinTaperG ? 0 : (typeof nPorc === "function" ? nPorc(i) : 0));
-    tot[ins] = (tot[ins] || 0) + q * Math.max(porPlato, 0);
+    if (!lleva) return; const p = prodById(i.producto_id) || CAT.productos.find(x => plain(x.nombre) === plain(i.nombre)), ins = taperInsumoDe(p);
+    const q = Number(i.cantidad) || 1;
+    if (ins) { const porPlato = (i.sinTaper ? 0 : 1) + (i.sinTaperG ? 0 : (typeof nPorc === "function" ? nPorc(i) : 0)); tot[ins] = (tot[ins] || 0) + q * Math.max(porPlato, 0); }
+    /* lo que además lleva cada plato para llevar (táper de ají, bolsita de sillao…): Admin → Productos → 🥡 Táperes */
+    llevarExtrasDe(p).forEach(x => { const c = Number(x.cantidad) || 0; if (x.insumo && c > 0) tot[String(x.insumo)] = (tot[String(x.insumo)] || 0) + q * c; });
   });
-  return Object.entries(tot).filter(([, c]) => c > 0).map(([insumo, cantidad]) => ({ insumo, cantidad }));
+  return Object.entries(tot).filter(([, c]) => c > 0).map(([insumo, cantidad]) => ({ insumo, cantidad: Math.round(cantidad * 1000) / 1000 }));
 }
 
 /* =====================================================================
