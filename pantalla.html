@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.1805";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.29.2355";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -240,6 +240,7 @@ td{padding:9px 8px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
 .cqDebe{display:flex;justify-content:space-between;margin-top:6px;padding:7px 8px;background:#111827;color:#fff;border-radius:10px}.cqDebe b{font-size:17px;color:#FDE68A}
 .cqY{border:2px solid #A855F7;background:#FAF5FF;border-radius:14px;padding:10px 12px;margin-top:10px}.cqY>small{display:block;color:#6B21A8;margin:2px 0 6px}.cqYr{border-top:1px solid #E9D5FF;padding:7px 0}.cqYr.ok>div:first-child::after{content:" ✓ explicado";color:#15803D;font-weight:800}.cqYr .chips{margin:4px 0}.cqYr .chips button{font-size:12px;padding:4px 9px}.cqYr input{font-size:13px;padding:6px 8px}
 .kAn{color:#B91C1C}.kAn s{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#DC2626;opacity:.75}.kAn b{background:#DC2626;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;margin-left:4px}
+.kMov{display:block;background:#DCFCE7;color:#166534!important;border-radius:6px;padding:1px 6px;font-weight:800;margin:2px 0}
 .kAnP{background:#FEE2E2;color:#B91C1C;border-radius:6px;padding:0 6px;font-size:12px;font-weight:800}.kAnM{color:#B91C1C!important;font-weight:700}
 .kt .kb{padding:10px 12px;flex:1}.kt .kb div{font-size:16px;font-weight:700;padding:3px 0}.kt .kb small{display:block;color:var(--err);font-weight:700;font-size:12.5px;padding-left:20px}
 .kt button{padding:12px;background:var(--okc);color:var(--ok);font-weight:800;font-size:15px}
@@ -6351,6 +6352,7 @@ const LS = {
 };
 /* avisos de abajo con color según lo que pasó: 🔴 eliminado/anulado/error · 🔵 pedido nuevo · 🟢 movido/listo/cobrado · 🟠 llamado/espera */
 const TOAST_TIPOS = [["del", "ELIMINADO / ANULADO", /🗑|❌|✖|🚫|anul|elimin|rechaz|no se pudo|error|incorrect|vetad|⛔|sin conexi|no hay|falla/i],
+  ["ok", "CAMBIO DE MESA", /⇄|⧉|pas[óo] .{1,60} a la mesa/i],
   ["call", "AVISO", /📣|⏳|llamando|espera|ocupado|⚠️|falta|revisa|elige|escribe/i], ["new", "PEDIDO NUEVO", /plato\(s\) de|📱|📲|pidió|nuevo pedido|comanda|🧾|envió|pedido por qr/i],
   ["ok", "LISTO", /⇄|⧉|movi[óo]|unid[ao]|✅|listo|guardad|💾|corregid|cobr[óo]|💰|🪑|sent[óo]|actualiz|liberad|💳/i]];
 function toast(m, ms = 2900) {
@@ -7405,6 +7407,19 @@ function kdsTachar(o, nombre, cant, motivo) {
     for (const l of (t.items || [])) { if (falta <= 0) break; const ln = plain(l.nombre); if (!(ln === nb || ln.startsWith(nb) || nb.startsWith(ln))) continue;
       const libre = (Number(l.cantidad) || 1) - (l.an || 0); if (libre <= 0) continue; const q = Math.min(libre, falta); l.an = (l.an || 0) + q; l.anMot = l.anMot && motivo && l.anMot.indexOf(motivo) < 0 ? l.anMot + " · " + motivo : motivo || l.anMot || ""; falta -= q; t.cambio = new Date().toISOString(); if (t.estado === "listo") { t.estado = "pendiente"; t.reabierto = true; } }
     if ((t.items || []).some(l => l.an) && (t.items || []).every(l => (l.an || 0) >= (Number(l.cantidad) || 1))) t.todoAnulado = true;
+    if (falta <= 0) break;
+  }
+  LS.set("oto_pos_kds", L); return cant - falta;
+}
+/* plato pasado a otra mesa: en la pantalla de cocina queda marcado "➜ pasa a Mesa X" (para llevarlo a la mesa correcta) */
+function kdsMover(o, nombre, cant, destino) {
+  if (!o || !(cant > 0)) return 0;
+  const ids = kdsIdsDe(o, o.id), L = kdsLeer(), nb = plain(nombre); let falta = cant;
+  const ts = L.filter(t => ids.includes(t.ordenId) && t.tipo !== "anulacion").sort((a, b) => (a.estado === "pendiente" ? 0 : 1) - (b.estado === "pendiente" ? 0 : 1) || String(b.hora).localeCompare(String(a.hora)));
+  for (const t of ts) {
+    for (const l of (t.items || [])) { if (falta <= 0) break; const ln = plain(l.nombre); if (!(ln === nb || ln.startsWith(nb) || nb.startsWith(ln))) continue;
+      const libre = (Number(l.cantidad) || 1) - (l.an || 0) - (l.movQ || 0); if (libre <= 0) continue; const q = Math.min(libre, falta);
+      l.movQ = (l.movQ || 0) + q; l.mov = l.mov && l.mov.indexOf(destino) < 0 ? l.mov + " · " + destino : destino; falta -= q; t.cambio = new Date().toISOString(); }
     if (falta <= 0) break;
   }
   LS.set("oto_pos_kds", L); return cant - falta;
@@ -9853,7 +9868,7 @@ function vCocina(m) {
       <div class="kb"><div class="muted" style="font-size:12px;font-weight:600">${esc(t.area)} · ${hora(t.hora)}${t.mozo ? " · " + esc(t.mozo) : ""}</div>
       ${t.items.map(i => { const an = Math.min(Number(i.an) || 0, Number(i.cantidad) || 0), vivo = (Number(i.cantidad) || 0) - an;
         if (an && !vivo) return `<div class="kAn"><s>${i.cantidad} × ${esc(i.nombre)}</s> <b>ANULADO</b></div>${i.anMot ? `<small class="kAnM">✖ ${esc(i.anMot)}</small>` : ""}`;
-        return `<div${i.ok ? ' style="text-decoration:line-through;opacity:.55" title="El mozo lo marcó como preparado"' : ""}>${t.tipo === "anulacion" ? "❌ " : i.ok ? "✅ " : ""}${vivo} × ${esc(i.nombre)}${an ? ` <span class="kAnP">✖ ${an} anulado${an > 1 ? "s" : ""}</span>` : ""}</div>${i.nota ? `<small>» ${esc(i.nota)}</small>` : ""}${i.motivo ? `<small>${esc(i.motivo)}</small>` : ""}${an && i.anMot ? `<small class="kAnM">✖ ${esc(i.anMot)}</small>` : ""}`; }).join("")}</div>
+        return `<div${i.ok ? ' style="text-decoration:line-through;opacity:.55" title="El mozo lo marcó como preparado"' : ""}>${t.tipo === "anulacion" ? "❌ " : i.ok ? "✅ " : ""}${vivo} × ${esc(i.nombre)}${an ? ` <span class="kAnP">✖ ${an} anulado${an > 1 ? "s" : ""}</span>` : ""}</div>${i.nota ? `<small>» ${esc(i.nota)}</small>` : ""}${i.motivo ? `<small>${esc(i.motivo)}</small>` : ""}${i.movQ ? `<small class="kMov">➜ ${i.movQ} pasa${i.movQ > 1 ? "n" : ""} a ${esc(i.mov)}</small>` : ""}${an && i.anMot ? `<small class="kAnM">✖ ${esc(i.anMot)}</small>` : ""}`; }).join("")}</div>
       ${t.mozo && t.tipo !== "anulacion" ? `<button class="kcall" onclick="modalLlamar({mozo:'${js(String(t.mozo).split(",")[0].trim())}',motivo:'Pedido listo',mesa:'${js(String(t.etiqueta || "").replace(/^N°\d+\s*·\s*/, "").split(" · ")[0])}',de:'cocina'})">📣 Llamar a ${esc(nomCorto(String(t.mozo).split(",")[0]))}</button>` : ""}
       ${KTAB === "prep" ? `<button onclick="kdsMarcar('${t.id}','listo')">${t.tipo === "anulacion" || t.todoAnulado ? "Visto ✓" : KDIRECTO ? "DESPACHAR ✓" : "LISTO ✓"}</button>` : `<button style="background:#eef1f6;color:#374151" onclick="kdsMarcar('${t.id}','pendiente')">↩ Regresar a preparación</button>`}</div>`; };
   let body;
@@ -12789,6 +12804,32 @@ async function procesarEvento(e) {
       if (!o) return falla("Mesa no encontrada"); if (!mesasLibres().includes(d.mesa)) return falla(`La mesa ${d.mesa} ya no está libre`);
       const antes = o.mesa; DB.ordenes.filter(x => x.canal === "salon" && x.mesa === antes).forEach(x => { x.mesa = d.mesa; if (x.pedidoId) encolarPedido(x); });
       saveNow(); toast(`⇄ ${e.mozo || "Mozo"} movió la mesa ${antes} a ${d.mesa}`, 5000); return { ok: true };
+    }
+    case "platos_mover": {   /* el mozo pasó SOLO algunos platos a otra mesa (se anotaron en la mesa equivocada) */
+      if (!o) return falla("Esa mesa ya no está abierta en caja");
+      const destino = String(d.mesa || ""); if (!destino || destino === o.mesa) return falla("Elige otra mesa");
+      let dest = DB.ordenes.find(x => x.canal === "salon" && x.mesa === destino && !x.pagado);
+      if (!dest && !mesasLibres().includes(destino)) return falla(`La mesa ${destino} no está disponible`);
+      const mov = [];
+      Object.entries(d.keys || {}).forEach(([k, c]) => { const i = o.items.find(x => x.key === k); c = Math.min(Number(c) || 0, i ? i.cantidad : 0); if (!i || !c) return;
+        if (c >= i.cantidad) { mov.push({ ...i, key: uid() }); o.items = o.items.filter(x => x !== i); return; }
+        const q0 = i.cantidad, env = Math.min(c, i.enviado || 0), nv = { ...i, key: uid(), cantidad: c, enviado: env, desc: r2((i.desc || 0) * c / q0), servido: Math.min(c, i.servido || 0) };
+        i.cantidad -= c; i.enviado = Math.max(0, (i.enviado || 0) - env); i.desc = r2((i.desc || 0) - nv.desc); if (i.servido) i.servido = Math.min(i.servido, i.cantidad); mov.push(nv); });
+      if (!mov.length) return falla("No elegiste platos");
+      const etqO = etiquetaOrden(o);
+      if (dest) { dest.items.push(...mov); }
+      else { dest = nuevaOrden("salon", { mesa: destino, mozo: o.mozo, personas: 1, items: mov }); dest.pedidoId = nuevoPedidoId(); }
+      const etqD = etiquetaOrden(dest).split(" · ")[0];
+      mov.forEach(i => { if (i.enviado) kdsMover(o, i.nombre, i.enviado, etqD); });
+      if (typeof aplicarTaper === "function") { aplicarTaper(o); aplicarTaper(dest); }
+      encolarPedido(dest);
+      /* si la mesa de origen quedó sin platos, se libera */
+      if (!o.items.length && !(o.anticipos || []).length) { if (o.pedidoId) { o.estadoPed = "cancelado"; encolarPedido(o, { motivo_anulacion: "Platos pasados a " + etqD }); } DB.ordenes = DB.ordenes.filter(x => x.id !== o.id); }
+      else if (o.pedidoId) encolarPedido(o);
+      saveNow(); render();
+      const txt = mov.map(i => i.cantidad + " × " + i.nombre).join(", ");
+      toast(`⇄ ${e.mozo || "Mozo"} pasó ${txt} de la ${etqO.split(" · ")[0]} a la ${etqD}`, 6000);
+      return { ok: true, orden: dest.id, mesa: destino };
     }
     case "mesa_unir": {
       const b = DB.ordenes.find(x => x.id === d.otra); if (!o || !b) return falla("Mesa no encontrada");
