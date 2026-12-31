@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.30.1255";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.31.1423";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6819,7 +6819,8 @@ function docComprobante(c) {
   d.push(D.t(nom, { a: "c", b: true }), D.t(c.numero, { a: "c", b: true, px: 26 }), D.hr(), D.t("Fecha de emisión: " + fechaHora(c.fecha), { b: false }), D.t(`${docLbl}: ${c.cliente.numero}`, { b: false }), D.t((c.tipo === "factura" ? "Razón social: " : "Cliente: ") + (c.cliente.nombre || "CLIENTES VARIOS"), { b: false }));
   if (c.cliente.direccion) d.push(D.t("Dirección: " + c.cliente.direccion, { b: false }));
   if (!esNV) d.push(D.t("Moneda: SOLES (PEN)   Forma de pago: " + (c.credito ? "Crédito" : "Contado"), { b: false }));
-  if (c.mesa) d.push(D.t(`Mesa: ${c.mesa}  Mozo: ${c.mozo || "-"}`, { b: false })); else if (c.canal) d.push(D.t("Canal: " + c.canal.toUpperCase(), { b: false }));
+  if (c.mesa) d.push(D.t(`Mesa: ${c.mesa}  ${c.mozo ? "Mozo: " + c.mozo : "Atendió: Caja"}`, { b: false })); else if (c.canal) d.push(D.t("Canal: " + c.canal.toUpperCase(), { b: false }));
+  if (c.cobrado_por && c.tipo !== "nota_credito") d.push(D.t("Cobró: " + String(c.cobrado_por).replace(/^(Cajero|Admin)-/, "") + (c.cobro_desde === "celular" ? " (celular)" : ""), { b: false }));
   if (c.pedido_id) d.push(D.t("Pedido: " + c.pedido_id, { b: false }));
   if (c.ref) d.push(D.t("Doc. que modifica: " + c.ref.numero, { b: true }), D.t("Motivo: " + c.motivo));
   d.push(D.hr(), D.tab("Cant.", "Descripción", "P.U.", "Importe", { b: true, hd: true }), D.hr());
@@ -7020,7 +7021,7 @@ const tasaIGV = () => CFG.regimen === "NRUS" ? 0 : Number(CFG.igvPct) / 100;
 function emitirComprobante(tipo, dni_ruc, items, total, extra = {}) {
   const esNC = tipo === "nota_credito", tipoBase = esNC ? extra.ref.tipo : tipo, esF = tipoBase === "factura", esNV = tipo === "nota_venta";
   const serie = esNV ? CFG.serieNV : seriePSE(esF, esNC);
-  const platos = items.map(i => ({ producto_id: i.producto_id || "", nombre: i.nombre, cantidad: i.cantidad, precio: i.precio, total: i.total, descuento: i.descuento || 0, extras: i.extras || "" }));
+  const platos = items.map(i => ({ producto_id: i.producto_id || "", nombre: i.nombre, cantidad: i.cantidad, precio: i.precio, total: i.total, descuento: i.descuento || 0, extras: i.extras || "", ...(i.por ? { por: i.por } : {}), ...(i.cambios ? { cambios: i.cambios } : {}) }));
   if (extra.porConsumo && !esNC) items = [{ producto_id: "", nombre: "CONSUMO DE ALIMENTOS", cantidad: 1, precio: r2(total), total: r2(total), descuento: 0 }];
   const tasa = tasaIGV(), doc = String(dni_ruc || "").trim(); let gravada = 0;
   const its = items.map(i => { const tot = r2(i.total ?? i.precio * i.cantidad), sub = r2(tot / (1 + tasa)); gravada += sub; const pu = tot / i.cantidad;
@@ -7032,7 +7033,8 @@ function emitirComprobante(tipo, dni_ruc, items, total, extra = {}) {
     fecha_emision: hoy(ahora), fecha: ahora.toISOString(), cliente: { tipo_doc, numero: doc || "-", nombre: extra.cliente || (esF ? "" : "CLIENTES VARIOS"), direccion: extra.direccion || "" },
     igv_pct: tasa * 100, subtotal: gravada, igv, total, items: its, descuento_total: r2(its.reduce((a, i) => a + i.descuento, 0)),
     pedido_id: extra.pedido_id || "", venta_local_id: extra.venta_local_id || "", anulado: false,
-    platos, pagos: extra.pagos || [], estado: esNV ? "INTERNO" : "PENDIENTE", recibido: extra.recibido || 0, vuelto: extra.vuelto || 0, mesa: extra.mesa || "", mozo: extra.mozo || "", canal: extra.canal || "", prueba: !!CFG.prueba };
+    platos, pagos: extra.pagos || [], estado: esNV ? "INTERNO" : "PENDIENTE", recibido: extra.recibido || 0, vuelto: extra.vuelto || 0, mesa: extra.mesa || "", mozo: extra.mozo || "", canal: extra.canal || "", prueba: !!CFG.prueba,
+    cobrado_por: extra.cobradoPor || (typeof personaActual === "function" ? personaActual() : "") || CFG.caja || "Caja", cobro_desde: extra.cobroDesde || "caja", caja_nombre: CFG.caja || "" };
   if (esNC) { c.ref = { tipo_comprobante: esF ? "01" : "03", serie: extra.ref.serie, correlativo: extra.ref.correlativo, numero: extra.ref.numero }; c.motivo = extra.motivo || "ANULACIÓN DE LA OPERACIÓN"; }
   c.cadena_qr = [CFG.ruc, c.tipo_comprobante, serie, correlativo, igv.toFixed(2), total.toFixed(2), c.fecha_emision, tipo_doc, doc || "-", ""].join("|");
   return c;
@@ -7446,14 +7448,17 @@ window.addEventListener("storage", e => { if (e.key === "oto_pos_kds" && ["cocin
    ===================================================================== */
 const NOMC = { boleta: "Boleta", factura: "Factura", nota_venta: "Nota de venta", nota_credito: "Nota de crédito" };
 function compTexto(comp, cob) { return `${NOMC[comp.tipo]} ${comp.numero}` + (cob.doc ? ` ${cob.tipo === "factura" ? "RUC" : "DNI"} ${cob.doc}` : "") + (cob.nombre ? " - " + cob.nombre : ""); }
-function pagoTexto(pagos) { return pagos.map(p => `${p.metodo}${p.detalle ? " " + p.detalle : ""} ${S(p.monto)}`).join(" + ") + " (Pagado en caja)"; }
+function pagoTexto(pagos, quien) { return pagos.map(p => `${p.metodo}${p.detalle ? " " + p.detalle : ""} ${S(p.monto)}`).join(" + ") + (quien ? ` (Cobró: ${quien})` : " (Pagado en caja)"); }
+/* quién cobra: el mozo desde su celular (con el nombre del celular) o el cajero / usuario de esta caja. Nunca queda vacío */
+function quienCobra(cob) { return String(cob?.cobradoPor || (typeof personaActual === "function" ? personaActual() : "") || CFG.caja || "Caja"); }
+function quienAtiende(o) { return String(o?.mozo || o?.tomadoPor || [...new Set((o?.items || []).map(i => i.por).filter(Boolean))].join(", ") || ""); }
 async function imprimirComp(comp, gaveta) {
   if (!CFG.autoPrint) return;
   if (CFG.app.confirmarImpresion && !await confirmar(`¿Imprimir ${NOMC[comp.tipo]} ${comp.numero}?`)) return;
   imprimir([{ printer: impParaComp(comp.tipo), doc: docComprobante(comp), que: comp.numero, tipo: "caja" }], { gaveta });
 }
 function procesarVenta(orden, cob) {
-  const items = orden.items.map(i => ({ producto_id: i.producto_id, llevar: !!i.llevar && orden.canal === "salon", nombre: i.nombre + (i.llevar ? " (P/LLEVAR)" : "") + (i.cortesia ? " (CORTESÍA)" : ""), extras: [i.extras, i.taper ? "incl. taper S/ " + Number(i.taper).toFixed(2) : ""].filter(Boolean).join(" · "), precio: r2(Number(i.precio) + Number(i.taper || 0)), cantidad: i.cantidad, total: lineTot(i), descuento: r2(Math.min(i.desc || 0, lineBase(i))) }));
+  const items = orden.items.map(i => ({ producto_id: i.producto_id, llevar: !!i.llevar && orden.canal === "salon", nombre: i.nombre + (i.llevar ? " (P/LLEVAR)" : "") + (i.cortesia ? " (CORTESÍA)" : ""), extras: [i.extras, i.taper ? "incl. taper S/ " + Number(i.taper).toFixed(2) : ""].filter(Boolean).join(" · "), precio: r2(Number(i.precio) + Number(i.taper || 0)), cantidad: i.cantidad, total: lineTot(i), descuento: r2(Math.min(i.desc || 0, lineBase(i))), ...(i.cambiosPrecio?.length ? { cambios: i.cambiosPrecio } : {}), ...(i.por ? { por: i.por } : {}) }));
   if (envioCaja(orden) > 0) items.push({ producto_id: "", nombre: "Servicio de delivery", precio: Number(orden.delivery.costo), cantidad: 1, total: Number(orden.delivery.costo), descuento: 0 });
   const envExt = envioExterno(orden);   /* delivery de empresa externa: no entra a la venta; se anota para el cierre */
   let total = r2(items.reduce((a, i) => a + i.total, 0)), ventaId = "V-" + uid();
@@ -7466,13 +7471,14 @@ function procesarVenta(orden, cob) {
     total = parte.pag + 1 >= parte.n ? montoParte(orden) : r2(itemsComp.reduce((a, i) => a + i.total, 0));
     if (parte.pag + 1 >= parte.n) { const dif = r2(total - itemsComp.reduce((a, i) => a + i.total, 0)); if (dif && itemsComp.length) { const u = itemsComp[itemsComp.length - 1]; u.total = r2(u.total + dif); u.precio = r2(u.total / (u.cantidad || 1)); } } }
   if (!orden.pedidoId) orden.pedidoId = nuevoPedidoId();
+  const cobro = quienCobra(cob), atiende = quienAtiende(orden);
   const comp = emitirComprobante(cob.tipo, cob.doc, itemsComp, total, { cliente: cob.nombre, direccion: cob.dir, venta_local_id: ventaId, pedido_id: orden.pedidoId, pagos: cob.pagos,
-    recibido: cob.recibido, vuelto: cob.vuelto, mesa: orden.mesa, mozo: orden.mozo, canal: orden.canal, porConsumo: cob.porConsumo, propina: cob.propina });
-  const venta = { local_id: ventaId, pedido_id: orden.pedidoId, orden_id: orden.id, canal: orden.canal, mesa: orden.mesa || "", mozo: orden.mozo || "", personas: ultima && (orden.cuenta || 1) <= 1 ? Number(orden.personas || 0) : 0, ...(envExt && ultima ? { envioExterno: envExt } : {}), cliente: cob.nombre || orden.cliente?.nombre || "", tel: orden.cliente?.tel || "",
+    recibido: cob.recibido, vuelto: cob.vuelto, mesa: orden.mesa, mozo: orden.mozo || atiende, canal: orden.canal, porConsumo: cob.porConsumo, propina: cob.propina, cobradoPor: cobro, cobroDesde: cob.cobroDesde || "caja" });
+  const venta = { local_id: ventaId, pedido_id: orden.pedidoId, orden_id: orden.id, canal: orden.canal, mesa: orden.mesa || "", mozo: orden.mozo || atiende, cobrado_por: cobro, cobro_desde: cob.cobroDesde || "caja", personas: ultima && (orden.cuenta || 1) <= 1 ? Number(orden.personas || 0) : 0, ...(envExt && ultima ? { envioExterno: envExt } : {}), cliente: cob.nombre || orden.cliente?.nombre || "", tel: orden.cliente?.tel || "",
     pagos: cob.pagos, total, propina: cob.propina || 0, caja: CFG.caja, fecha: new Date().toISOString(), descuento: ultima ? r2(items.reduce((a, i) => a + i.descuento, 0)) : 0, items: ultima ? items : [], parte: parte ? `${parte.pag + 1}/${parte.n}` : "", estado: "PAGADA", comp_id: comp.local_id, comp_tipo: comp.tipo, prueba: !!CFG.prueba, personas: orden.personas || 0 };
   DB.ventas.push(venta); DB.comps.push(comp); if (comp.tipo !== "nota_venta") DB.colaS.push({ id: comp.local_id });
   if (!ultima) { parte.pag++; parte.monto = r2((parte.monto || 0) + total); (orden.compsParte = orden.compsParte || []).push(comp.numero); saveNow(); trasCobro(comp, cob); sync(); return { comp, venta }; }
-  orden.pagoTxt = pagoTexto(cob.pagos) + (parte ? ` · ${parte.n} partes` : ""); orden.compTxt = compTexto(comp, cob) + (orden.compsParte?.length ? " + " + orden.compsParte.join(", ") : "");
+  orden.cobradoPor = cobro; orden.pagoTxt = pagoTexto(cob.pagos, cobro) + (parte ? ` · ${parte.n} partes` : ""); orden.compTxt = compTexto(comp, cob) + (orden.compsParte?.length ? " + " + orden.compsParte.join(", ") : "");
   const cerrar = orden.canal === "salon" || orden.canal === "rapida" || orden.entregado;
   orden.estadoPed = cerrar ? "entregado" : (orden.estadoPed || "confirmado");
   encolarPedido(orden, { pagado: true, comprobante_numero: comp.numero });
@@ -7496,10 +7502,11 @@ function procesarVentaWeb(p, cob) {
   const items = (p.items || []).map(i => ({ producto_id: String(i.id || ""), nombre: i.n || i.nombre, extras: i.extras || "", precio: Number(i.p) || 0, cantidad: Number(i.qty) || 1, total: r2((Number(i.p) || 0) * (Number(i.qty) || 1)), descuento: 0 }));
   if (Number(p.costo_delivery) > 0) items.push({ producto_id: "", nombre: "Servicio de delivery", precio: Number(p.costo_delivery), cantidad: 1, total: Number(p.costo_delivery), descuento: 0 });
   const total = r2(items.reduce((a, i) => a + i.total, 0)), ventaId = "V-" + uid();
-  const comp = emitirComprobante(cob.tipo, cob.doc, items, total, { cliente: cob.nombre, direccion: cob.dir, venta_local_id: ventaId, pedido_id: p.id, pagos: cob.pagos, recibido: cob.recibido, vuelto: cob.vuelto, canal: "web " + p.tipo, porConsumo: cob.porConsumo, propina: cob.propina });
+  const cobroW = quienCobra(cob);
+  const comp = emitirComprobante(cob.tipo, cob.doc, items, total, { cliente: cob.nombre, direccion: cob.dir, venta_local_id: ventaId, pedido_id: p.id, pagos: cob.pagos, recibido: cob.recibido, vuelto: cob.vuelto, canal: "web " + p.tipo, porConsumo: cob.porConsumo, propina: cob.propina, cobradoPor: cobroW, cobroDesde: "caja" });
   const venta = { local_id: ventaId, pedido_id: p.id, canal: "web", mesa: p.mesa || "", mozo: "", cliente: cob.nombre || p.cliente_nombre, tel: p.cliente_telefono || "", pagos: cob.pagos, total, propina: cob.propina || 0, caja: CFG.caja, fecha: new Date().toISOString(), descuento: 0, items, estado: "PAGADA", comp_id: comp.local_id, comp_tipo: comp.tipo, prueba: !!CFG.prueba };
   DB.ventas.push(venta); DB.comps.push(comp); if (comp.tipo !== "nota_venta") DB.colaS.push({ id: comp.local_id });
-  if (!CFG.prueba) { DB.colaV.push({ tipo: "patch", id: p.id, data: { pago: pagoTexto(cob.pagos), comprobante: compTexto(comp, cob), pagado: true, comprobante_numero: comp.numero } }); DB.colaV.push({ tipo: "descontar", id: p.id });
+  if (!CFG.prueba) { DB.colaV.push({ tipo: "patch", id: p.id, data: { pago: pagoTexto(cob.pagos, cobroW), comprobante: compTexto(comp, cob), pagado: true, comprobante_numero: comp.numero } }); DB.colaV.push({ tipo: "descontar", id: p.id });
     /* web: en mesa (QR) se come ahí; recojo y delivery van en táper */
     if (!/mesa|salon/i.test(String(p.tipo || ""))) { const tps = taperesOrden({ canal: "web", items: items.filter(i => i.producto_id).map(i => ({ producto_id: i.producto_id, cantidad: i.cantidad })) }); if (tps.length) DB.colaV.push({ tipo: "taperes", id: p.id, items: tps }); } }
   p._pagado = comp.numero; WEBPAG[p.id] = comp.numero; LS.set("oto_pos_webpag", WEBPAG); saveNow();
@@ -8718,7 +8725,7 @@ function abrirMesa(code, rsvId) {
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><span class="muted">Más de 12:</span><input id="persOtro" type="number" min="1" max="99" style="width:90px" value="${pers > 12 ? pers : ""}" oninput="APM(+this.value||0,1)"></div>
     <div class="row" style="margin-top:16px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="abrM" ${pers ? "" : "disabled"} onclick="APM(0,2)">Abrir mesa${pers ? " · " + pers + " pers." : ""}</button></div>`);
   window.APM = (n, modo) => {
-    if (modo === 2) { if (!pers) return; const o = nuevaOrden("salon", { mesa: code, mozo: "", personas: pers, cliente: r ? { nombre: r.nombre, tel: r.tel } : {} }); if (r) { r.llego = true; saveDB(); } cerrarModal(); return abrirOrden(o.id); }
+    if (modo === 2) { if (!pers) return; const o = nuevaOrden("salon", { mesa: code, mozo: "", tomadoPor: personaActual(), personas: pers, cliente: r ? { nombre: r.nombre, tel: r.tel } : {} }); if (r) { r.llego = true; saveDB(); } cerrarModal(); return abrirOrden(o.id); }
     pers = n; if (modo === 1) { const b = $("#abrM"); if (b) { b.disabled = !pers; b.textContent = "Abrir mesa" + (pers ? " · " + pers + " pers." : ""); } return; }
     APM(0, 2);
   };
@@ -8726,7 +8733,7 @@ function abrirMesa(code, rsvId) {
   modal(`<h3>Abrir mesa ${code} <button onclick="cerrarModal()">${ico("x")}</button></h3><div style="display:none">${mz.map((n, i) => `<button class="bigb ${i === 0 ? "act" : ""}" style="font-size:15px;padding:14px" data-mz="${esc(n)}" onclick="$$('[data-mz]').forEach(b=>b.classList.remove('act'));this.classList.add('act')">${esc(n)}</button>`).join("")}</div>
     ${CFG.app.pedirPersonas ? `<label>Cantidad de personas</label><div class="chips">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => `<button data-pers="${n}" class="${n === (r?.personas || 2) ? "act" : ""}" onclick="$$('[data-pers]').forEach(b=>b.classList.remove('act'));this.classList.add('act')">${n}</button>`).join("")}</div>` : ""}
     <div class="row" style="margin-top:18px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn p" id="abrM">Abrir mesa</button></div>`);
-  $("#abrM").onclick = () => { const o = nuevaOrden("salon", { mesa: code, mozo: "", personas: Number($("[data-pers].act")?.dataset.pers || 0), cliente: r ? { nombre: r.nombre, tel: r.tel } : {} });
+  $("#abrM").onclick = () => { const o = nuevaOrden("salon", { mesa: code, mozo: "", tomadoPor: personaActual(), personas: Number($("[data-pers].act")?.dataset.pers || 0), cliente: r ? { nombre: r.nombre, tel: r.tel } : {} });
     if (r) { r.llego = true; saveDB(); } cerrarModal(); abrirOrden(o.id); };
 }
 function abrirOrden(id) { ORDEN = DB.ordenes.find(o => o.id === id); if (!ORDEN) return; VIEW = "orden"; EDCAT = null; EDTAB = "cat"; BUSQ = ""; MODO_AGOTAR = false; render(); }
@@ -9202,6 +9209,7 @@ function modalItem(key) {
     b.innerHTML = gx.map((x, k) => `<div class="miGr"><span>${x.q > 1 ? x.q + "× " : ""}${esc(x.n)}</span><span class="mi-p">S/<input type="number" step="0.10" min="0" value="${x.t.toFixed(2)}" oninput="MI('gp',[${k},this.value])"></span><button title="Quitar esta guarnición" onclick="MI('gd',${k})">🗑</button></div>`).join("") + (gx.length ? "" : '<p class="muted" style="margin:4px 0">Sin guarniciones</p>');
     const t = $("#miTU"); if (t) t.textContent = "S/ " + tot.toFixed(2); };
   modal(`<div class="mi-hd"><span class="mi-ic">🍽️</span><h3>${esc(i.nombreOrig || i.nombre)}</h3><button onclick="cerrarModal()">${ico("x")}</button></div>
+    ${(i.cambiosPrecio || []).length ? `<div class="mi-info" style="color:#b45309">✏️ Precio cambiado: ${i.cambiosPrecio.map(c => `${S(c.de)} → ${S(c.a)} por <b>${esc(c.por)}</b> ${hora(c.at)}`).join(" · ")}</div>` : ""}
     <div class="mi-info">👤 Pedido por <b>${esc(i.por || ORDEN.mozo || "—")}</b>${i.t ? ` · ${fechaHora(new Date(i.t))}` : ""} · ${i.enviado ? `<span class="okm">✓ Enviado a ${esc(area)}${imp ? " (" + esc(imp.nombre) + ")" : ""}</span>` : `<span style="color:#b45309">Aún no se envía a cocina</span>`}</div>
     <h4 class="mi-st">Detalle del pedido</h4>
     <div class="mi-g"><div><label>Nombre de reemplazo</label><input id="miN" value="${esc(i.nombre)}" placeholder="${esc(i.nombreOrig || i.nombre)}"></div>
@@ -9237,6 +9245,7 @@ function modalItem(key) {
         if (st.q < (i.enviado || 0)) { toast("Para bajar platos ya enviados usa “−” (pide motivo y avisa a cocina)"); st.q = i.enviado; }
         if (nom !== i.nombre) { i.nombreOrig = i.nombreOrig || i.nombre; i.nombre = nom; }
         const quitadas = dg.ex.filter(x => !x.mod && !gx.some(y => y.n === x.n)).map(x => x.n);
+        if (r2(precio) !== r2(i.precio)) (i.cambiosPrecio = i.cambiosPrecio || []).push({ de: r2(i.precio), a: r2(precio), por: personaActual(), at: new Date().toISOString() });
         i.cantidad = st.q; i.precio = precio; i.nota = nota; i.llevar = st.llevar; i.extras = extras2;
         if (quitadas.length && i.enviado) toast("Guarnición quitada: " + quitadas.join(", ") + ". Avisa a cocina si ya la estaban preparando.");
         if (st.sinTaper != null) i.sinTaper = st.sinTaper; i.sinTaperG = !!st.sinTaperG; aplicarTaper(ORDEN);
@@ -12195,8 +12204,8 @@ function vHistorial(m) {
   <div class="card" style="overflow:auto"><table class="regv"><tr><th>Comprobante</th><th>Hora</th><th>Cliente</th><th>Detalle</th><th>Total</th><th>SUNAT</th><th>Archivos</th><th></th></tr>
   ${cs.map(c => `<tr style="${c.anulado ? "opacity:.55" : ""}">
      <td><b>${esc(c.numero)}</b>${c.renumeradoDe?.length ? `<br><span class="chip w" title="${esc(c.notaRenum || "")}">antes ${esc(c.renumeradoDe[c.renumeradoDe.length - 1])} (repetido)</span>` : ""}${c.prueba ? ' <span class="chip w">PRUEBA</span>' : ""}${c.reemplazado_por ? `<br><span class="chip b" title="Anulado y corregido">→ ${esc(c.reemplazado_por)}</span>` : c.corrige ? `<br><span class="chip ok" title="Corrige a">corrige ${esc(c.corrige)}</span>` : ""}<br><span class="muted">${c.tipo === "nota_credito" ? "NC → " + esc(c.ref?.numero || "") : NOMT[c.tipo]}${c.mesa ? " · " + esc(c.mesa) : c.canal ? " · " + esc(c.canal) : ""}</span></td>
-     <td>${hora(c.fecha)}</td><td>${esc(c.cliente.nombre || "CLIENTES VARIOS")}<br><span class="muted">${esc(c.cliente.numero)}</span></td>
-     <td class="muted" style="max-width:240px">${c.porConsumo ? '<span class="chip b">CONSUMO DE ALIMENTOS</span>' : esc(c.items.map(i => i.cantidad + "× " + i.descripcion).join(", ")).slice(0, 90)}</td>
+     <td>${hora(c.fecha)}${c.cobrado_por ? `<br><span class="muted" style="font-size:11.5px;${c.cobro_desde === "celular" ? "color:#b45309" : ""}" title="Quién cobró">${c.cobro_desde === "celular" ? "📱" : "💵"} ${esc(String(c.cobrado_por).replace(/^(Cajero|Admin)-/, ""))}</span>` : `<br><span class="muted" style="font-size:11px" title="Comprobante anterior a la versión que registra quién cobró">cobró: sin dato</span>`}</td><td>${esc(c.cliente.nombre || "CLIENTES VARIOS")}<br><span class="muted">${esc(c.cliente.numero)}</span></td>
+     <td class="muted" style="max-width:240px">${c.porConsumo ? '<span class="chip b">CONSUMO DE ALIMENTOS</span>' : esc(c.items.map(i => i.cantidad + "× " + i.descripcion).join(", ")).slice(0, 140)}</td>
      <td><b>${c.tipo === "nota_credito" ? "−" : ""}${S(c.total)}</b><br><span class="muted">${c.pagoCaja ? `<span title="Forma de pago corregida en caja (el comprobante no cambió)" style="color:#1d4ed8">💳 ${esc(c.pagoCaja)}</span>` : (c.pagos || []).map(p => p.metodo).join("+")}</span>${c.tipo !== "nota_credito" && !c.anulado && ventaDeComp(c) ? `<br><button class="btn sm" style="margin-top:3px;font-size:11px" onclick="cambiarPagoComp('${c.local_id}')">💳 Cambiar pago</button>` : ""}</td>
      <td><span class="chip ${c.anulado ? "ANULADO" : c.estado}">${c.anulado ? "ANULADO" : c.estado}${c.simulado ? "*" : ""}</span>${c.error ? `<br><span class="muted" title="${esc(c.error)}">${esc(String(c.error).slice(0, 40))}</span>` : c.sunatMsg && !c.simulado ? `<br><span class="muted" title="${esc(c.sunatMsg)}">${esc(String(c.sunatMsg).slice(0, 40))}</span>` : ""}</td>
      <td style="white-space:nowrap"><button class="btn sm" onclick="descargarPDF('${c.local_id}')" title="PDF con tu logo (para el cliente)">PDF</button>
@@ -12695,7 +12704,7 @@ async function publicarMozos(forzar) {
 function ordenDestino(c) {
   if (c.orden) { const o = DB.ordenes.find(x => x.id === c.orden);
     /* seguridad: si la comanda es de una mesa y esa cuenta ahora es de OTRA mesa (no unida), se respeta la mesa que eligió el mozo */
-    if (o && !(c.canal === "salon" && c.mesa && o.canal === "salon" && o.mesa !== c.mesa && !(o.juntas || []).includes(String(c.mesa)))) return o;
+    if (o && !(c.canal === "salon" && c.mesa && o.canal === "salon" && o.mesa !== c.mesa && !(o.juntas || []).includes(String(c.mesa)))) { if (o.canal === "salon" && !o.mozo && c.mozo) o.mozo = c.mozo; return o; }
     if (o) console.warn("Comanda", c.id, "traía la cuenta de la mesa", o.mesa, "pero es para", c.mesa); }
   const cli = c.cliente || {}, ex = c.extra || {};
   if (c.canal === "salon") {
@@ -12726,7 +12735,7 @@ function ingerirComanda(c) {
   if (o.canal === "salon" && !o.items.length && Array.isArray(c.extra?.juntas) && c.extra.juntas.length) o.juntas = [...new Set([...(o.juntas || []), ...c.extra.juntas.map(String).filter(x => x !== o.mesa && (estadoMesa(x).libre || (o.juntas || []).includes(x)))])].sort();
   if (llevaD && !o.codigo && !o.adicionalDe) o.codigo = String(c.codigo || c.extra?.codigo || cApp).toUpperCase();
   if (llevaD) asignarCodigo(o, "app");
-  const nuevos = items.map(i => ({ key: uid(), producto_id: i.producto_id, nombre: i.nombre, precio: r2(i.precio), cantidad: Number(i.cantidad), extras: i.extras || "", nota: i.nota || "",
+  const nuevos = items.map(i => ({ key: uid(), producto_id: i.producto_id, nombre: i.nombre, precio: r2(i.precio), ...precioRevisado(i, c.mozo), cantidad: Number(i.cantidad), extras: i.extras || "", nota: i.nota || "",
     enviado: Number(i.cantidad), area: areaDe(i.nombre, i.producto_id), por: c.mozo || "", t: c.creado_cel || c.created_at, deMozo: c.id, ...(i.llevar && o.canal === "salon" ? { llevar: true } : {}) }));
   o.items.push(...nuevos); o.enviadoAt = new Date().toISOString();
   if (typeof aplicarTaper === "function") aplicarTaper(o);
@@ -12746,6 +12755,29 @@ function ingerirComanda(c) {
   return { o, n: nuevos.reduce((a, i) => a + i.cantidad, 0), porCaja: trabajos.length };
 }
 
+/* el precio lo pone la carta de la caja: si el celular manda otro (carta vieja o precio cambiado a mano) queda anotado y se avisa */
+function precioRevisado(i, mozo) {
+  const p = (CAT.productos || []).find(x => String(x.id) === String(i.producto_id)); if (!p) return {};
+  const mods = [String(i.extras || ""), String(i.nota || "")].join(" ").match(/\(\s*\+\s*S\/\s*([\d.]+)\s*\)/g) || [];
+  const lista = r2(pPrecio(p) + mods.reduce((a, m) => a + Number((m.match(/[\d.]+/) || [0])[0]), 0)), cel = r2(i.precio);
+  if (Math.abs(lista - cel) < 0.01) return {};
+  toast(`✏️ ${mozo || "Mozo"} mandó ${i.nombre} a ${S(cel)}; en la carta está a ${S(lista)}. Revísalo en la cuenta.`, 8000);
+  return { cambiosPrecio: [{ de: lista, a: cel, por: "Mozo " + (mozo || "?") + " (desde el celular)", at: new Date().toISOString() }] };
+}
+/* cobros hechos desde un celular: quedan a la vista en la caja hasta que el cajero los marque como vistos */
+function avisoCobroCel(x) {
+  DB.cobrosCel = (DB.cobrosCel || []).concat([{ ...x, id: uid(), visto: false }]).slice(-60); saveNow(); pintarCobrosCel();
+  try { pitido(); } catch (er) {}
+}
+function pintarCobrosCel() {
+  let el = document.getElementById("cobCel"); const L = (DB.cobrosCel || []).filter(x => !x.visto);
+  if (!L.length) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "cobCel"; el.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:9998;max-width:420px;background:#111;color:#fff;border:2px solid #f59e0b;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px #0006;font-size:13.5px"; document.body.appendChild(el); }
+  el.innerHTML = `<b style="color:#fbbf24">💰 Cobrado desde el celular (${L.length})</b>` + L.slice(-4).map(x => `<div style="border-top:1px solid #333;margin-top:6px;padding-top:6px"><b>${esc(x.mesa)}</b> · ${S(x.total)} · ${esc(x.comp)}<br><small>Cobró <b>${esc(x.mozo || "?")}</b>${x.disp ? " · 📱 " + esc(x.disp) : ""} · ${hora(x.at)} · ${esc(x.pagos)}</small></div>`).join("") +
+    `<div style="text-align:right;margin-top:8px"><button class="btn sm" onclick="DB.cobrosCel.forEach(x=>x.visto=true);saveNow();pintarCobrosCel()">✓ Visto, el dinero lo tengo / lo recibí</button></div>`;
+}
+setTimeout(() => { try { pintarCobrosCel(); } catch (e) {} }, 2500);
+
 /* ---------- acciones pedidas desde el celular ---------- */
 async function procesarEvento(e) {
   const d = e.data || {}, o = DB.ordenes.find(x => x.id === d.orden) || (d.mesa ? DB.ordenes.find(x => x.canal === "salon" && x.mesa === d.mesa) : null);
@@ -12761,6 +12793,8 @@ async function procesarEvento(e) {
       return { ok: true, total: totalOrden(o) };
     }
     case "cobro": {
+      if (CFG.app.cobroCelBloquear) return falla("En esta caja los cobros se hacen solo en caja. Pide al cajero que cobre.");
+      if (!String(e.mozo || "").trim()) return falla("Tu sesión no tiene nombre: sal y vuelve a entrar con tu PIN antes de cobrar.");
       if (!o) return falla("Ese pedido ya no está abierto en caja");
       if (!DB.caja.abierta) return falla("La caja está cerrada: pide a caja que la abra");
       if (d.propina != null) o.propina = r2(Number(d.propina) || 0);
@@ -12773,7 +12807,7 @@ async function procesarEvento(e) {
       if (doc && !nombre) { try { const r = await consultarDoc(doc); nombre = r.nombre || ""; dir = dir || r.direccion || ""; } catch (err) { if (d.tipo === "factura") return falla("No se encontró el RUC: " + err.message); } }
       if (d.tipo === "factura" && !nombre) return falla("Falta la razón social");
       const ef = pagos.find(p => p.metodo === "Efectivo"), vuelto = r2(Math.max(0, suma - total - propina));
-      const cob = { tipo: d.tipo || "nota_venta", doc, nombre, dir, pagos, recibido: ef ? r2(ef.monto) : 0, vuelto, imprimir: true, cobradoPor: e.mozo, propina };
+      const cob = { tipo: d.tipo || "nota_venta", doc, nombre, dir, pagos, recibido: ef ? r2(ef.monto) : 0, vuelto, imprimir: true, cobradoPor: "Mozo " + String(e.mozo).trim() + (e.dispositivo ? " · " + e.dispositivo : ""), cobroDesde: "celular", propina };
       /* el celular puede traer el cliente corregido (nombre, DNI/RUC, WhatsApp): queda en el pedido para enviar el comprobante */
       const tel = String(d.tel || "").replace(/\D/g, "").slice(-9);
       if (nombre || tel || doc) o.cliente = { ...(o.cliente || {}), ...(nombre ? { nombre } : {}), ...(tel ? { tel } : {}), ...(doc ? { doc } : {}) };
@@ -12781,6 +12815,7 @@ async function procesarEvento(e) {
       if (vuelto && ef) ef.monto = r2(ef.monto - vuelto);
       const r = procesarVenta(o, cob);
       toast(`💰 ${e.mozo || "Mozo"} cobró ${etiquetaOrden(o)} · ${S(total)} · ${NOMC[r.comp.tipo]} ${r.comp.numero}`, 6000);
+      avisoCobroCel({ mozo: e.mozo, disp: e.dispositivo || "", mesa: etiquetaOrden(o), total: r2(total + propina), comp: `${NOMC[r.comp.tipo]} ${r.comp.numero}`, pagos: pagos.map(p => p.metodo + " " + S(p.monto)).join(" + "), at: new Date().toISOString() });
       return { ok: true, comp: r.comp.numero, tipo: NOMC[r.comp.tipo], total: r2(total + propina), propina, vuelto };
     }
     case "cliente": {   /* el mozo editó los datos del cliente del pedido */
@@ -12873,7 +12908,7 @@ async function procesarEvento(e) {
       const baja = d.precio != null && r2(d.precio) < r2(i.precio), cort = d.cortesia && !i.cortesia;
       if ((baja || cort) && CFG.pin && CFG.pinPara?.descuento && String(d.pin || "") !== String(CFG.pin)) return falla("PIN de supervisor incorrecto (necesario para bajar precio o dar cortesía)");
       if (d.nombre && d.nombre !== i.nombre) { i.nombreOrig = i.nombreOrig || i.nombre; i.nombre = String(d.nombre).slice(0, 60); }
-      if (d.precio != null) i.precio = r2(d.precio);
+      if (d.precio != null && r2(d.precio) !== r2(i.precio)) { (i.cambiosPrecio = i.cambiosPrecio || []).push({ de: r2(i.precio), a: r2(d.precio), por: "Mozo " + (e.mozo || "?") + (e.dispositivo ? " · " + e.dispositivo : ""), at: new Date().toISOString() }); i.precio = r2(d.precio); toast(`✏️ ${e.mozo || "Mozo"} cambió el precio de ${i.nombre}: ${S(i.cambiosPrecio.at(-1).de)} → ${S(i.precio)} (${etiquetaOrden(o)})`, 7000); }
       if (d.nota != null) i.nota = String(d.nota).slice(0, 120);
       if (d.llevar != null) i.llevar = !!d.llevar;
       if (d.cortesia != null) { const eraCort = !!i.cortesia; i.cortesia = !!d.cortesia; i.cortesiaMotivo = i.cortesia ? (d.motivo || "Cortesía") + " · " + (e.mozo || "") : "";
@@ -14681,6 +14716,7 @@ const APP_OPC = [
   ["preguntarImpresion", "Al cobrar, preguntar si se imprime el comprobante", "Si dicen que no, se abre el envío del PDF por WhatsApp."],
   ["confirmarImpresion", "Confirmar antes de imprimir el comprobante", ""],
   ["propinaFinal", "Preguntar propina al finalizar el pago", ""],
+  ["cobroCelBloquear", "No dejar que los mozos cobren desde el celular", "Apagado (normal): el mozo puede cobrar en su celular; el comprobante sale aquí con su nombre y el del celular, y queda un aviso hasta que lo marques visto. Encendido: solo se cobra en caja."],
   ["mostrarImagenes", "Mostrar imágenes de los productos", "Desactívalo si el internet es lento."],
   ["ocultarImpuestos", "Ocultar impuestos en el ticket", "Solo si tu contador lo indica."],
   ["subCuentas", "Permitir dividir cuentas", ""],
