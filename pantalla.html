@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.31.1423";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.31.1839";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -7073,6 +7073,14 @@ function pedidoDesdeOrden(o, extra = {}) {
   }, extra);
 }
 /* encola (o reemplaza) la copia del pedido que se enviará a Supabase */
+/* quita del POS cuentas que quedaron vacías. Si esa cuenta ya estaba en Supabase, se anula allá también:
+   antes se borraba solo aquí y en Supabase quedaba como "mesa abierta" (S/ 0) para siempre, descuadrando el resumen */
+function quitarVacias(fn, motivo) {
+  const fuera = DB.ordenes.filter(o => fn(o) && !(o.items || []).length && !o.pagado && !(o.anticipos || []).length);
+  fuera.forEach(o => { if (o.pedidoId) DB.colaV.push({ tipo: "patch", id: o.pedidoId, data: { estado: "cancelado", status: "cancelado", motivo_anulacion: motivo || "Cuenta vacía cerrada en caja" } }); });
+  if (fuera.length) DB.ordenes = DB.ordenes.filter(o => !fuera.includes(o));
+  return fuera.length;
+}
 function encolarPedido(o, extra = {}) {
   if (!o.pedidoId) o.pedidoId = nuevoPedidoId();
   const data = pedidoDesdeOrden(o, extra);
@@ -7596,7 +7604,7 @@ function navTrack() {
   const [pv, pid] = NAVK.split("|");
   if (pv === "orden" && pid && pid !== ORDEN?.id) { const o = DB.ordenes.find(x => x.id === pid);
     /* se abrió y no se pidió nada: no queda ocupada (mesas incluidas) */
-    if (o && !o.items.length && !o.pagado && !o.anticipos?.length && !o.precuenta && o.canal !== "espera") { DB.ordenes = DB.ordenes.filter(x => x.id !== pid); saveDB(); }
+    if (o && !o.items.length && !o.pagado && !o.anticipos?.length && !o.precuenta && o.canal !== "espera") { quitarVacias(x => x.id === pid, "Se abrió y quedó sin platos"); saveDB(); }
     /* hay platos que no se mandaron a cocina: se guardan, la mesa queda ocupada y avisa */
     else if (o && o.items.some(i => i.cantidad > (i.enviado || 0) && !i.hold)) { const n = o.items.reduce((a, i) => a + Math.max(0, i.cantidad - (i.enviado || 0)), 0);
       toast(`⚠️ ${o.canal === "salon" ? "Mesa " + o.mesa : etiquetaOrden(o)}: FALTA MANDAR A COCINA ${n} plato${n === 1 ? "" : "s"}`, 6000); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } }
@@ -8561,7 +8569,7 @@ function cuentaPausa(id) {
   toast("✅ Cuenta enviada por WhatsApp. Sigue atendiendo: el pedido queda en espera con su tiempo.");
 }
 /* pedidos de recojo/delivery que se abrieron y quedaron sin platos: se limpian solos */
-(function () { const L = DB.ordenes.length; DB.ordenes = DB.ordenes.filter(o => !(["recojo", "delivery", "rapida", "salon"].includes(o.canal) && !o.items.length && !o.precuenta && !o.pagado && !o.anticipos?.length && Date.now() - new Date(o.creado) > 20 * 60000)); if (DB.ordenes.length !== L) saveDB(); })();
+(function () { const L = DB.ordenes.length; quitarVacias(o => ["recojo", "delivery", "rapida", "salon"].includes(o.canal) && !o.precuenta && Date.now() - new Date(o.creado) > 20 * 60000, "Se abrió y quedó sin platos"); if (DB.ordenes.length !== L) saveDB(); })();
 
 /* estado de atención que manda el ADMIN (Abrir ahora / Hoy no abrimos / Horario automático) */
 async function revisarTienda() {
@@ -8576,7 +8584,7 @@ if (!KIOSK) { setTimeout(revisarTienda, 5000); setInterval(revisarTienda, 2 * 60
 
 /* cada minuto: las mesas que se abrieron sin pedir nada (y no están abiertas ahora) vuelven a estar libres */
 setInterval(() => { if (KIOSK) return; const L = DB.ordenes.length;
-  DB.ordenes = DB.ordenes.filter(o => !(o.canal === "salon" && o.id !== ORDEN?.id && !o.items.length && !o.pagado && !o.anticipos?.length && !o.precuenta && Date.now() - new Date(o.creado) > 60000));
+  quitarVacias(o => o.canal === "salon" && o.id !== ORDEN?.id && !o.precuenta && Date.now() - new Date(o.creado) > 60000, "Mesa sin platos: quedó libre");
   if (DB.ordenes.length !== L) { saveDB(); if (VIEW === "salon" && !$("#modalRoot").innerHTML) render(); } }, 60000);
 
 /* =====================================================================
@@ -8940,6 +8948,12 @@ function botonCaja() {
     : `<button class="cajaBtn abrir" onclick="abrirCaja()" title="Empezar el turno"><span class="cbI">${lock(true)}</span><span class="cbT"><b>Abrir caja</b><small>Empezar el turno</small></span></button>`;
 }
 
+/* pedido S/ 0 que quedó "abierto" en Supabase pero ya no existe en el POS: se anula allá (no toca ninguna venta) */
+async function cerrarColgado(id) {
+  if (!await confirmar("Este pedido está en S/ 0 y ya no existe en el POS (la mesa está libre). Se marcará como anulado en Supabase para que deje de salir como mesa abierta. ¿Continuar?")) return;
+  DB.colaV.push({ tipo: "patch", id, data: { estado: "cancelado", status: "cancelado", motivo_anulacion: "Pedido vacío que quedó colgado (cerrado desde Caja vs. Resumen)" } });
+  saveNow(); try { await sync(); } catch (e) {} toast("✓ Pedido colgado cerrado"); setTimeout(abrirCuadre, 1500);
+}
 /* =====================================================================
    🔍 ¿Por qué no cuadran la CAJA (turno abierto) y el RESUMEN de ventas (día en Supabase)?
    Lista pedido por pedido lo que está en uno y no en el otro, o con otro monto.
@@ -8962,7 +8976,11 @@ async function abrirCuadre() {
   dash.forEach((x, k) => { const vc = caja.get(k); if (vc) { if (Math.abs(r2(vc.total) - x.t) > 0.009) distinto.push({ k, x, vc }); return; }
     let por = "Aún sin cobrar (mesa abierta o pedido en curso)";
     if (x.v && x.v.estado === "PAGADA") por = x.v.caja && x.v.caja !== CFG.caja ? `Cobrado en otra caja (${x.v.caja})` : new Date(x.v.fecha) < new Date(R.desde) ? "Cobrado hoy ANTES de abrir esta caja" : "Cobrado, pero fuera de este turno";
-    else if (x.p && /pendiente|confirmado|en_camino|preparando/.test(String(x.p.estado || x.p.status || "").toLowerCase())) por = x.p.tipo === "mesa" ? "Mesa abierta: aún sin cobrar" : "Pedido en curso: aún sin cobrar";
+    else if (x.p && /pendiente|confirmado|en_camino|preparando/.test(String(x.p.estado || x.p.status || "").toLowerCase())) {
+      por = x.p.tipo === "mesa" ? "Mesa abierta: aún sin cobrar" : "Pedido en curso: aún sin cobrar";
+      /* pedido del POS que ya no existe en ninguna cuenta abierta: quedó colgado en Supabase (no es una venta) */
+      if (String(x.p.id).startsWith("POS-") && !DB.ordenes.some(o => String(o.pedidoId) === String(x.p.id))) { por = `Quedó colgado en Supabase: en el POS ${x.p.mesa ? "la mesa " + x.p.mesa + " está libre" : "ya no está abierto"}`; x.colgado = true; }
+    }
     else if (x.p && String(x.p.id).startsWith("POS-")) por = "Cobrado en otra caja";
     else if (x.p && x.p.tipo === "mesa") por = "Pedido del QR de mesa aún sin cobrar";
     else if (x.p) por = "Pedido web/recojo aún sin cobrar aquí";
@@ -8970,7 +8988,7 @@ async function abrirCuadre() {
   caja.forEach((v, k) => { if (dash.has(k)) return; const p = (rows || []).find(r => String(r.id) === k);
     soloCaja.push({ k, v, por: p && anulado(p) ? "En Supabase figura ANULADO" : hoy(v.fecha) !== d ? "Cobrado ayer (el turno empezó antes de medianoche)" : !rows ? "No se pudo leer Supabase" : "Todavía no subió a Supabase" }); });
   const sum = (L, f) => r2(L.reduce((a, x) => a + f(x), 0));
-  const fila = (n, por, t, f) => `<tr><td>${esc(f ? hora(f) : "")}</td><td>${esc(n)}</td><td>${esc(por)}</td><td style="text-align:right"><b>${t > 0 ? "+" : ""}${S(t)}</b></td></tr>`;
+  const fila = (n, por, t, f, extra) => `<tr><td>${esc(f ? hora(f) : "")}</td><td>${esc(n)}</td><td>${esc(por)}${extra || ""}</td><td style="text-align:right"><b>${t > 0 ? "+" : ""}${S(t)}</b></td></tr>`;
   /* Yapes que llegaron y no están en ningún cobro: aquí aparece quién yapeó de más */
   const Y = (typeof yapesCaja === "function" ? yapesCaja() : []).filter(a => !esPruebaY(a) && !yapeUsado(a));
   const tabla = (tit, L, pie) => L.length ? `<h3 style="margin:14px 0 4px">${tit}</h3><table><tr><th>Hora</th><th>Pedido</th><th>Motivo</th><th style="text-align:right">Efecto</th></tr>${L.join("")}</table>${pie || ""}` : "";
@@ -8981,7 +8999,7 @@ async function abrirCuadre() {
       <div class="kp"><span class="t">Diferencia</span><b style="color:${Math.abs(dif) < 0.01 ? "var(--ok)" : "var(--err)"}">${dif > 0 ? "+" : ""}${S(dif)}</b><span class="muted">${Math.abs(dif) < 0.01 ? "✓ cuadra" : "caja − resumen"}</span></div></div>
     <p class="muted" style="margin:10px 0 0">La caja suma lo cobrado en <b>esta caja</b> desde que se abrió. El resumen suma los pedidos de <b>todo el día</b> en Supabase (todas las cajas, web y QR), aunque todavía no estén cobrados.</p>
     ${tabla("➕ Está en la caja y no en el resumen", soloCaja.map(x => fila(nomP(null, x.v), x.por, Number(x.v.total), x.v.fecha)))}
-    ${tabla("➖ Está en el resumen y no en la caja", soloDash.map(x => fila(nomP(x.x.p, x.x.v), x.por, -x.x.t, x.x.p?.created_at || x.x.v?.fecha)))}
+    ${tabla("➖ Está en el resumen y no en la caja", soloDash.map(x => fila(nomP(x.x.p, x.x.v), x.por, -x.x.t, x.x.p?.created_at || x.x.v?.fecha, x.x.colgado && !(x.x.t > 0) ? ` <button class="btn sm" onclick="cerrarColgado('${esc(String(x.x.p.id))}')">Cerrarlo</button>` : x.x.colgado ? `<br><small class="muted">Tiene monto: revisa con la otra caja antes de cerrarlo</small>` : "")))}
     ${tabla("≠ Mismo pedido con otro monto", distinto.map(x => fila(nomP(x.x.p, x.vc), `Caja ${S(x.vc.total)} · Supabase ${S(x.x.p ? x.x.p.total : x.x.t)} (se agregó o quitó algo después de subirlo)`, r2(Number(x.vc.total) - x.x.t), x.vc.fecha)))}
     ${Math.abs(dif) >= 0.01 ? `<p style="margin-top:10px"><b>Explicado: ${explicado > 0 ? "+" : ""}${S(explicado)}</b> de ${dif > 0 ? "+" : ""}${S(dif)}${Math.abs(explicado - dif) < 0.01 ? " ✓" : ` · falta ${S(r2(dif - explicado))} (pedidos de ayer en la caja o un pedido editado en Supabase)`}</p>` : ""}
     ${Y.length ? `<h3 style="margin:14px 0 4px">📱 Yapes que llegaron y no están en ningún cobro (${S(sum(Y, a => Number(a.monto || 0)))})</h3>
@@ -10050,7 +10068,8 @@ function noAcepto() {
       items: (adic ? "ADICIONAL: " : "") + pend.map(i => (i.cantidad - (i.enviado || 0)) + "× " + i.nombre).join(", "), motivo: mot });
     cerrarModal();
     if (adic) { o.items.forEach(i => i.cantidad = i.enviado || 0); o.items = o.items.filter(i => i.cantidad > 0); o.confirmacion = ""; saveNow(); return ir(o.canal); }
-    DB.ordenes = DB.ordenes.filter(x => x.id !== o.id); saveNow(); ir(o.canal);
+    if (o.pedidoId) DB.colaV.push({ tipo: "patch", id: o.pedidoId, data: { estado: "cancelado", status: "cancelado", motivo_anulacion: "Rechazado: " + mot } });
+    DB.ordenes = DB.ordenes.filter(x => x.id !== o.id); saveNow(); try { sync(); } catch (e) {} ir(o.canal);
   };
 }
 /* ---------- quién tomó el pedido ---------- */
@@ -11950,7 +11969,7 @@ function pasarAMesa(id, mesaSug) {
 function confirmarMesaEspera(id, mesa, remoto) {
   const o = DB.ordenes.find(x => x.id === id); if (!o) return;
   if (DB.ordenes.some(x => x.canal === "salon" && x.mesa === mesa && (x.items.length || x.anticipos?.length))) return toast("Esa mesa ya está ocupada");
-  DB.ordenes = DB.ordenes.filter(x => !(x.canal === "salon" && x.mesa === mesa && !x.items.length && !x.anticipos?.length && !x.pagado));
+  quitarVacias(x => x.canal === "salon" && x.mesa === mesa, "Cuenta vacía: se sentó a un cliente de la lista de espera");
   const antes = etiquetaOrden(o);
   o.mesa = mesa; registrarHistEspera(o, "sentado");
   o.canal = "salon"; o.cuenta = 1; o.deEspera = true; saveDB();
@@ -12837,7 +12856,7 @@ async function procesarEvento(e) {
     case "espera_mesa": {
       if (!o) return falla("Ya no está en la lista");
       if (DB.ordenes.some(x => x.canal === "salon" && x.mesa === d.mesa && (x.items.length || x.anticipos?.length))) return falla(`La mesa ${d.mesa} ya está ocupada`);
-      DB.ordenes = DB.ordenes.filter(x => !(x.canal === "salon" && x.mesa === d.mesa && !x.items.length && !x.anticipos?.length && !x.pagado));
+      quitarVacias(x => x.canal === "salon" && x.mesa === d.mesa, "Cuenta vacía: se sentó a un cliente de la lista de espera");
       confirmarMesaEspera(o.id, d.mesa, true); toast(`🪑 ${e.mozo || "Mozo"} sentó a ${o.cliente?.nombre || "cliente"} en la mesa ${d.mesa}`, 5000); return { ok: true };
     }
     case "espera_fue": if (!o) return { ok: true }; o.motivoSeFue = d.motivo || ""; o.seFuePor = e.mozo || ""; registrarHistEspera(o, "seFue"); DB.ordenes = DB.ordenes.filter(x => x.id !== o.id); saveNow();
