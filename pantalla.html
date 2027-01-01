@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.31.1839";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.31.2222";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -7882,12 +7882,14 @@ function modalGuarnicionesViejo(p, gs) {
 }
 function cant(key, d) {
   const i = ORDEN.items.find(x => x.key === key); if (!i) return;
-  if (d < 0 && i.cantidad <= (i.enviado || 0)) return quitarEnviado(i);
+  if (d < 0 && (i.cantidad <= (i.enviado || 0) || ajeno(i))) return quitarEnviado(i);
   const q0 = i.cantidad; i.cantidad += d; i.desc = i.cortesia ? lineBase(i) : q0 > 0 ? r2((i.desc || 0) * Math.max(i.cantidad, 0) / q0) : 0;
   if (i.cantidad <= 0) ORDEN.items = ORDEN.items.filter(x => x.key !== key);
   saveDB(); render();
 }
-function quitarEnviado(i) { abrirAnular(ORDEN, { key: i.key }); }   /* ahora se eligen cuántos y varios platos a la vez, con motivo */
+function quitarEnviado(i) { abrirAnular(ORDEN, { key: i.key }); }
+/* plato que pidió otra persona (un mozo desde su celular, otro cajero): quitarlo también pide motivo aunque aún no salga a cocina */
+function ajeno(i) { const yo = String(typeof personaActual === "function" ? personaActual() : "").toLowerCase(); return !!(i.por && String(i.por).toLowerCase() !== yo) || !!i.deMozo; }   /* ahora se eligen cuántos y varios platos a la vez, con motivo */
 function notaItem(key) {
   const i = ORDEN.items.find(x => x.key === key), sel = new Set(String(i.nota || "").split(", ").filter(Boolean)), chips = notasDe(prodById(i.producto_id));
   modal(`<h3>Nota para cocina · ${esc(i.nombre)}</h3><div class="chips">${chips.map(t => `<button class="${sel.has(t) ? "act" : ""}" data-nt="${esc(t)}" onclick="this.classList.toggle('act')">${esc(t)}</button>`).join("")}</div>
@@ -9255,7 +9257,7 @@ function modalItem(key) {
     if (t === "ct") { st.cort = !st.cort; $("#miCtT .tog").classList.toggle("on", st.cort); $("#miCt").style.display = st.cort ? "block" : "none"; }
     if (t === "re") { const o = ORDEN; imprimir([{ printer: imp, doc: docComanda({ etiqueta: etiquetaOrden(o) + " (REIMPRESIÓN)", etq: etiquetaOrden(o).split(" · ")[0] + " (REIMPRESIÓN)", id: o.pedidoId, mozo: i.por || o.mozo, personas: o.personas, cliente: o.cliente?.nombre, nro: o.nro }, [{ ...i, cantidad: i.enviado }], area), que: "Reimpresión " + i.nombre, tipo: "comanda" }]); toast(`🖨️ Reimpreso en ${area}${imp ? " → " + imp.nombre : ""}`); }
     if (t === "agotar") { const p = prodById(i.producto_id); if (!p) return toast("Producto libre: no se puede agotar"); cerrarModal(); conPIN("agotar", () => marcarAgotado(p, true)); }
-    if (t === "del") { cerrarModal(); if (i.enviado) return quitarEnviado(i); ORDEN.items = ORDEN.items.filter(x => x.key !== key); saveDB(); render(); }
+    if (t === "del") { cerrarModal(); if (i.enviado || ajeno(i)) return quitarEnviado(i); ORDEN.items = ORDEN.items.filter(x => x.key !== key); saveDB(); render(); }
     if (t === "ok") {
       const extras2 = gx.length || dg.ex.some(x => !x.mod) ? gx.map(x => (x.q > 1 ? x.q + "x " : "") + x.n + (x.t > 0 ? ` (+S/ ${x.t.toFixed(2)})` : "")).join(", ") : i.extras;
       const precio = r2((Number($("#miP").value) || 0) + (dg.ex.some(x => !x.mod) ? gx.reduce((a, x) => a + x.t, 0) : 0)), nota = [...$$("[data-nt].act").map(b => b.dataset.nt), $("#miNl").value.trim()].filter(Boolean).join(", "), nom = $("#miN").value.trim() || i.nombre;
@@ -12774,6 +12776,8 @@ function ingerirComanda(c) {
   return { o, n: nuevos.reduce((a, i) => a + i.cantidad, 0), porCaja: trabajos.length };
 }
 
+/* cada plato que se quita de una cuenta (caja o celular) va al Admin con motivo, quién, fecha y hora (eliminados.sql + eliminados_motivo.sql) */
+function registrarQuitado(row) { if (CFG.prueba) return; DB.colaV.push({ tipo: "eliminado", row: { id: "EL-" + uid(), caja: CFG.cajaNombre || CFG.caja || "", ...row } }); }
 /* el precio lo pone la carta de la caja: si el celular manda otro (carta vieja o precio cambiado a mano) queda anotado y se avisa */
 function precioRevisado(i, mozo) {
   const p = (CAT.productos || []).find(x => String(x.id) === String(i.producto_id)); if (!p) return {};
@@ -12947,22 +12951,24 @@ async function procesarEvento(e) {
     }
     case "item_anular": {
       const i = o && o.items.find(x => x.key === d.key); if (!i) return falla("Ese plato ya no está en la cuenta");
+      /* sin motivo no se quita nada (las versiones viejas de la app mandaban un texto fijo) */
+      if (!String(d.motivo || "").trim() || /^(Eliminado desde la app|Anulado por el mozo)$/i.test(String(d.motivo).trim())) return falla("Falta el motivo: actualiza la app (ciérrala y ábrela) y elige por qué se quita el plato.");
       if (CFG.pin && CFG.pinPara?.anular_item && String(d.pin || "") !== String(CFG.pin)) return falla("PIN de supervisor incorrecto (necesario para anular)");
-      const cant = Math.min(Number(d.cant) || 1, i.cantidad), area = areaDe(i.nombre, i.producto_id), q0 = i.cantidad, motivo = d.motivo || "Anulado por " + (e.mozo || "mozo");
+      const cant = Math.min(Number(d.cant) || 1, i.cantidad), area = areaDe(i.nombre, i.producto_id), q0 = i.cantidad, motivo = String(d.motivo).trim();
       const env = Math.min(cant, i.enviado || 0);
       i.cantidad -= cant; i.enviado = Math.max(0, (i.enviado || 0) - env); i.desc = r2((i.desc || 0) * i.cantidad / q0);
       if (i.cantidad <= 0) o.items = o.items.filter(x => x.key !== i.key);
       if (env) {
-        DB.anulaciones.push({ fecha: new Date().toISOString(), etiqueta: etiquetaOrden(o), mozo: e.mozo || o.mozo || "", nombre: i.nombre, producto_id: i.producto_id, cantidad: env, precio: i.precio, motivo, preparado: !!d.preparado, area });
+        DB.anulaciones.push({ fecha: new Date().toISOString(), etiqueta: etiquetaOrden(o), mozo: e.mozo || o.mozo || "", anulo: "Mozo " + (e.mozo || "?") + (e.dispositivo ? " · " + e.dispositivo : ""), nombre: i.nombre, producto_id: i.producto_id, cantidad: env, precio: i.precio, motivo, preparado: !!d.preparado, area });
         const it = [{ cantidad: env, nombre: i.nombre, motivo }];
         kdsAnular(o, area, it);
         imprimir([{ printer: impParaArea(area), doc: docComanda({ etiqueta: etiquetaOrden(o), id: o.pedidoId, mozo: e.mozo || o.mozo }, it, area, "anulacion"), que: "Anulación " + i.nombre, tipo: "comanda" }]);
       }
-      if (d.rapido) { const f = new Date(), txt = `${(e.mozo || "Mozo").toUpperCase()} MEDIANTE LA APP ELIMINÓ ${cant} × ${String(i.nombre).toUpperCase()}${env ? " YA MANDADO A COCINA" : " (aún no salía a cocina)"}`;
-        DB.eliminadosApp = [{ fecha: f.toISOString(), mozo: e.mozo || "", etiqueta: etiquetaOrden(o), nombre: i.nombre, cantidad: cant, precio: i.precio, enCocina: !!env, texto: txt }, ...(DB.eliminadosApp || [])].slice(0, 300);
-        if (!CFG.prueba) DB.colaV.push({ tipo: "eliminado", row: { id: "EL-" + uid(), fecha: f.toISOString(), mozo: e.mozo || "", etiqueta: etiquetaOrden(o), producto: i.nombre, cantidad: cant, precio: i.precio, en_cocina: !!env, texto: txt, caja: CFG.cajaNombre || "" } });
+      { const f = new Date(), quien = "Mozo " + (e.mozo || "?") + (e.dispositivo ? " · " + e.dispositivo : ""), txt = `${(e.mozo || "Mozo").toUpperCase()} DESDE EL CELULAR QUITÓ ${cant} × ${String(i.nombre).toUpperCase()}${env ? " YA MANDADO A COCINA" : " (aún no salía a cocina)"} · MOTIVO: ${motivo.toUpperCase()}`;
+        DB.eliminadosApp = [{ fecha: f.toISOString(), mozo: e.mozo || "", etiqueta: etiquetaOrden(o), nombre: i.nombre, cantidad: cant, precio: i.precio, enCocina: !!env, motivo, texto: txt }, ...(DB.eliminadosApp || [])].slice(0, 300);
+        registrarQuitado({ fecha: f.toISOString(), mozo: e.mozo || "", etiqueta: etiquetaOrden(o), producto: i.nombre, cantidad: cant, precio: i.precio, en_cocina: !!env, texto: txt, motivo, quito: quien, origen: "celular", pidio: i.por || o.mozo || "" });
         toast(`🗑 ${txt} · ${etiquetaOrden(o)}`, 8000); }
-      if (o.pedidoId) encolarPedido(o); saveNow(); if (!d.rapido) toast(`🗑 ${e.mozo || "Mozo"} anuló ${cant} × ${i.nombre} (${etiquetaOrden(o)})`, 5000); return { ok: true };
+      if (o.pedidoId) encolarPedido(o); saveNow(); return { ok: true };
     }
     default: return falla("Acción desconocida: " + e.tipo);
   }
@@ -14474,10 +14480,11 @@ function pintarAnular() {
       || `<div class="muted" style="padding:10px">Este pedido ya no tiene platos${o.canal === "delivery" && Number(o.delivery?.costo) ? ` (solo el envío de ${S(o.delivery.costo)})` : ""}.</div>`}</div>
     <label>Motivo <b style="color:var(--err)">(obligatorio)</b></label>
     <div class="chips" id="anuMot">${MOTIVOS_ANU.map(t => `<button class="${mot === t ? "act" : ""}" onclick="ANUL.mot=ANUL.mot==='${t}'?'':'${t}';pintarAnular()">${t}</button>`).join("")}</div>
-    <input id="anuOtro" placeholder="Otro motivo o detalle…" value="${esc(otro)}" oninput="ANUL.otro=this.value">
+    <input id="anuOtro" placeholder="Otro motivo o detalle…" value="${esc(otro)}" oninput="ANUL.otro=this.value;const b=$('#anuGo');if(b)b.disabled=!(ANUL.mot||this.value.trim())||!${n || todo ? 1 : 0};const f=$('#anuFalta');if(f)f.style.display=(ANUL.mot||this.value.trim())?'none':'block'">
+    <div id="anuFalta" style="display:${mot || otro.trim() ? "none" : "block"};color:var(--err);font-weight:700;font-size:13px;margin-top:6px">⚠️ Falta el motivo: elige uno o escríbelo para poder anular.</div>
     ${envSel ? `<label class="ck"><input type="checkbox" id="anuPrep" ${ANUL.prep ? "checked" : ""} onchange="ANUL.prep=this.checked"> Ya estaba preparado (se registra como merma)</label>` : ""}
     <div class="row" style="margin-top:14px"><button class="btn" onclick="cerrarModal()">Volver</button>
-      ${todo ? `<button class="btn r" onclick="confirmarAnular()">${txtTodo}</button>` : `<button class="btn r" onclick="confirmarAnular()" ${n ? "" : "disabled"}>🗑️ Anular ${n} plato${n === 1 ? "" : "s"}${n ? " · " + S(monto) : ""}</button>`}</div>`, "w");
+      ${todo ? `<button class="btn r" id="anuGo" onclick="confirmarAnular()" ${mot || otro.trim() ? "" : "disabled"}>${txtTodo}</button>` : `<button class="btn r" id="anuGo" onclick="confirmarAnular()" ${n && (mot || otro.trim()) ? "" : "disabled"}>🗑️ Anular ${n} plato${n === 1 ? "" : "s"}${n ? " · " + S(monto) : ""}</button>`}</div>`, "w");
 }
 function anuQ(k, d) { const o = DB.ordenes.find(x => x.id === ANUL.id), i = o?.items.find(x => x.key === k); if (!i) return; ANUL.otro = $("#anuOtro")?.value || ANUL.otro; ANUL.q[k] = d === 99 ? (ANUL.q[k] >= i.cantidad ? 0 : i.cantidad) : Math.max(0, Math.min(i.cantidad, (ANUL.q[k] || 0) + d)); pintarAnular(); }
 function anuTodo(on) { const o = DB.ordenes.find(x => x.id === ANUL.id); if (!o) return; ANUL.otro = $("#anuOtro")?.value || ANUL.otro; o.items.forEach(i => ANUL.q[i.key] = on ? i.cantidad : 0); pintarAnular(); }
@@ -14491,7 +14498,9 @@ function confirmarAnular() {
   o.items.forEach(i => { const q = Math.min(i.cantidad, ANUL.q[i.key] || 0); if (!q) return;
     const env = Math.min(q, i.enviado || 0), area = areaDe(i.nombre, i.producto_id);
     lista.push(q + "× " + i.nombre);
-    if (env) { DB.anulaciones.push({ fecha: ahora, etiqueta: et, mozo: o.mozo || "", nombre: i.nombre, producto_id: i.producto_id, cantidad: env, precio: i.precio, motivo, preparado: prep, area });
+    registrarQuitado({ fecha: ahora, mozo: i.por || o.mozo || "", etiqueta: et, producto: i.nombre, cantidad: q, precio: i.precio, en_cocina: env > 0, motivo, quito: personaActual(), origen: "caja", pidio: i.por || o.mozo || "",
+      texto: `${String(personaActual()).replace(/^(Cajero|Admin)-/, "").toUpperCase()} EN CAJA QUITÓ ${q} × ${String(i.nombre).toUpperCase()}${env ? " YA MANDADO A COCINA" : " (aún no salía a cocina)"} · MOTIVO: ${motivo.toUpperCase()}` });
+    if (env) { DB.anulaciones.push({ fecha: ahora, etiqueta: et, mozo: o.mozo || "", anulo: personaActual(), nombre: i.nombre, producto_id: i.producto_id, cantidad: env, precio: i.precio, motivo, preparado: prep, area });
       (g[area] = g[area] || []).push({ cantidad: env, nombre: i.nombre, motivo }); }
     const q0 = i.cantidad; i.cantidad -= q; i.enviado = Math.max(0, (i.enviado || 0) - env); i.servido = Math.min(i.servido || 0, i.cantidad); i.desc = r2((i.desc || 0) * i.cantidad / q0); });
   Object.entries(g).forEach(([a, its]) => { try { kdsAnular(o, a, its); } catch (e) {} });
