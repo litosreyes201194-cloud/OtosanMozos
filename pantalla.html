@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2026.12.31.2222";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.0013";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6645,6 +6645,7 @@ function docHTML(doc, ancho = "80mm") {
     if (x.t === "tab") return tabTexto(x, cols).map(l => lin(l, x.b ? "b" : "")).join("");
     if (x.t === "text" && (x.tall || x.big || x.xl)) return wr(x.s, x.xl ? Math.floor(cols / 3) : x.big ? Math.floor(cols / 2) : cols).map(l => lin(l, cls)).join("");
     if (x.t === "text" && x.fill) return `<div style="display:flex;align-items:flex-end;gap:4px;margin-top:10px"><span>${esc(x.s.replace(/\.+$/, "").trim())}</span><i style="flex:1;border-bottom:1.5px dotted #000;height:1.1em"></i></div>`;
+    if (x.t === "text" && x.mono) return lin(x.s, cls);   /* texto ya armado por columnas (tickets del Admin): respeta los espacios */
     if (x.t === "text") return `<div class="${cls}" ${x.sm ? 'style="font-size:10px"' : ""}>${esc(x.s) || "&nbsp;"}</div>`;
     if (x.t === "hr") return `<div class="hr"></div>`;
     if (x.t === "row") return `<div class="rw ${cls}"><span>${esc(x.l)}</span><span>${esc(x.r)}</span></div>`;
@@ -6663,6 +6664,7 @@ function docESC(doc, cols = 48, gaveta = false, qrTam = "pequeno") {
     s += ESC + "a" + String.fromCharCode(x.a === "c" ? 1 : x.a === "r" ? 2 : 0) + ESC + "E" + (x.b || x.big || x.tall ? "\x01" : "\x00") + GS + "!" + (x.xl ? "\x22" : x.big ? "\x11" : x.tall ? "\x01" : "\x00");
     const n = x.xl ? Math.floor(cols / 3) : x.big ? Math.floor(cols / 2) : cols;
     if (x.t === "text" && x.fill) { s += (epT(x.s).replace(/\.+$/, "") + ".".repeat(n)).slice(0, n) + "\n"; continue; }
+    if (x.t === "text" && x.mono) { let t = (String(x.s).match(/^ */) || [""])[0] + epT(x.s); do { s += t.slice(0, n) + "\n"; t = t.slice(n); } while (t.length); continue; }
     if (x.t === "text") s += epWrap(x.s, n).map(l => l + "\n").join("");
     else if (x.t === "it") { const ls = epWrap(x.s, n - 5); s += ls.map((l, k) => (k ? "     " : String(x.q).padStart(3, " ") + "  ") + l + "\n").join(""); }
     else if (x.t === "tab") s += tabTexto(x, cols).map(l => l + "\n").join("");
@@ -13000,8 +13002,29 @@ async function cicloMozos() {
       rpcM("pos_marcar", { p_tabla: "eventos", p_id: e.id, p_estado: res.ok ? "hecho" : "error", p_res: res }).catch(() => {});
     }
     revisarLlamados(P.llamados || []);
+    imprimirRemotas();
     if (hubo) { publicarMozos(true); if (["salon", "orden", "espera", "delivery", "recojo"].includes(VIEW) && !$("#modalRoot").innerHTML) render(); }
   } finally { MZ_ING = false; }
+}
+/* tickets mandados a imprimir desde el celular (app del Administrador: boletas de pago, adelantos…): los imprime la caja principal */
+let IMPR_NO = 0, IMPR_ING = false;
+async function imprimirRemotas() {
+  if (IMPR_ING || Date.now() < IMPR_NO) return; IMPR_ING = true;
+  try {
+    let L; try { L = await rpcM("pos_impresiones_pend"); } catch (e) { if (/function|schema cache|does not exist/i.test(e.message || "")) IMPR_NO = Date.now() + 10 * 60000; return; }
+    DB.imprRemIng = DB.imprRemIng || [];
+    for (const j of L || []) {
+      if (DB.imprRemIng.includes(j.id)) continue;
+      DB.imprRemIng.push(j.id); if (DB.imprRemIng.length > 200) DB.imprRemIng = DB.imprRemIng.slice(-150); saveNow();
+      let ok = true, err = "";
+      try {
+        const doc = String(j.texto || "").split("\n").map(l => D.t(l, { b: false, mono: true }));
+        await imprimir([{ printer: impParaComp("nota_venta"), doc, que: j.titulo || "Ticket del Admin", tipo: "caja" }]);
+      } catch (e) { ok = false; err = e.message || String(e); }
+      toast(ok ? `🖨️ Impreso desde el celular: ${j.titulo || "ticket"}${j.pedido_por ? " (" + j.pedido_por + ")" : ""}` : `⚠️ No se pudo imprimir lo del celular: ${err}`, 6000);
+      rpcM("pos_impresion_marcar", { p_id: j.id, p_ok: ok, p_error: err, p_caja: CFG.cajaNombre || CFG.caja || "" }).catch(() => {});
+    }
+  } finally { IMPR_ING = false; }
 }
 if (!KIOSK) { setInterval(() => { publicarMozos(); cicloMozos(); }, 3000); setTimeout(() => publicarMozos(true), 3000); }
 
