@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.0013";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.0102";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -12034,6 +12034,8 @@ function abrirWA(url) {
   tel = String(tel).replace(/\D/g, ""); if (tel && tel.length === 9) tel = "51" + tel;
   const q = `${tel ? "phone=" + tel + "&" : ""}text=${encodeURIComponent(txt)}`;
   if (CFG.app?.waWeb) { (window.__openOrig || window.open)(`https://web.whatsapp.com/send?${q}`, "oto_wa"); return true; }
+  /* abrir whatsapp:// dispara "¿Quieres salir…?" del navegador: se avisa que es a propósito */
+  window.__SALIR_OK = true; clearTimeout(window.__salirTm); window.__salirTm = setTimeout(() => window.__SALIR_OK = false, 2500);
   const a = document.createElement("a"); a.href = `whatsapp://send?${q}`; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
   return true;
 }
@@ -14680,6 +14682,16 @@ async function avisosPago() {
   pintarAvisosPago();
 }
 function avpCuando(d) { return d < 0 ? "venció hace " + (-d) + " día" + (d === -1 ? "" : "s") : d === 0 ? "vence HOY" : "vence MAÑANA"; }
+/* encabezado coherente: "1 pago VENCIDO", "2 pagos vencen hoy", "1 vencido y 1 por vencer" */
+function avpTitulo(L) {
+  const n = (k, s, p) => k === 1 ? "1 pago " + s : k + " pagos " + p;
+  const ven = L.filter(x => x.dias < 0).length, hoy = L.filter(x => x.dias === 0).length, man = L.length - ven - hoy;
+  const partes = [];
+  if (ven) partes.push(n(ven, "VENCIDO", "VENCIDOS"));
+  if (hoy) partes.push(partes.length ? hoy + " vence" + (hoy === 1 ? "" : "n") + " HOY" : n(hoy, "vence HOY", "vencen HOY"));
+  if (man) partes.push(partes.length ? man + " por vencer" : n(man, "por vencer (mañana)", "por vencer (mañana)"));
+  return partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes[partes.length - 1] : partes[0];
+}
 function pintarAvisosPago() {
   let el = document.getElementById("avisoPagos");
   const visto = LS.get("oto_avp_visto", {}), hoy = avpHoy();
@@ -14688,7 +14700,7 @@ function pintarAvisosPago() {
   if (!el) { el = document.createElement("div"); el.id = "avisoPagos"; document.body.appendChild(el); }
   const urg = L.some(x => x.dias <= 0), tot = L.reduce((s, x) => s + (+x.monto || 0), 0);
   el.className = "avp" + (urg ? " urg" : "") + (AVP.abierto ? " ab" : "");
-  el.innerHTML = `<button type="button" class="avpH" onclick="AVP.abierto=!AVP.abierto;pintarAvisosPago()"><span>🔔</span><b>${L.length === 1 ? "1 pago" : L.length + " pagos"} por vencer · S/ ${tot.toFixed(2)}</b><i>${AVP.abierto ? "▾" : "▴"}</i></button>` +
+  el.innerHTML = `<button type="button" class="avpH" onclick="AVP.abierto=!AVP.abierto;pintarAvisosPago()"><span>🔔</span><b>${avpTitulo(L)} · S/ ${tot.toFixed(2)}</b><i>${AVP.abierto ? "▾" : "▴"}</i></button>` +
     (AVP.abierto ? `<div class="avpB">${L.map(x => `<div class="avpI ${x.dias <= 0 ? "mal" : ""}"><div><b>${esc(x.concepto)}</b>${x.empresa ? ` <small>${esc(x.empresa)}</small>` : ""}${x.suministro ? `<br><small>Suministro ${esc(x.suministro)}</small>` : ""}</div><div class="avpM">S/ ${(+x.monto || 0).toFixed(2)}<br><small>${avpCuando(x.dias)} · ${x.vence.slice(8, 10)}/${x.vence.slice(5, 7)}</small></div></div>`).join("")}
       <p>Avisa al administrador. Se quita solo cuando lo marquen como <b>pagado</b> en el Admin.</p>
       <button type="button" class="avpOk" onclick="avpVisto()">Entendido, ocultar por hoy</button></div>` : "");
