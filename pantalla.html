@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.0102";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.1411";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -6507,8 +6507,9 @@ async function cargarCatalogo(aviso = false) {
   if ((!imp || !imp.length || !ci || !ci[0]) && typeof MZT === "function" && MZT()) {
     try { const cf = await rpcM("mozo_config");
       if (cf?.impresoras?.length) { CAT.impresoras = cf.impresoras; CAT.ok.impresoras = true; }
-      const ic = cf?.impresion; if (ic && (ic.areas || ic.comprobantes)) { CAT.cfgImp = { areas: ic.areas || [], comprobantes: ic.comprobantes || [], precuenta: ic.precuenta || {} }; CAT.ok.cfgImp = true; }
+      const ic = cf?.impresion; if (ic) CAT.__cfgMozo = ic; if (ic && (ic.areas || ic.comprobantes)) { CAT.cfgImp = { areas: ic.areas || [], comprobantes: ic.comprobantes || [], precuenta: ic.precuenta || {} }; CAT.ok.cfgImp = true; }
     } catch (e) { console.warn("mozo_config", e.message); } }
+  igvDelAdmin((ci && ci[0]) || CAT.__cfgMozo);
   CAT.ts = Date.now(); LS.set("oto_pos_cat3", CAT);
   if (aviso) toast(p ? `Carta actualizada: ${p.length} productos · ${(imp || CAT.impresoras).length} impresoras` : "No se pudo leer la carta de Supabase");
   if (!["pago", "conf_emp", "conf_local", "conf_con"].includes(VIEW) || aviso) render();
@@ -7013,6 +7014,15 @@ function renumerarComp(c, minimo, motivo) {
   c.notaRenum = `Antes ${viejo}: ${motivo || "número repetido"}`;
   DB.comps.filter(x => x.ref && x.ref.serie === c.serie && x.ref.numero === viejo && !x.cdr).forEach(x => { x.ref.correlativo = n; x.ref.numero = c.numero; });
   if (!window.__rnSilent) toast(`🔁 ${viejo} estaba repetido: ahora es ${c.numero}`, 5000);
+}
+/* El IGV de ventas lo decide el Admin (Empleados → Parámetros / Recetario → Configuración): se guarda en
+   config_impresion.igv_pct y todas las cajas lo toman solas al leer la carta. */
+function igvDelAdmin(row) {
+  const v = Number(row && row.igv_pct);
+  if (!(v > 0 && v <= 25)) return;
+  CFG.igvAdmin = v;
+  if (Number(CFG.igvPct) !== v) { const ant = CFG.igvPct; CFG.igvPct = v; saveCfg(); toast(`🧾 IGV de ventas actualizado por el Admin: ${ant}% → ${v}%`, 7000); }
+  else saveCfg();
 }
 const tasaIGV = () => CFG.regimen === "NRUS" ? 0 : Number(CFG.igvPct) / 100;
 /**
@@ -8186,7 +8196,7 @@ function csvProductos() {
    AJUSTES — las impresoras y áreas se guardan en Supabase (las ve el Admin)
    ===================================================================== */
 const inp = (k, l, t = "text", extra = "") => `<div><label>${l}</label><input data-k="${k}" type="${t}" value="${esc(CFG[k])}" ${extra}></div>`;
-function guardarCampos() { $$("[data-k]").forEach(i => { const k = i.dataset.k; CFG[k] = i.type === "checkbox" ? i.checked : i.type === "number" || k === "igvPct" ? Number(i.value) : i.value.trim(); }); CFG.sbUrl = String(CFG.sbUrl || "").replace(/\/+$/, ""); saveCfg(); }
+function guardarCampos() { $$("[data-k]").forEach(i => { if (i.disabled) return; const k = i.dataset.k; CFG[k] = i.type === "checkbox" ? i.checked : i.type === "number" || k === "igvPct" ? Number(i.value) : i.value.trim(); }); CFG.sbUrl = String(CFG.sbUrl || "").replace(/\/+$/, ""); saveCfg(); }
 const necesitaLogin = () => { if (!SES) { toast("Para cambiar impresoras inicia sesión (Ajustes → Conexión) con tu usuario del Admin"); return true; } return false; };
 const impOpts = sel => `<option value="">— Sin impresora (ventana del navegador) —</option>` + CAT.impresoras.map(p => `<option value="${esc(p.id)}" ${String(p.id) === String(sel) ? "selected" : ""}>${esc(p.nombre)}${p.activa === false ? " (apagada)" : ""} · ${esc(esRed(p) ? (p.ip || "sin IP") + ":" + (p.puerto || 9100) : p.nombre_windows || "USB sin nombre")}</option>`).join("");
 const usosImp = id => [...areasAdmin().filter(a => String(a.impresora_id) === String(id)).map(a => a.nombre), ...(CAT.cfgImp.comprobantes || []).filter(c => String(c.impresora_id) === String(id)).map(c => c.nombre), ...(String(CAT.cfgImp.precuenta?.impresora_id) === String(id) ? ["Precuenta"] : [])];
@@ -8281,7 +8291,7 @@ async function areaCategoria() {
 function ajEmpresaViejo(el) {
   el.innerHTML = `<div class="card"><div class="grid g2"><div>${inp("ruc", "RUC", "text", 'maxlength="11"')}${inp("razon", "Razón social")}${inp("comercial", "Nombre comercial")}${inp("direccion", "Dirección")}${inp("telefono", "Teléfono")}${inp("logo", "Logo (URL Cloudinary)")}</div>
    <div><label>Régimen tributario</label><select data-k="regimen"><option value="RER" ${CFG.regimen === "RER" ? "selected" : ""}>RER (boleta y factura)</option><option value="MYPE" ${CFG.regimen === "MYPE" ? "selected" : ""}>RMT / General (boleta y factura)</option><option value="NRUS" ${CFG.regimen === "NRUS" ? "selected" : ""}>Nuevo RUS (solo boleta)</option></select>
-   <label>IGV aplicado</label><select data-k="igvPct">${[18, 10.5, 15].map(v => `<option value="${v}" ${Number(CFG.igvPct) === v ? "selected" : ""}>${v}%${v === 10.5 ? " · MYPE restaurante 2026 (8% IGV + 2.5% IPM)" : v === 15 ? " · MYPE restaurante 2027 (12% IGV + 3% IPM)" : " · tasa general"}</option>`).join("")}</select>
+   <label>IGV aplicado</label>${CFG.igvAdmin ? `<p class="muted" style="margin:2px 0 6px">🔒 Lo controla el <b>Admin</b> (Empleados → Parámetros). Esta caja usa <b>${CFG.igvAdmin}%</b>.</p>` : ""}<select data-k="igvPct" ${CFG.igvAdmin ? "disabled" : ""}>${[18, 10.5, 15].map(v => `<option value="${v}" ${Number(CFG.igvPct) === v ? "selected" : ""}>${v}%${v === 10.5 ? " · MYPE restaurante 2026 (8% IGV + 2.5% IPM)" : v === 15 ? " · MYPE restaurante 2027 (12% IGV + 3% IPM)" : " · tasa general"}</option>`).join("")}</select>
    <div class="row">${inp("serieB", "Serie boleta")}${inp("serieF", "Serie factura")}</div><div class="row">${inp("serieNCB", "Serie NC boleta")}${inp("serieNCF", "Serie NC factura")}${inp("serieNV", "Serie nota de venta")}</div>
    <h4>Correlativos (último número usado)</h4><p class="muted">Si ya emitías con la misma serie en Restaurant.pe, pon aquí <b>el último número que salió</b> el día del cambio (en el video: B001-00006759) para no repetir correlativos.</p>
    <div class="row">${[CFG.serieB, CFG.serieF, CFG.serieNCB, CFG.serieNCF, CFG.serieNV].map(s => `<div><label>${esc(s)}</label><input type="number" data-corr="${esc(s)}" value="${DB.corr[s] || 0}"></div>`).join("")}</div>
@@ -14873,7 +14883,7 @@ setTimeout(() => {
   try {
     if (KIOSK || CFG.regimen === "NRUS") return;
     const f = new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" }), t = Number(CFG.igvPct);
-    if (f >= "2027-01-01" && f < "2028-01-01" && t === 10.5) toast("⚠️ Desde el 1 de enero de 2027 la tasa para restaurantes MYPE es 15 % (12 % IGV + 3 % IPM). Cámbiala en Ajustes, en «IGV aplicado» (opción 15 %), y en tu facturador.", 12000);
+    if (f >= "2027-01-01" && f < "2028-01-01" && t === 10.5) toast("⚠️ Desde el 1 de enero de 2027 la tasa para restaurantes MYPE es 15 % (12 % IGV + 3 % IPM). Cámbiala en el Admin → Empleados → Parámetros → IGV (se aplica sola en todas las cajas).", 12000);
     else if (f >= "2026-12-20" && f < "2027-01-01" && t === 10.5) toast("📅 Recuerda: el 1 de enero de 2027 la tasa para restaurantes MYPE sube a 15 % (12 % IGV + 3 % IPM).", 8000);
   } catch (e) {}
 }, 4000);
