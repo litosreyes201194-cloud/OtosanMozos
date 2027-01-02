@@ -7,7 +7,7 @@
    Este archivo trae la caja completa. Si Chrome tiene guardada una versión MÁS NUEVA (descargada de Supabase y aceptada),
    abre esa en su lugar, en la misma dirección (los datos de la caja no se mueven). Si una versión nueva falla al abrir,
    la próxima vez se vuelve sola a la anterior. */
-window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.1411";
+window.__POS_SIN_AUTO = true; var POS_BUILD = "2027.01.01.2240";
 function posIDB() { return new Promise(function (ok, no) { try { var r = indexedDB.open("otosan_pos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); } }); }
 function idbGet(k) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }
 function idbSet(k, v) { return posIDB().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; }); }); }
@@ -11431,6 +11431,7 @@ function ajPantalla(el) {
    ===================================================================== */
 const YQR_DEF = { pagina: "", d1: "https://api.yape.com.pe/yape?phone={tel}&amount={monto}&message={ref}", d2: "yape://pay?phone={tel}&amount={monto}", ventana: 60, voz: true, avisos: true, vozNombre: "", vozVel: 1, vozTono: 1, qrEnlace: false, qrMonto: false };
 const yqr = () => ({ ...YQR_DEF, ...(CFG.yapeQR || {}) });
+let Y_BASE = null, Y_BARRIDO = 0;
 let Y_RPC = null, COBROS_Y = [], Y_ULT = null, Y_LISTA = [], Y_TIMER = null, Y_ERR = "";
 const refCorta = o => !o ? "Otosan" : o.canal === "espera" ? "SinMesa" + (o.nro || o.num || "") : o.canal === "salon" ? "Mesa" + String(o.mesa || "").replace(/^\D+0?/, "") : (o.canal === "delivery" ? "Delivery" : "Recojo") + (o.nro || o.num || "");
 function linkYape(monto, ref) {
@@ -11543,6 +11544,16 @@ async function revisarYape() {
     if (!Array.isArray(L)) L = await sb(`/rest/v1/yape_avisos?select=*&id=gt.${Y_ULT}&order=id.asc&limit=50`);
     L = L || []; Y_ERR = "";
     for (const a of L) { Y_ULT = Math.max(Y_ULT, a.id); procesarAviso(a); }
+    /* barrido: con mucha gente dos Yapes pueden guardarse casi a la vez y el de número menor aparecer
+       un instante después; leer solo "id mayor al último" lo perdería. Cada 6 s se revisan los últimos
+       10 min y se procesa cualquier aviso que aún no se haya visto. */
+    if (Y_BASE === null) Y_BASE = Y_ULT;
+    if (Date.now() - Y_BARRIDO > 6000) {
+      Y_BARRIDO = Date.now();
+      let R = null; if (tok) R = (await viaRpc(Math.max(0, Y_BASE)))?.lista;
+      if (!Array.isArray(R)) R = await sb(`/rest/v1/yape_avisos?select=*&id=gt.${Y_BASE}&created_at=gte.${encodeURIComponent(new Date(Date.now() - 10 * 60000).toISOString())}&order=id.asc&limit=200`);
+      (R || []).filter(a => +a.id > Y_BASE && !Y_PROC.has(String(a.id)) && Date.now() - new Date(a.created_at).getTime() < 10 * 60000).forEach(a => { Y_ULT = Math.max(Y_ULT, +a.id); procesarAviso(a); });
+    }
   } catch (e) { Y_ERR = /does not exist|42P01|404/.test(e.message) ? "Falta crear la tabla yape_avisos en Supabase." : "No se pudo leer los avisos de Yape: " + e.message; }
 }
 /* un mismo Yape no se procesa dos veces: ni el mismo aviso (dos lecturas a la vez), ni un aviso repetido por el celular
@@ -11555,7 +11566,7 @@ function claveYape(a) {
 function yapeRepetido(a) {
   if (Y_PROC.has(String(a.id))) return true;
   const t = new Date(a.created_at).getTime() || Date.now(), { cod, k } = claveYape(a), prev = Y_KEYS[k];
-  if (prev && prev.id !== a.id && Math.abs(prev.t - t) < (cod ? 30 * 60000 : 90000)) { Y_PROC.add(String(a.id)); return true; }
+  if (prev && prev.id !== a.id && Math.abs(prev.t - t) < (cod ? 30 * 60000 : 25000)) { Y_PROC.add(String(a.id)); return true; }
   Y_PROC.add(String(a.id)); Y_KEYS[k] = { id: a.id, t }; return false;
 }
 function procesarAviso(a) {
@@ -12490,7 +12501,7 @@ function yapesCaja() {
   /* sin duplicados: el mismo Yape que el celular mandó dos veces cuenta una sola vez */
   const vistos = {};
   return [...m.values()].filter(a => !a.sospechoso && !(a.texto && !/te\s+envi[oó]\s+un\s+pago/i.test(a.texto))).sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
-    .filter(a => { const { cod, k } = claveYape(a), t = new Date(a.created_at).getTime(), p = vistos[k]; if (p != null && Math.abs(t - p) < (cod ? 30 * 60000 : 90000)) return false; vistos[k] = t; return true; });
+    .filter(a => { const { cod, k } = claveYape(a), t = new Date(a.created_at).getTime(), p = vistos[k]; if (p != null && Math.abs(t - p) < (cod ? 30 * 60000 : 25000)) return false; vistos[k] = t; return true; });
 }
 async function cargarYapesCaja(forzar) {
   if (!navigator.onLine || (!forzar && Date.now() - YC_CARGA < 60000)) return;
@@ -12499,7 +12510,7 @@ async function cargarYapesCaja(forzar) {
   if (!SES && typeof MZT === "function" && MZT()) { try { r = (await rpcM("pos_yapes", { p_desde: desdeCaja(), p_desde_id: 0 }))?.lista; } catch (e) {} }
   if (!Array.isArray(r)) { try { r = await sb(`/rest/v1/yape_avisos?select=id,created_at,monto,nombre,texto,usado,usado_en&created_at=gte.${encodeURIComponent(desdeCaja())}&order=id.asc&limit=1000`); } catch (e) {} }
   if (Array.isArray(r)) { YAPES_CAJA = r;
-    if (Y_ULT !== null && typeof procesarAviso === "function" && yqr().avisos) r.filter(a => +a.id > Y_ULT && Date.now() - new Date(a.created_at).getTime() < 10 * 60000).sort((a, b) => a.id - b.id).forEach(a => { Y_ULT = Math.max(Y_ULT, +a.id); procesarAviso(a); });
+    if (Y_ULT !== null && typeof procesarAviso === "function" && yqr().avisos) r.filter(a => +a.id > (Y_BASE ?? Y_ULT) && !Y_PROC.has(String(a.id)) && Date.now() - new Date(a.created_at).getTime() < 10 * 60000).sort((a, b) => a.id - b.id).forEach(a => { Y_ULT = Math.max(Y_ULT, +a.id); procesarAviso(a); });
     pintarYapePill(); if (VIEW === "caja_ap" && !$("#modalRoot").innerHTML) render(); if ($("#ydBody")) pintarYapesDia(); }
 }
 function cobrosYapeCaja(R) {
