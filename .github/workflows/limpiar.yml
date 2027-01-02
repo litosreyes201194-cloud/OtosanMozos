@@ -1,0 +1,19 @@
+name: Limpiar llave vieja (se ejecuta una sola vez y se borra sola)
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Borrar otosan.jks, los zip viejos (traen la llave) y este archivo
+        run: |
+          git config user.name "otosan-bot"
+          git config user.email "otosan-bot@users.noreply.github.com"
+          git rm -f --ignore-unmatch otosan.jks app/otosan.jks
+          git ls-files -z -- '*.zip' | xargs -0 -r git rm -f
+          git rm -f .github/workflows/limpiar.yml
+          git commit -m "Limpieza: quitar la llave vieja y los zip que la traian" || exit 0
+          git pull --rebase
+          git push

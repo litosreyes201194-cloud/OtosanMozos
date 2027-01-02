@@ -11,22 +11,40 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - name: Sacar el proyecto del ZIP
+      - name: Preparar la llave de firma (desde Secrets, nunca del repositorio)
+        env:
+          KS_B64: ${{ secrets.OTOSAN_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.OTOSAN_KEYSTORE_PASS }}
         run: |
-          if [ ! -f OtosanMozos.zip ]; then echo "::error::Falta OtosanMozos.zip en el repositorio"; exit 1; fi
-          rm -rf /tmp/proy && mkdir -p /tmp/proy && unzip -q OtosanMozos.zip -d /tmp/proy
-          F=$(find /tmp/proy -name settings.gradle | head -1)
-          echo "PROY=$(dirname "$F")" >> $GITHUB_ENV
-      - name: Compilar
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then echo "::error::Faltan los Secrets OTOSAN_KEYSTORE_B64 y OTOSAN_KEYSTORE_PASS (Settings -> Secrets and variables -> Actions). Mira LEEME.txt."; exit 1; fi
+          printf '%s' "$KS_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/otosan.p12"
+          AL=$(keytool -list -v -keystore "$RUNNER_TEMP/otosan.p12" -storetype pkcs12 -storepass "$KS_PASS" 2>/dev/null | sed -n 's/^Alias name: //p' | head -1)
+          if [ -z "$AL" ]; then echo "::error::La llave no abre: revisa que OTOSAN_KEYSTORE_PASS sea la misma contraseña que pusiste al crearla."; exit 1; fi
+          echo "OTOSAN_KS=$RUNNER_TEMP/otosan.p12" >> "$GITHUB_ENV"
+          echo "OTOSAN_KS_ALIAS=$AL" >> "$GITHUB_ENV"
+      - name: Compilar con ./gradlew
+        env:
+          OTOSAN_KS_PASS: ${{ secrets.OTOSAN_KEYSTORE_PASS }}
         run: |
-          cd "$PROY"
+          F=$(find . -name settings.gradle -not -path './.git/*' | head -1)
+          if [ -z "$F" ]; then echo "::error::No encuentro settings.gradle. Sube app/, build.gradle, settings.gradle y gradle.properties."; exit 1; fi
+          cd "$(dirname "$F")"
           gradle wrapper --gradle-version 8.7 --no-daemon
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/OtosanMozos.apk"
+      - name: Revisar APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          ls -l OtosanMozos.apk
+          $BT/apksigner verify --print-certs OtosanMozos.apk
+          $BT/aapt2 dump badging OtosanMozos.apk | head -5
+      - name: Borrar la llave del servidor
+        if: always()
+        run: rm -f "$RUNNER_TEMP/otosan.p12"
       - uses: actions/upload-artifact@v4
         with: { name: OtosanMozos-apk, path: OtosanMozos.apk }
-      - name: Publicar APK (descarga directa al celular)
+      - name: Publicar APK suelto (descarga directa al celular)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
