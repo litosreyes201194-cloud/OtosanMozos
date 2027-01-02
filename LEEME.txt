@@ -10,4 +10,6 @@ La app pesa menos de 2 MB. La pantalla (mozos.html) se actualiza sola:
 sube la nueva versión a Supabase -> Storage -> carpeta "apps" -> mozos.html
 y los celulares la toman la próxima vez que abran la app.
 
-La firma (app/otosan.jks) es fija: las nuevas APK se instalan encima de la anterior sin desinstalar.
+La firma NO está en el repositorio: GitHub la toma de los Secrets OTOSAN_KEYSTORE_B64 y OTOSAN_KEYSTORE_PASS
+(se crean una sola vez con CREAR_LLAVE.bat). Mientras no cambie esa llave, las nuevas APK se instalan encima
+de la anterior sin desinstalar. Nunca subas archivos .jks / .p12 ni escribas contraseñas en build.gradle.

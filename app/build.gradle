@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'pe.otosan.mozos'
+    compileSdk 34
+    defaultConfig {
+        applicationId "pe.otosan.mozos"
+        minSdk 21
+        targetSdk 34
+        versionCode 24
+        versionName "1.6.8"
+    }
+    /* La llave de firma NO está en el repositorio: GitHub Actions la arma desde los Secrets
+       OTOSAN_KEYSTORE_B64 y OTOSAN_KEYSTORE_PASS (ver LEEME.txt). Nunca pongas contraseñas aquí. */
+    def KS = System.getenv("OTOSAN_KS")
+    signingConfigs {
+        otosan {
+            if (KS && file(KS).exists()) {
+                storeFile file(KS); storeType 'pkcs12'
+                storePassword System.getenv("OTOSAN_KS_PASS"); keyPassword System.getenv("OTOSAN_KS_PASS")
+                keyAlias System.getenv("OTOSAN_KS_ALIAS")
+            }
+        }
+    }
+    buildTypes {
+        debug { if (KS) signingConfig signingConfigs.otosan }
+        release { minifyEnabled false; if (KS) signingConfig signingConfigs.otosan }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+
+/* Ícono de la app = logo del restaurante. Se descarga de Cloudinary al compilar (si falla, queda el ícono de respaldo). */
+def LOGO = "https://res.cloudinary.com/u6rmsax5/image/upload/%s/v1794104788/LOGOTIPO-OTOSAN-ICHI-FINAL-RGB-WEB-sin-fondo.png"
+def bajar = { String t, File f ->
+    try {
+        def tmp = new File(f.path + ".tmp")
+        def c = new URL(String.format(LOGO, t)).openConnection(); c.connectTimeout = 15000; c.readTimeout = 20000
+        c.inputStream.withStream { i -> tmp.withOutputStream { it << i } }
+        if (tmp.length() > 500) { f.delete(); tmp.renameTo(f) } else tmp.delete()
+    } catch (e) { println "Logo no descargado (" + f.name + "): " + e }
+}
+task bajarLogo {
+    doLast {
+        ["mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4].each { d, k ->
+            def dir = file("src/main/res/mipmap-" + d); dir.mkdirs()
+            int fg = (int) (108 * k), lg = (int) (48 * k), a = (int) (fg * 0.60), b = (int) (lg * 0.80)
+            bajar("c_pad,w_${a},h_${a}/c_lpad,w_${fg},h_${fg}/f_png", new File(dir, "ic_launcher_fg.png"))
+            bajar("c_pad,w_${b},h_${b},b_white/c_lpad,w_${lg},h_${lg},b_white/r_max/f_png", new File(dir, "ic_launcher.png"))
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn bajarLogo }
